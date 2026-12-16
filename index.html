@@ -1,3 +1,10 @@
+
+I have updated the icons to **bright, recognizable emojis inside colored badges** (like 💰 for Team Funds, 🏏 for Team & Stats, ⭐ for Playing XI, 📅 for Matches, 🎒 for Kit Inventory, 🏆 for Leaderboards, 🛡️ for Co-Admins) and moved your **Logged-in ID, My Photo, and Sign Out** to the **top-right corner**!
+
+### Complete Updated `index.html` (Paste on GitHub)
+Make sure to paste your **`firebaseConfig`** inside `<script type="module">` (`madhanenerpac@gmail.com` is already set):
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,10 +22,11 @@
       --gold: #ffca28;
       --coral: #ff4d6d;
       --violet: #a855f7;
+      --pink: #ec4899;
       --bg-dark: #050914;
-      --glass: rgba(12, 20, 40, 0.86);
-      --sidebar-bg: rgba(5, 9, 20, 0.95);
-      --input-bg: rgba(5, 9, 20, 0.88);
+      --glass: rgba(12, 20, 40, 0.88);
+      --sidebar-bg: rgba(5, 9, 20, 0.96);
+      --input-bg: rgba(5, 9, 20, 0.9);
       --border: rgba(255, 255, 255, 0.15);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -34,9 +42,10 @@
       --gold: #d97706;
       --coral: #e11d48;
       --violet: #7c3aed;
+      --pink: #db2777;
       --bg-dark: #e2f1ec;
-      --glass: rgba(255, 255, 255, 0.90);
-      --sidebar-bg: rgba(255, 255, 255, 0.95);
+      --glass: rgba(255, 255, 255, 0.92);
+      --sidebar-bg: rgba(255, 255, 255, 0.96);
       --input-bg: rgba(248, 250, 252, 0.96);
       --border: rgba(15, 23, 42, 0.14);
       --text: #0f172a;
@@ -72,33 +81,59 @@
     body.is-admin .admin-nav { display: flex !important; }
     body.is-primary-admin .primary-admin-nav { display: flex !important; }
 
+    /* EMOJI + COLOR-CODED SECTION BADGES */
+    .sec-ic {
+      width: 38px; height: 38px; border-radius: 11px;
+      display: inline-grid; place-items: center; flex-shrink: 0;
+      font-size: 20px; line-height: 1;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .nav-ic {
+      width: 30px; height: 30px; border-radius: 9px;
+      display: inline-grid; place-items: center; flex-shrink: 0;
+      font-size: 16px; line-height: 1;
+    }
+
+    .ic-emerald { background: linear-gradient(135deg, #10b981, #059669); }
+    .ic-cyan    { background: linear-gradient(135deg, #06b6d4, #0284c7); }
+    .ic-gold    { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .ic-coral   { background: linear-gradient(135deg, #fb7185, #e11d48); }
+    .ic-mint    { background: linear-gradient(135deg, #34d399, #047857); }
+    .ic-sky     { background: linear-gradient(135deg, #38bdf8, #2563eb); }
+    .ic-amber   { background: linear-gradient(135deg, #fbbf24, #ea580c); }
+    .ic-violet  { background: linear-gradient(135deg, #a855f7, #6d28d9); }
+    .ic-pink    { background: linear-gradient(135deg, #f472b6, #db2777); }
+
+    .title-wrap { display: flex; align-items: center; gap: 12px; }
+    .card-title-wrap { display: flex; align-items: center; gap: 10px; }
+
     /* PUBLIC HOMEPAGE */
-    .pub-wrap { max-width: 1240px; margin: 0 auto; padding: 28px 20px 50px; }
-    .pub-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .pub-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 18px 50px; }
+    .pub-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
     .pub-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; align-items: start; }
     .pub-hero {
-      border-radius: 20px; padding: 30px; margin-bottom: 22px;
+      border-radius: 20px; padding: 28px; margin-bottom: 22px;
       border: 1px solid var(--border); background: var(--hero-overlay), var(--hero-img);
       background-size: cover; background-position: center;
       box-shadow: 0 16px 40px rgba(0,0,0,0.28); color: #fff;
     }
-    .pub-hero h1 { font-family: 'Teko', sans-serif; font-size: 52px; margin: 8px 0 6px; line-height: 0.92; color: #fff; }
-    .pub-roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
+    .pub-hero h1 { font-family: 'Teko', sans-serif; font-size: 50px; margin: 8px 0 6px; line-height: 0.92; color: #fff; }
+    .pub-roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 12px; }
     .pub-player-card {
       background: rgba(128,128,128,0.08); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px; transition: 0.2s;
+      border-radius: 14px; padding: 13px; display: flex; align-items: center; gap: 12px; transition: 0.2s;
     }
     .pub-player-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
 
     /* SIDEBAR */
     .sidebar {
       width: 266px; background: var(--sidebar-bg); backdrop-filter: blur(20px);
-      border-right: 1px solid var(--border); padding: 20px 16px;
+      border-right: 1px solid var(--border); padding: 18px 14px;
       display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 100;
     }
-    .brand { display: flex; align-items: center; gap: 12px; padding: 6px 8px 18px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px 16px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
     .brand-crest {
-      width: 48px; height: 48px; border-radius: 12px; overflow: hidden;
+      width: 46px; height: 46px; border-radius: 12px; overflow: hidden;
       background: linear-gradient(135deg, var(--emerald), var(--cyan));
       color: #fff; font-family: 'Teko', sans-serif; font-size: 25px; font-weight: 700;
       display: grid; place-items: center; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.25);
@@ -107,31 +142,47 @@
     .brand h2 { margin: 0; font-size: 22px; font-family: 'Teko', sans-serif; letter-spacing: 1px; line-height: 1; color: var(--text); }
     .brand span { font-size: 11px; color: var(--gold); font-weight: 700; text-transform: uppercase; }
 
+    .nav-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; flex: 1; }
     .nav-btn {
       background: transparent; border: 1px solid transparent; color: var(--muted);
-      padding: 10px 14px; border-radius: 10px; text-align: left; font-size: 13.5px; font-weight: 600;
+      padding: 8px 10px; border-radius: 11px; text-align: left; font-size: 13.5px; font-weight: 600;
       cursor: pointer; display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 4px; transition: 0.2s ease;
+      gap: 10px; transition: 0.18s ease; flex-shrink: 0;
     }
-    .nav-btn:hover { background: rgba(128,128,128,0.12); color: var(--text); transform: translateX(3px); }
-    .nav-btn.active { background: linear-gradient(90deg, rgba(0, 230, 118, 0.2), rgba(0, 229, 255, 0.12)); border-color: var(--emerald); color: var(--text); font-weight: 700; }
+    .nav-btn-left { display: flex; align-items: center; gap: 10px; }
+    .nav-btn:hover { background: rgba(128,128,128,0.12); color: var(--text); }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(0, 230, 118, 0.2), rgba(0, 229, 255, 0.12));
+      border-color: var(--emerald); color: var(--text); font-weight: 700;
+    }
 
     .req-pill { background: var(--gold); color: #04101f; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
-    .role-pill { margin-top: auto; padding: 14px; border-radius: 12px; background: rgba(128,128,128,0.08); border: 1px solid var(--border); }
-    .role-status { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; word-break: break-all; }
+
+    /* TOP-RIGHT CORNER USER ID + SIGN OUT */
+    .user-corner {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      padding: 6px 10px; border-radius: 11px;
+      background: rgba(128,128,128,0.10); border: 1px solid var(--border);
+    }
+    .role-status { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); flex-shrink: 0; }
     .dot.admin { background: var(--emerald); }
 
     /* MAIN */
-    .main { margin-left: 266px; flex: 1; padding: 24px 30px; max-width: 1460px; width: 100%; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
-    .topbar h1 { margin: 0; font-family: 'Teko', sans-serif; font-size: 38px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; color: var(--text); }
-    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .main { margin-left: 266px; flex: 1; padding: 20px 28px; max-width: 1460px; width: 100%; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+      padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .topbar h1 { margin: 0; font-family: 'Teko', sans-serif; font-size: 36px; line-height: 1; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text); }
+    .topbar-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-left: auto; }
+    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
 
     .sys-alert { display: none; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; background: rgba(225, 29, 72, 0.16); border: 1px solid var(--coral); color: var(--coral); font-size: 13px; font-weight: 600; }
 
     /* Buttons */
-    .btn { padding: 9px 16px; border-radius: 9px; border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn { padding: 9px 15px; border-radius: 9px; border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-emerald { background: linear-gradient(135deg, var(--emerald), #059669); color: #fff; }
     .btn-cyan { background: linear-gradient(135deg, var(--cyan), #0284c7); color: #fff; }
@@ -140,33 +191,34 @@
     .btn-glass:hover { background: rgba(128,128,128,0.24); }
     .btn-danger { background: rgba(225, 29, 72, 0.16); border-color: var(--coral); color: var(--coral); }
     .btn-danger:hover { background: var(--coral); color: #fff; }
-    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
 
     /* Cards & KPIs */
     .hero-banner {
-      border-radius: 18px; padding: 28px 30px; margin-bottom: 24px;
+      border-radius: 18px; padding: 26px 28px; margin-bottom: 22px;
       border: 1px solid var(--border); background: var(--hero-overlay), var(--hero-img);
       background-size: cover; background-position: center;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; color: #fff;
     }
     .hero-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(255, 202, 40, 0.22); border: 1px solid var(--gold); color: #fde68a; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-    .hero-banner h2 { font-family: 'Teko', sans-serif; font-size: 42px; margin: 6px 0 4px; line-height: 0.95; color: #fff; }
-    .hero-next-card { background: rgba(5, 9, 20, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(0, 230, 118, 0.45); border-radius: 14px; padding: 16px 20px; min-width: 260px; color: #fff; }
+    .hero-banner h2 { font-family: 'Teko', sans-serif; font-size: 40px; margin: 6px 0 4px; line-height: 0.95; color: #fff; }
+    .hero-next-card { background: rgba(5, 9, 20, 0.80); backdrop-filter: blur(12px); border: 1px solid rgba(0, 230, 118, 0.45); border-radius: 14px; padding: 14px 18px; min-width: 240px; color: #fff; }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
-    .kpi-card { background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; position: relative; overflow: hidden; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .kpi-card { background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; position: relative; overflow: hidden; }
     .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--emerald), var(--cyan)); }
     .kpi-card.gold::before { background: linear-gradient(90deg, var(--gold), #ff6f00); }
     .kpi-card.cyan::before { background: linear-gradient(90deg, var(--cyan), var(--violet)); }
     .kpi-card.coral::before { background: linear-gradient(90deg, var(--coral), var(--gold)); }
-    .kpi-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-    .kpi-value { font-family: 'Teko', sans-serif; font-size: 38px; line-height: 1.05; margin: 6px 0 2px; color: var(--text); }
-    .kpi-sub { font-size: 12px; color: var(--emerald); font-weight: 600; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-value { font-family: 'Teko', sans-serif; font-size: 36px; line-height: 1.05; margin: 6px 0 2px; color: var(--text); }
+    .kpi-sub { font-size: 11.5px; color: var(--emerald); font-weight: 600; }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-    .card { background: var(--glass); backdrop-filter: blur(14px); border-radius: 16px; border: 1px solid var(--border); padding: 20px; margin-bottom: 20px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14); }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
-    .card-title { margin: 0; font-family: 'Teko', sans-serif; font-size: 25px; color: var(--text); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .card { background: var(--glass); backdrop-filter: blur(14px); border-radius: 16px; border: 1px solid var(--border); padding: 18px; margin-bottom: 18px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .card-title { margin: 0; font-family: 'Teko', sans-serif; font-size: 24px; color: var(--text); line-height: 1; }
 
     /* Badges & Avatars */
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
@@ -199,22 +251,21 @@
     input, select, textarea { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--input-bg); color: var(--text); }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
 
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; padding: 11px 12px; background: rgba(128,128,128,0.08); color: var(--cyan); font-weight: 700; text-transform: uppercase; font-size: 11px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { text-align: left; padding: 10px 12px; background: rgba(128,128,128,0.08); color: var(--cyan); font-weight: 700; text-transform: uppercase; font-size: 11px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 
     /* Playing XI, Requests, Notices */
-    .xi-summary { display: flex; gap: 16px; flex-wrap: wrap; padding: 12px 16px; background: rgba(128,128,128,0.08); border-radius: 10px; margin-bottom: 16px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; }
-    .xi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 12px; }
-    .xi-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: rgba(128,128,128,0.06); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .xi-summary { display: flex; gap: 14px; flex-wrap: wrap; padding: 12px 14px; background: rgba(128,128,128,0.08); border-radius: 10px; margin-bottom: 14px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+    .xi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; }
+    .xi-card { border: 1px solid var(--border); border-radius: 12px; padding: 13px; background: rgba(128,128,128,0.06); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
     .xi-card.selected { border-color: var(--emerald); background: rgba(0, 230, 118, 0.14); }
 
-    .req-card { background: rgba(128,128,128,0.08); border: 1px solid var(--gold); border-radius: 12px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .req-card { background: rgba(128,128,128,0.08); border: 1px solid var(--gold); border-radius: 12px; padding: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
     .notice-item { border-left: 4px solid var(--cyan); background: rgba(128,128,128,0.08); padding: 12px 14px; border-radius: 0 10px 10px 0; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
     .notice-item.Urgent { border-left-color: var(--coral); background: rgba(225, 29, 72, 0.1); }
     .notice-item.Important { border-left-color: var(--gold); background: rgba(217, 119, 6, 0.1); }
-
     .cred-box { background: rgba(0, 230, 118, 0.12); border: 1px solid var(--emerald); padding: 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; }
 
     .tab-section { display: none; }
@@ -228,9 +279,9 @@
     .subtab-panel.active { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     /* Modals */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.78); backdrop-filter: blur(6px); display: none; place-items: center; z-index: 200; padding: 16px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.78); backdrop-filter: blur(6px); display: none; place-items: center; z-index: 200; padding: 14px; }
     .modal-backdrop.open { display: grid; }
-    .modal { background: var(--glass); border: 1px solid var(--cyan); border-radius: 16px; width: 100%; max-width: 640px; padding: 24px; box-shadow: 0 25px 60px rgba(0,0,0,0.45); max-height: 92vh; overflow-y: auto; }
+    .modal { background: var(--glass); border: 1px solid var(--cyan); border-radius: 16px; width: 100%; max-width: 640px; padding: 22px; box-shadow: 0 25px 60px rgba(0,0,0,0.45); max-height: 92vh; overflow-y: auto; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-header h3 { margin: 0; font-family: 'Teko', sans-serif; font-size: 28px; color: var(--text); }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -256,14 +307,33 @@
     .text-emerald { color: var(--emerald); font-weight: 700; }
     .text-coral { color: var(--coral); font-weight: 700; }
 
+    /* MOBILE-FIRST LAYOUT */
     @media (max-width: 960px) {
       .pub-grid { grid-template-columns: 1fr; }
-      .sidebar { width: 100%; position: relative; flex-direction: row; flex-wrap: wrap; padding: 12px; gap: 6px; }
-      .brand { border-bottom: none; margin-bottom: 0; padding: 4px 10px; }
-      .role-pill { width: 100%; margin-top: 8px; }
       #appShell { flex-direction: column; }
-      .main { margin-left: 0; padding: 16px; }
+      .sidebar {
+        width: 100%; position: sticky; top: 0; bottom: auto;
+        padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border);
+      }
+      .brand { padding: 0 0 10px; margin-bottom: 10px; }
+      .nav-list {
+        flex-direction: row; flex-wrap: nowrap; overflow-x: auto;
+        gap: 8px; padding-bottom: 4px; -webkit-overflow-scrolling: touch;
+      }
+      .nav-btn {
+        padding: 7px 12px; white-space: nowrap; font-size: 12.5px;
+        background: rgba(128,128,128,0.08); border-color: var(--border);
+      }
+      .main { margin-left: 0; padding: 14px; }
+      .topbar { padding-bottom: 12px; }
+      .topbar h1 { font-size: 26px; }
+      .user-corner { width: 100%; justify-content: space-between; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .kpi-value { font-size: 28px; }
       .grid-2, .form-grid, .subtab-panel.active { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 400px) {
+      .kpi-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -287,32 +357,39 @@
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-glass btn-sm theme-toggle-btn">☀️ Daylight Mode</button>
-          <button class="btn btn-emerald" id="pubJoinBtn">+ Apply / Request Access</button>
+          <button class="btn btn-glass btn-sm theme-toggle-btn">☀️ Daylight</button>
+          <button class="btn btn-emerald" id="pubJoinBtn">🏏 + Apply / Request Access</button>
         </div>
       </div>
 
       <div class="pub-hero">
-        <span class="hero-tag">Official Club Portal &bull; Public Homepage</span>
+        <span class="hero-tag">🏟️ Official Club Portal &bull; Public Homepage</span>
         <h1 id="pubClubTitle">Star FCC</h1>
-        <p style="margin:0;color:#e2e8f0;font-size:14.5px;max-width:660px;">
-          Official squad names are shown below. Need portal access? Click <strong>+ Apply / Request Access</strong> to request Player-Only or User Portal access. Once approved by Admin, sign in below with your Phone Number or Email & Password.
+        <p style="margin:0;color:#e2e8f0;font-size:14px;max-width:660px;">
+          Official squad names are shown below. Need portal access? Tap <strong>+ Apply / Request Access</strong>. Approved members sign in below with Phone Number or Email & Password.
         </p>
       </div>
 
       <div class="pub-grid">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">Official Team Players (<span id="pubPlayerCount">0</span>)</h3>
+            <div class="card-title-wrap">
+              <span class="sec-ic ic-cyan">🏏</span>
+              <h3 class="card-title">Official Team Players (<span id="pubPlayerCount">0</span>)</h3>
+            </div>
             <span class="badge badge-upcoming">Team Names Only</span>
           </div>
           <div class="pub-roster-grid" id="pubPlayerList"><p style="color:var(--muted);">Loading team roster...</p></div>
         </div>
 
-        <!-- UNIFIED LOGIN BOX (PHONE OR EMAIL + PASSWORD) -->
         <div class="card" style="border-color:var(--cyan);">
-          <div class="card-header"><h3 class="card-title">Member & Admin Login</h3></div>
-          <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Enter your <strong>10-digit Phone Number</strong> (e.g. <code>9876543210</code>) or <strong>Email</strong> and your Password.</p>
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <span class="sec-ic ic-emerald">🔐</span>
+              <h3 class="card-title">Member & Admin Login</h3>
+            </div>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Enter your <strong>10-digit Phone Number</strong> (e.g. <code>9876543210</code>) or <strong>Email</strong> and Password.</p>
           <div class="err-banner" id="gateErr"></div>
 
           <form id="unifiedLoginForm">
@@ -326,10 +403,6 @@
             </div>
             <button type="submit" class="btn btn-emerald" id="loginSubmitBtn" style="width:100%;justify-content:center;">Sign In to Club Portal</button>
           </form>
-
-          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
-            <strong>Don't have access yet?</strong> Click <strong>+ Apply / Request Access</strong> at the top right, set your password, and wait for Admin approval.
-          </div>
         </div>
       </div>
     </div>
@@ -339,10 +412,10 @@
   <div id="pendingGate">
     <div class="card" style="max-width:460px;width:100%;text-align:center;border-color:var(--gold);">
       <div class="brand-crest" id="pendCrest" style="margin:0 auto 14px;width:64px;height:64px;font-size:30px;">SFC</div>
-      <h2 style="font-family:'Teko',sans-serif;font-size:34px;margin:0 0 6px;">Waiting for Admin Approval</h2>
+      <h2 style="font-family:'Teko',sans-serif;font-size:34px;margin:0 0 6px;">⏳ Waiting for Admin Approval</h2>
       <p style="font-size:13.5px;color:var(--muted);margin-bottom:18px;" id="pendingPhoneText"></p>
       <div style="background:rgba(255,202,40,0.14);border:1px solid var(--gold);padding:12px;border-radius:10px;font-size:12.5px;margin-bottom:16px;">
-        As soon as your Club Admin approves your request, this screen will unlock automatically!
+        As soon as your Club Admin approves your request, this screen unlocks automatically!
       </div>
       <button class="btn btn-danger btn-sm" id="pendingLogoutBtn">Sign Out / Back to Homepage</button>
     </div>
@@ -358,38 +431,67 @@
         <div><h2 id="clubNameSide">Star FCC</h2><span id="clubTagSide">Premier Cricket Club</span></div>
       </div>
 
-      <button class="nav-btn active" data-tab="dashboard">Home Dashboard</button>
-      <button class="nav-btn" data-tab="squad">Team & Career Stats</button>
-      <button class="nav-btn" data-tab="playingxi">Playing XI</button>
-      <button class="nav-btn" data-tab="matches">Match History</button>
-      <button class="nav-btn" data-tab="funds">Team Funds</button>
-      <button class="nav-btn" data-tab="clubhub">Notices & Inventory</button>
-      <button class="nav-btn" data-tab="leaderboard">Leaderboards</button>
+      <div class="nav-list">
+        <button class="nav-btn active" data-tab="dashboard" data-ic="ic-emerald" data-emoji="🏟️">
+          <span class="nav-btn-left"><span class="nav-ic ic-emerald">🏟️</span>Home</span>
+        </button>
+        <button class="nav-btn" data-tab="squad" data-ic="ic-cyan" data-emoji="🏏">
+          <span class="nav-btn-left"><span class="nav-ic ic-cyan">🏏</span>Team & Stats</span>
+        </button>
+        <button class="nav-btn" data-tab="playingxi" data-ic="ic-gold" data-emoji="⭐">
+          <span class="nav-btn-left"><span class="nav-ic ic-gold">⭐</span>Playing XI</span>
+        </button>
+        <button class="nav-btn" data-tab="matches" data-ic="ic-coral" data-emoji="📅">
+          <span class="nav-btn-left"><span class="nav-ic ic-coral">📅</span>Matches</span>
+        </button>
+        <button class="nav-btn" data-tab="funds" data-ic="ic-mint" data-emoji="💰">
+          <span class="nav-btn-left"><span class="nav-ic ic-mint">💰</span>Team Funds</span>
+        </button>
+        <button class="nav-btn" data-tab="clubhub" data-ic="ic-sky" data-emoji="🎒">
+          <span class="nav-btn-left"><span class="nav-ic ic-sky">🎒</span>Notices & Kit</span>
+        </button>
+        <button class="nav-btn" data-tab="leaderboard" data-ic="ic-amber" data-emoji="🏆">
+          <span class="nav-btn-left"><span class="nav-ic ic-amber">🏆</span>Leaderboards</span>
+        </button>
 
-      <button class="nav-btn admin-nav" data-tab="requests">
-        <span>Requests & Users</span><span class="req-pill" id="reqCountPill">0</span>
-      </button>
-      <button class="nav-btn primary-admin-nav" data-tab="admins">Manage Co-Admins</button>
-      <button class="nav-btn admin-nav" data-tab="branding">Club Branding & HD BG</button>
-
-      <div class="role-pill">
-        <div class="role-status"><span class="dot" id="roleDot"></span><span id="roleText">User</span></div>
-        <button class="btn btn-glass btn-sm" id="myPhotoBtn" style="width:100%;justify-content:center;margin-bottom:6px;display:none;">Upload My Photo</button>
-        <button class="btn btn-danger btn-sm" id="logoutBtn" style="width:100%;justify-content:center;">Sign Out</button>
+        <button class="nav-btn admin-nav" data-tab="requests" data-ic="ic-gold" data-emoji="📩">
+          <span class="nav-btn-left"><span class="nav-ic ic-gold">📩</span>Requests</span>
+          <span class="req-pill" id="reqCountPill">0</span>
+        </button>
+        <button class="nav-btn primary-admin-nav" data-tab="admins" data-ic="ic-violet" data-emoji="🛡️">
+          <span class="nav-btn-left"><span class="nav-ic ic-violet">🛡️</span>Co-Admins</span>
+        </button>
+        <button class="nav-btn admin-nav" data-tab="branding" data-ic="ic-pink" data-emoji="🎨">
+          <span class="nav-btn-left"><span class="nav-ic ic-pink">🎨</span>Branding</span>
+        </button>
       </div>
     </aside>
 
     <main class="main">
       <div class="sys-alert" id="sysAlert"></div>
 
+      <!-- TOP BAR: SECTION TITLE ON LEFT + LOGGED IN ID & SIGN OUT IN TOP RIGHT CORNER -->
       <div class="topbar">
-        <h1 id="pageTitle">Home Dashboard</h1>
-        <div class="topbar-actions">
-          <button class="btn btn-glass btn-sm theme-toggle-btn">☀️ Daylight Mode</button>
-          <button class="btn btn-emerald admin-only" id="openAddPlayerBtn">+ Add Player</button>
-          <button class="btn btn-cyan admin-only" id="openAddMatchBtn">+ Log Match</button>
-          <button class="btn btn-gold admin-only" id="openAddFundBtn">+ Add Fund</button>
+        <div class="title-wrap">
+          <span class="sec-ic ic-emerald" id="pageTitleIcon">🏟️</span>
+          <h1 id="pageTitle">Home Dashboard</h1>
         </div>
+
+        <div class="topbar-right">
+          <button class="btn btn-glass btn-sm theme-toggle-btn">☀️ Daylight</button>
+          <div class="user-corner">
+            <div class="role-status"><span class="dot" id="roleDot"></span><span id="roleText">User</span></div>
+            <button class="btn btn-glass btn-sm" id="myPhotoBtn" style="display:none;">📷 Photo</button>
+            <button class="btn btn-danger btn-sm" id="logoutBtn">Sign Out</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN QUICK ACTION BAR -->
+      <div class="topbar-actions admin-only" style="width:100%;">
+        <button class="btn btn-emerald btn-sm" id="openAddPlayerBtn">🏏 + Add Player</button>
+        <button class="btn btn-cyan btn-sm" id="openAddMatchBtn">📅 + Log Match</button>
+        <button class="btn btn-gold btn-sm" id="openAddFundBtn">💰 + Add Fund</button>
       </div>
 
       <!-- TAB 1: DASHBOARD -->
@@ -401,33 +503,54 @@
             <p style="margin:0;color:#e2e8f0;font-size:14px;">Live player records, Playing XI, transparent team treasury, and kit inventory.</p>
           </div>
           <div class="hero-next-card" id="nextMatchBox">
-            <div style="font-size:11px;color:var(--cyan);font-weight:700;text-transform:uppercase;">Next Fixture</div>
+            <div style="font-size:11px;color:var(--cyan);font-weight:700;text-transform:uppercase;">📅 Next Fixture</div>
             <div style="margin-top:6px;color:#cbd5e1;">No upcoming match scheduled.</div>
           </div>
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label">Club Treasury</div><div class="kpi-value" id="kpiBalance">0</div><div class="kpi-sub" id="kpiFundSub">In: 0 | Out: 0</div></div>
-          <div class="kpi-card cyan"><div class="kpi-label">Team Members</div><div class="kpi-value" id="kpiSquad">0</div><div class="kpi-sub" id="kpiFit">0 Fit Players</div></div>
-          <div class="kpi-card gold"><div class="kpi-label">Win Rate</div><div class="kpi-value" id="kpiWinRate">0%</div><div class="kpi-sub" id="kpiRecord">0W - 0L</div></div>
-          <div class="kpi-card coral"><div class="kpi-label">Season Totals</div><div class="kpi-value" id="kpiRuns">0 Runs</div><div class="kpi-sub" id="kpiWickets">0 Wickets</div></div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Club Treasury</span><span class="nav-ic ic-mint">💰</span></div>
+            <div class="kpi-value" id="kpiBalance">0</div><div class="kpi-sub" id="kpiFundSub">In: 0 | Out: 0</div>
+          </div>
+          <div class="kpi-card cyan">
+            <div class="kpi-top"><span class="kpi-label">Team Members</span><span class="nav-ic ic-cyan">👥</span></div>
+            <div class="kpi-value" id="kpiSquad">0</div><div class="kpi-sub" id="kpiFit">0 Fit Players</div>
+          </div>
+          <div class="kpi-card gold">
+            <div class="kpi-top"><span class="kpi-label">Win Rate</span><span class="nav-ic ic-amber">🏆</span></div>
+            <div class="kpi-value" id="kpiWinRate">0%</div><div class="kpi-sub" id="kpiRecord">0W - 0L</div>
+          </div>
+          <div class="kpi-card coral">
+            <div class="kpi-top"><span class="kpi-label">Season Totals</span><span class="nav-ic ic-coral">🔥</span></div>
+            <div class="kpi-value" id="kpiRuns">0 Runs</div><div class="kpi-sub" id="kpiWickets">0 Wickets</div>
+          </div>
         </div>
 
         <div class="grid-2">
-          <div class="card"><div class="card-header"><h3 class="card-title">Recent Match History</h3></div><div id="recentMatchesBox">No completed matches yet.</div></div>
-          <div class="card"><div class="card-header"><h3 class="card-title">Latest Team Notice</h3></div><div id="dashNoticeBox">No announcements posted yet.</div></div>
+          <div class="card">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">📅</span><h3 class="card-title">Recent Match History</h3></div></div>
+            <div id="recentMatchesBox">No completed matches yet.</div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">📢</span><h3 class="card-title">Latest Team Notice</h3></div></div>
+            <div id="dashNoticeBox">No announcements posted yet.</div>
+          </div>
         </div>
-        <div class="card"><div class="card-header"><h3 class="card-title">Recent Club Treasury Activity</h3></div><div id="recentFundsBox">No financial entries yet.</div></div>
+        <div class="card">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-mint">💰</span><h3 class="card-title">Recent Club Treasury Activity</h3></div></div>
+          <div id="recentFundsBox">No financial entries yet.</div>
+        </div>
       </section>
 
       <!-- TAB 2: TEAM ROSTER -->
       <section id="tab-squad" class="tab-section">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">Team Roster & Career Stats</h3>
+            <div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h3 class="card-title">Team Roster & Career Stats</h3></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-emerald btn-sm admin-only" id="squadAddPlayerBtn">+ Add Player to Team</button>
-              <button class="btn btn-glass btn-sm" id="exportSquadCsvBtn">Export CSV</button>
+              <button class="btn btn-emerald btn-sm admin-only" id="squadAddPlayerBtn">+ Add Player</button>
+              <button class="btn btn-glass btn-sm" id="exportSquadCsvBtn">📥 Export CSV</button>
             </div>
           </div>
           <div class="toolbar">
@@ -448,7 +571,10 @@
       <!-- TAB 3: PLAYING XI -->
       <section id="tab-playingxi" class="tab-section">
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Matchday Playing XI</h3><span class="badge badge-upcoming" id="xiCountBadge">0 / 11 Selected</span></div>
+          <div class="card-header">
+            <div class="card-title-wrap"><span class="sec-ic ic-gold">⭐</span><h3 class="card-title">Matchday Playing XI</h3></div>
+            <span class="badge badge-upcoming" id="xiCountBadge">0 / 11 Selected</span>
+          </div>
           <div class="xi-summary" id="xiBreakdown"></div>
           <div class="xi-grid" id="xiGrid"></div>
         </div>
@@ -458,7 +584,7 @@
       <section id="tab-matches" class="tab-section">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">Match History & Fixtures</h3>
+            <div class="card-title-wrap"><span class="sec-ic ic-coral">📅</span><h3 class="card-title">Match History & Fixtures</h3></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <select id="matchResultFilter"><option value="All">All Matches</option><option value="Upcoming">Upcoming</option><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option></select>
               <button class="btn btn-cyan btn-sm admin-only" id="tabAddMatchBtn">+ Log Match</button>
@@ -471,16 +597,16 @@
       <!-- TAB 5: TEAM FUNDS -->
       <section id="tab-funds" class="tab-section">
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-label">Net Club Balance</div><div class="kpi-value" id="fundBalance">0</div><div class="kpi-sub">Live Treasury</div></div>
-          <div class="kpi-card cyan"><div class="kpi-label">Total Income</div><div class="kpi-value text-emerald" id="fundIncome">0</div><div class="kpi-sub">Player Fees & Sponsors</div></div>
-          <div class="kpi-card coral"><div class="kpi-label">Total Expenses</div><div class="kpi-value text-coral" id="fundExpense">0</div><div class="kpi-sub">Grounds, Balls, Kit</div></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Net Club Balance</span><span class="nav-ic ic-mint">💰</span></div><div class="kpi-value" id="fundBalance">0</div><div class="kpi-sub">Live Treasury</div></div>
+          <div class="kpi-card cyan"><div class="kpi-top"><span class="kpi-label">Total Income</span><span class="nav-ic ic-emerald">💵</span></div><div class="kpi-value text-emerald" id="fundIncome">0</div><div class="kpi-sub">Player Fees & Sponsors</div></div>
+          <div class="kpi-card coral"><div class="kpi-top"><span class="kpi-label">Total Expenses</span><span class="nav-ic ic-coral">💸</span></div><div class="kpi-value text-coral" id="fundExpense">0</div><div class="kpi-sub">Grounds, Balls, Kit</div></div>
         </div>
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">Club Treasury & Player Contributions</h3>
+            <div class="card-title-wrap"><span class="sec-ic ic-mint">💰</span><h3 class="card-title">Club Treasury & Ledger</h3></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-gold btn-sm admin-only" id="tabAddFundBtn">+ Add Fund Entry</button>
-              <button class="btn btn-glass btn-sm" id="exportFundsCsvBtn">Export CSV</button>
+              <button class="btn btn-glass btn-sm" id="exportFundsCsvBtn">📥 Export CSV</button>
             </div>
           </div>
           <div class="toolbar">
@@ -497,7 +623,7 @@
           <div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Given By / Paid To</th><th>Mode</th><th>Type</th><th>Amount</th><th class="admin-only">Actions</th></tr></thead><tbody id="fundsTableBody"></tbody></table></div>
         </div>
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Player-Wise Fund Contributions</h3></div>
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🧾</span><h3 class="card-title">Player-Wise Fund Contributions</h3></div></div>
           <div class="table-wrap"><table><thead><tr><th>Jersey & Player</th><th>Role</th><th>Total Contributed</th><th>Entries</th></tr></thead><tbody id="playerFundsSummaryBody"></tbody></table></div>
         </div>
       </section>
@@ -505,52 +631,69 @@
       <!-- TAB 6: NOTICES & KIT -->
       <section id="tab-clubhub" class="tab-section">
         <div class="grid-2">
-          <div class="card"><div class="card-header"><h3 class="card-title">Team Notice Board</h3><button class="btn btn-emerald btn-sm admin-only" id="tabAddNoticeBtn">+ Post Notice</button></div><div id="noticesList"></div></div>
-          <div class="card"><div class="card-header"><h3 class="card-title">Club Kit Bag & Inventory</h3><button class="btn btn-cyan btn-sm admin-only" id="tabAddEquipBtn">+ Add Inventory Item</button></div><div class="table-wrap"><table><thead><tr><th>Item & Category</th><th>Condition</th><th>Assigned To</th><th>Qty</th><th class="admin-only">Actions</th></tr></thead><tbody id="equipmentTableBody"></tbody></table></div></div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-wrap"><span class="sec-ic ic-amber">📢</span><h3 class="card-title">Team Notice Board</h3></div>
+              <button class="btn btn-emerald btn-sm admin-only" id="tabAddNoticeBtn">+ Post Notice</button>
+            </div>
+            <div id="noticesList"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title-wrap"><span class="sec-ic ic-sky">🎒</span><h3 class="card-title">Club Kit Bag & Inventory</h3></div>
+              <button class="btn btn-cyan btn-sm admin-only" id="tabAddEquipBtn">+ Add Inventory Item</button>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Item & Category</th><th>Condition</th><th>Assigned To</th><th>Qty</th><th class="admin-only">Actions</th></tr></thead><tbody id="equipmentTableBody"></tbody></table></div>
+          </div>
         </div>
       </section>
 
       <!-- TAB 7: LEADERBOARDS -->
       <section id="tab-leaderboard" class="tab-section">
         <div class="grid-2">
-          <div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--gold);">Orange Cap — Runs</h3></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th></tr></thead><tbody id="orangeCapBody"></tbody></table></div></div>
-          <div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--violet);">Purple Cap — Wickets</h3></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Wkts</th><th>BBI</th><th>Econ</th></tr></thead><tbody id="purpleCapBody"></tbody></table></div></div>
+          <div class="card">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">🔥</span><h3 class="card-title" style="color:var(--gold);">Orange Cap — Runs</h3></div></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th></tr></thead><tbody id="orangeCapBody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h3 class="card-title" style="color:var(--violet);">Purple Cap — Wickets</h3></div></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Wkts</th><th>BBI</th><th>Econ</th></tr></thead><tbody id="purpleCapBody"></tbody></table></div>
+          </div>
         </div>
         <div class="grid-2">
-          <div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--cyan);">Sixes Machine</h3></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>6s</th><th>4s</th><th>Runs</th></tr></thead><tbody id="sixesBody"></tbody></table></div></div>
-          <div class="card"><div class="card-header"><h3 class="card-title" style="color:var(--emerald);">Best Fielder & POTM</h3></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Ct</th><th>St</th><th>RO</th><th>POTM</th></tr></thead><tbody id="fieldingBody"></tbody></table></div></div>
+          <div class="card">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">💥</span><h3 class="card-title" style="color:var(--cyan);">Sixes Machine</h3></div></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>6s</th><th>4s</th><th>Runs</th></tr></thead><tbody id="sixesBody"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🧤</span><h3 class="card-title" style="color:var(--emerald);">Best Fielder & POTM</h3></div></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Ct</th><th>St</th><th>RO</th><th>POTM</th></tr></thead><tbody id="fieldingBody"></tbody></table></div>
+          </div>
         </div>
       </section>
 
-      <!-- TAB 8: REQUESTS & USERS (ADMIN) -->
+      <!-- TAB 8: REQUESTS & USERS -->
       <section id="tab-requests" class="tab-section">
         <div id="lastCreatedCredBox" class="cred-box" style="display:none;"></div>
-
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><h3 class="card-title">Pending Join & Access Requests</h3></div>
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-gold">📩</span><h3 class="card-title">Pending Requests</h3></div></div>
             <div id="requestsList">No pending requests.</div>
           </div>
-
           <div class="card">
-            <div class="card-header"><h3 class="card-title">Create User Login Directly</h3></div>
-            <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Create a login for any Player or Member using their <strong>Phone Number or Email</strong> + Password.</p>
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🔐</span><h3 class="card-title">Create User Login Directly</h3></div></div>
             <div class="err-banner" id="directUserErr"></div>
             <form id="directUserForm">
               <div class="form-group" style="margin-bottom:10px;"><label>Full Name *</label><input type="text" id="duName" required /></div>
               <div class="form-group" style="margin-bottom:10px;"><label>Login ID (Phone e.g. 9876543210 OR Email) *</label><input type="text" id="duLoginId" placeholder="9876543210 or player@gmail.com" required /></div>
               <div class="form-group" style="margin-bottom:10px;"><label>Set Password (Min 6 chars) *</label><input type="text" id="duPass" minlength="6" placeholder="e.g. Star@2026" required /></div>
-              <div class="form-group" style="margin-bottom:14px;">
-                <label>Role & Squad</label>
-                <select id="duAddPlayer"><option value="userOnly">Approved User Only</option><option value="playerAndUser">Add to Squad + Approved User</option></select>
-              </div>
+              <div class="form-group" style="margin-bottom:14px;"><label>Role & Squad</label><select id="duAddPlayer"><option value="userOnly">Approved User Only</option><option value="playerAndUser">Add to Squad + Approved User</option></select></div>
               <button type="submit" class="btn btn-emerald" id="duSubmitBtn" style="width:100%;justify-content:center;">Create User Login</button>
             </form>
           </div>
         </div>
-
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Approved Site Users (<span id="approvedCount">0</span>)</h3></div>
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">✅</span><h3 class="card-title">Approved Site Users (<span id="approvedCount">0</span>)</h3></div></div>
           <div id="approvedUsersList">No approved users yet.</div>
         </div>
       </section>
@@ -559,33 +702,23 @@
       <section id="tab-admins" class="tab-section">
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><h3 class="card-title">Promote Existing Player to Co-Admin</h3></div>
-            <p style="font-size:13px;color:var(--muted);margin-top:0;">Pick any player (like <strong>Vignesh #13</strong>), set a login password for them if needed, and make them Co-Admin in 1 click!</p>
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🛡️</span><h3 class="card-title">Promote Existing Player to Co-Admin</h3></div></div>
+            <p style="font-size:13px;color:var(--muted);margin-top:0;">Select a player, assign a password if needed, and make them Co-Admin in 1 click.</p>
             <div class="err-banner" id="coAdminErr"></div>
             <div id="coAdminCredBox" class="cred-box" style="display:none;"></div>
-
             <form id="promotePlayerForm">
-              <div class="form-group" style="margin-bottom:10px;">
-                <label>Select Team Player *</label>
-                <select id="promotePlayerSelect" required></select>
-              </div>
-              <div class="form-group" style="margin-bottom:10px;">
-                <label>Login ID to Use (Phone or Email) *</label>
-                <input type="text" id="promoLoginId" placeholder="Auto-filled or type Phone/Email" required />
-              </div>
-              <div class="form-group" style="margin-bottom:14px;">
-                <label>Assign Password (If no login yet, min 6 chars)</label>
-                <input type="text" id="promoPass" placeholder="e.g. Vignesh@123 (leave blank if already has login)" />
-              </div>
-              <button type="submit" class="btn btn-gold" id="promoBtn" style="width:100%;justify-content:center;">Grant Co-Admin Access & Create Login</button>
+              <div class="form-group" style="margin-bottom:10px;"><label>Select Team Player *</label><select id="promotePlayerSelect" required></select></div>
+              <div class="form-group" style="margin-bottom:10px;"><label>Login ID to Use (Phone or Email) *</label><input type="text" id="promoLoginId" placeholder="Phone or Email" required /></div>
+              <div class="form-group" style="margin-bottom:14px;"><label>Assign Password (If no login yet, min 6 chars)</label><input type="text" id="promoPass" placeholder="e.g. Vignesh@123" /></div>
+              <button type="submit" class="btn btn-gold" id="promoBtn" style="width:100%;justify-content:center;">Grant Co-Admin & Create Login</button>
             </form>
           </div>
 
           <div class="card">
-            <div class="card-header"><h3 class="card-title">Active Admins & Manual Grant</h3></div>
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">👑</span><h3 class="card-title">Active Admins & Manual Grant</h3></div></div>
             <form id="manualCoAdminForm" style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);">
               <div class="form-group" style="margin-bottom:8px;"><label>Phone or Email *</label><input type="text" id="caManualId" placeholder="9876543210 or email@gmail.com" required /></div>
-              <div class="form-group" style="margin-bottom:8px;"><label>Password (Optional if login already exists)</label><input type="text" id="caManualPass" placeholder="Min 6 chars to create new login" /></div>
+              <div class="form-group" style="margin-bottom:8px;"><label>Password (Optional if login exists)</label><input type="text" id="caManualPass" placeholder="Min 6 chars to create new login" /></div>
               <div class="form-group" style="margin-bottom:10px;"><label>Name / Label</label><input type="text" id="caManualLabel" placeholder="e.g. Vice-Captain" /></div>
               <button type="submit" class="btn btn-emerald btn-sm">Make Co-Admin</button>
             </form>
@@ -597,7 +730,7 @@
       <!-- TAB 10: BRANDING -->
       <section id="tab-branding" class="tab-section">
         <div class="card" style="max-width:740px;">
-          <div class="card-header"><h3 class="card-title">Club Branding, Team Logo & HD Backgrounds</h3></div>
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-pink">🎨</span><h3 class="card-title">Club Branding, Team Logo & HD Backgrounds</h3></div></div>
           <form id="brandingForm">
             <div class="form-grid">
               <div class="form-group full"><label>Team Profile Logo / Icon Picture</label><div class="photo-upload-row"><div class="brand-crest" id="bLogoPreview">SFC</div><div style="flex:1;display:flex;flex-direction:column;gap:6px;"><input type="file" id="bLogoFile" accept="image/*" /><button type="button" class="btn btn-glass btn-sm" id="bClearLogoBtn" style="align-self:flex-start;">Use Letters Instead</button></div></div></div>
@@ -615,21 +748,14 @@
     </main>
   </div>
 
-  <!-- MODAL: APPLY / REQUEST ACCESS (NO OTP — USER CAN SET PASSWORD, LOCKED UNTIL ADMIN APPROVES) -->
+  <!-- MODALS -->
   <div class="modal-backdrop" id="joinModal">
     <div class="modal" style="max-width:580px;">
-      <div class="modal-header"><h3>Apply to Join / Request Access</h3><button class="btn btn-glass btn-sm" id="closeJoinModal">Close</button></div>
+      <div class="modal-header"><h3>🏏 Apply to Join / Request Access</h3><button class="btn btn-glass btn-sm" id="closeJoinModal">Close</button></div>
       <div class="err-banner" id="joinErr"></div>
       <form id="joinForm">
         <div class="form-grid">
-          <div class="form-group full">
-            <label>Access Type Requested *</label>
-            <select id="jAccessType" required>
-              <option value="Player + User">Player + User Portal Access (Join Team & Access Site)</option>
-              <option value="Player Only">Player Only (Show My Name in Team Roster Only — No Login)</option>
-              <option value="User Only">User Portal Access Only (Site Viewer Login — Not Playing)</option>
-            </select>
-          </div>
+          <div class="form-group full"><label>Access Type Requested *</label><select id="jAccessType" required><option value="Player + User">Player + User Portal Access (Join Team & Access Site)</option><option value="Player Only">Player Only (Show My Name in Team Roster Only — No Login)</option><option value="User Only">User Portal Access Only (Site Viewer Login — Not Playing)</option></select></div>
           <div class="form-group"><label>Your Full Name *</label><input type="text" id="jName" required /></div>
           <div class="form-group"><label>Preferred Jersey # *</label><input type="number" id="jJersey" min="0" max="999" value="0" required /></div>
           <div class="form-group"><label>Phone Number (Login ID) *</label><input type="text" id="jPhone" placeholder="9876543210" required /></div>
@@ -646,47 +772,15 @@
     </div>
   </div>
 
-  <!-- MODAL: APPROVE REQUEST -->
-  <div class="modal-backdrop" id="approveModal">
-    <div class="modal" style="max-width:480px;">
-      <div class="modal-header"><h3>Approve Request</h3><button class="btn btn-glass btn-sm" id="closeApproveModal">Close</button></div>
-      <div class="err-banner" id="approveErr"></div>
-      <form id="approveForm">
-        <input type="hidden" id="apReqId" />
-        <div style="margin-bottom:12px;font-size:13.5px;">
-          Applicant: <strong id="apName"></strong><br/>
-          Login ID: <strong style="color:var(--cyan);" id="apPhone"></strong><br/>
-          Requested: <span class="badge badge-upcoming" id="apRequested"></span>
-        </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label>Approve As *</label>
-          <select id="apGrantType" required>
-            <option value="Player + User">Player + User Portal Access</option>
-            <option value="Player Only">Player Only (Roster Only, No Login)</option>
-            <option value="User Only">User Portal Access Only</option>
-          </select>
-        </div>
-        <div class="form-group" id="apPassGroup" style="margin-bottom:14px;">
-          <label>Set Password (Only if applicant didn't set one)</label>
-          <input type="text" id="apPassword" placeholder="Leave blank if user already set password" />
-        </div>
-        <button type="submit" class="btn btn-emerald" id="apSubmitBtn" style="width:100%;justify-content:center;">Confirm & Approve</button>
-      </form>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="myPhotoModal"><div class="modal" style="max-width:440px;"><div class="modal-header"><h3>Update My Profile Picture</h3><button class="btn btn-glass btn-sm" id="closeMyPhotoModal">Close</button></div><div class="err-banner" id="myPhotoErr"></div><form id="myPhotoForm"><div class="photo-upload-row" style="margin-bottom:16px;"><div class="avatar avatar-lg" id="myPhotoPreview">?</div><input type="file" id="myPhotoFile" accept="image/*" required style="flex:1;" /></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Save My Photo</button></form></div></div>
+  <div class="modal-backdrop" id="approveModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>✅ Approve Request</h3><button class="btn btn-glass btn-sm" id="closeApproveModal">Close</button></div><div class="err-banner" id="approveErr"></div><form id="approveForm"><input type="hidden" id="apReqId" /><div style="margin-bottom:12px;font-size:13.5px;">Applicant: <strong id="apName"></strong><br/>Login ID: <strong style="color:var(--cyan);" id="apPhone"></strong><br/>Requested: <span class="badge badge-upcoming" id="apRequested"></span></div><div class="form-group" style="margin-bottom:12px;"><label>Approve As *</label><select id="apGrantType" required><option value="Player + User">Player + User Portal Access</option><option value="Player Only">Player Only (Roster Only, No Login)</option><option value="User Only">User Portal Access Only</option></select></div><div class="form-group" id="apPassGroup" style="margin-bottom:14px;"><label>Set Password (If applicant didn't set one)</label><input type="text" id="apPassword" placeholder="Leave blank if user set password" /></div><button type="submit" class="btn btn-emerald" id="apSubmitBtn" style="width:100%;justify-content:center;">Confirm & Approve</button></form></div></div>
+  <div class="modal-backdrop" id="myPhotoModal"><div class="modal" style="max-width:440px;"><div class="modal-header"><h3>📷 Update My Profile Picture</h3><button class="btn btn-glass btn-sm" id="closeMyPhotoModal">Close</button></div><div class="err-banner" id="myPhotoErr"></div><form id="myPhotoForm"><div class="photo-upload-row" style="margin-bottom:16px;"><div class="avatar avatar-lg" id="myPhotoPreview">?</div><input type="file" id="myPhotoFile" accept="image/*" required style="flex:1;" /></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Save My Photo</button></form></div></div>
   <div class="modal-backdrop" id="cardModal"><div class="modal" style="max-width:540px;background:transparent;border:none;box-shadow:none;padding:0;"><div class="trading-card" id="tradingCardBody"></div></div></div>
 
   <div class="modal-backdrop" id="playerModal">
     <div class="modal">
-      <div class="modal-header"><h3 id="playerModalTitle">Add Player to Team</h3><button class="btn btn-glass btn-sm" id="closePlayerModal">Close</button></div>
+      <div class="modal-header"><h3 id="playerModalTitle">🏏 Add Player to Team</h3><button class="btn btn-glass btn-sm" id="closePlayerModal">Close</button></div>
       <div class="err-banner" id="playerErr"></div>
-      <div class="modal-subtabs">
-        <button type="button" class="subtab-btn active" data-subtab="basic">1. Basic & Photo</button>
-        <button type="button" class="subtab-btn" data-subtab="batting">2. Batting Stats</button>
-        <button type="button" class="subtab-btn" data-subtab="bowling">3. Bowling & Fielding</button>
-      </div>
+      <div class="modal-subtabs"><button type="button" class="subtab-btn active" data-subtab="basic">1. Basic & Photo</button><button type="button" class="subtab-btn" data-subtab="batting">2. Batting Stats</button><button type="button" class="subtab-btn" data-subtab="bowling">3. Bowling & Fielding</button></div>
       <form id="playerForm">
         <input type="hidden" id="editPlayerId" />
         <div class="subtab-panel active" id="subtab-basic">
@@ -709,31 +803,20 @@
           <div class="form-group"><label>Joined Date</label><input type="date" id="pJoined" /></div>
         </div>
         <div class="subtab-panel" id="subtab-batting">
-          <div class="form-group"><label>Matches</label><input type="number" id="pMatches" min="0" value="0" /></div>
-          <div class="form-group"><label>Innings</label><input type="number" id="pInnings" min="0" value="0" /></div>
-          <div class="form-group"><label>Not Outs</label><input type="number" id="pNotOuts" min="0" value="0" /></div>
-          <div class="form-group"><label>Runs</label><input type="number" id="pRuns" min="0" value="0" /></div>
-          <div class="form-group"><label>Balls</label><input type="number" id="pBalls" min="0" value="0" /></div>
-          <div class="form-group"><label>High Score</label><input type="number" id="pHighScore" min="0" value="0" /></div>
-          <div class="form-group"><label>HS Not Out?</label><select id="pHsNotOut"><option value="No">No</option><option value="Yes">Yes (*)</option></select></div>
-          <div class="form-group"><label>4s</label><input type="number" id="pFours" min="0" value="0" /></div>
-          <div class="form-group"><label>6s</label><input type="number" id="pSixes" min="0" value="0" /></div>
-          <div class="form-group"><label>30s</label><input type="number" id="pThirties" min="0" value="0" /></div>
-          <div class="form-group"><label>50s</label><input type="number" id="pFifties" min="0" value="0" /></div>
-          <div class="form-group"><label>100s</label><input type="number" id="pHundreds" min="0" value="0" /></div>
+          <div class="form-group"><label>Matches</label><input type="number" id="pMatches" min="0" value="0" /></div><div class="form-group"><label>Innings</label><input type="number" id="pInnings" min="0" value="0" /></div>
+          <div class="form-group"><label>Not Outs</label><input type="number" id="pNotOuts" min="0" value="0" /></div><div class="form-group"><label>Runs</label><input type="number" id="pRuns" min="0" value="0" /></div>
+          <div class="form-group"><label>Balls</label><input type="number" id="pBalls" min="0" value="0" /></div><div class="form-group"><label>High Score</label><input type="number" id="pHighScore" min="0" value="0" /></div>
+          <div class="form-group"><label>HS Not Out?</label><select id="pHsNotOut"><option value="No">No</option><option value="Yes">Yes (*)</option></select></div><div class="form-group"><label>4s</label><input type="number" id="pFours" min="0" value="0" /></div>
+          <div class="form-group"><label>6s</label><input type="number" id="pSixes" min="0" value="0" /></div><div class="form-group"><label>30s</label><input type="number" id="pThirties" min="0" value="0" /></div>
+          <div class="form-group"><label>50s</label><input type="number" id="pFifties" min="0" value="0" /></div><div class="form-group"><label>100s</label><input type="number" id="pHundreds" min="0" value="0" /></div>
           <div class="form-group full"><label>Ducks</label><input type="number" id="pDucks" min="0" value="0" /></div>
         </div>
         <div class="subtab-panel" id="subtab-bowling">
-          <div class="form-group"><label>Overs</label><input type="number" id="pOvers" min="0" step="0.1" value="0" /></div>
-          <div class="form-group"><label>Maidens</label><input type="number" id="pMaidens" min="0" value="0" /></div>
-          <div class="form-group"><label>Conceded</label><input type="number" id="pConceded" min="0" value="0" /></div>
-          <div class="form-group"><label>Wickets</label><input type="number" id="pWickets" min="0" value="0" /></div>
-          <div class="form-group"><label>Best (BBI)</label><input type="text" id="pBbi" placeholder="0/0" /></div>
-          <div class="form-group"><label>3W</label><input type="number" id="pThreeW" min="0" value="0" /></div>
-          <div class="form-group"><label>5W</label><input type="number" id="pFiveW" min="0" value="0" /></div>
-          <div class="form-group"><label>Catches</label><input type="number" id="pCatches" min="0" value="0" /></div>
-          <div class="form-group"><label>Stumpings</label><input type="number" id="pStumpings" min="0" value="0" /></div>
-          <div class="form-group"><label>Run Outs</label><input type="number" id="pRunOuts" min="0" value="0" /></div>
+          <div class="form-group"><label>Overs</label><input type="number" id="pOvers" min="0" step="0.1" value="0" /></div><div class="form-group"><label>Maidens</label><input type="number" id="pMaidens" min="0" value="0" /></div>
+          <div class="form-group"><label>Conceded</label><input type="number" id="pConceded" min="0" value="0" /></div><div class="form-group"><label>Wickets</label><input type="number" id="pWickets" min="0" value="0" /></div>
+          <div class="form-group"><label>Best (BBI)</label><input type="text" id="pBbi" placeholder="0/0" /></div><div class="form-group"><label>3W</label><input type="number" id="pThreeW" min="0" value="0" /></div>
+          <div class="form-group"><label>5W</label><input type="number" id="pFiveW" min="0" value="0" /></div><div class="form-group"><label>Catches</label><input type="number" id="pCatches" min="0" value="0" /></div>
+          <div class="form-group"><label>Stumpings</label><input type="number" id="pStumpings" min="0" value="0" /></div><div class="form-group"><label>Run Outs</label><input type="number" id="pRunOuts" min="0" value="0" /></div>
           <div class="form-group full"><label>POTM</label><input type="number" id="pPotm" min="0" value="0" /></div>
         </div>
         <div class="modal-footer"><button type="submit" class="btn btn-emerald">Save Player</button></div>
@@ -741,11 +824,11 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="perfModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3 id="perfTitle">Log Performance</h3><button class="btn btn-glass btn-sm" id="closePerfModal">Close</button></div><div class="err-banner" id="perfErr"></div><form id="perfForm"><input type="hidden" id="perfPlayerId" /><div class="form-grid"><div class="form-group"><label>Did Bat?</label><select id="pfBatted"><option value="Yes">Yes</option><option value="No">Did Not Bat</option></select></div><div class="form-group"><label>Not Out?</label><select id="pfNotOut"><option value="No">Out</option><option value="Yes">Not Out (*)</option></select></div><div class="form-group"><label>Runs</label><input type="number" id="pfRuns" min="0" value="0" /></div><div class="form-group"><label>Balls</label><input type="number" id="pfBalls" min="0" value="0" /></div><div class="form-group"><label>4s</label><input type="number" id="pfFours" min="0" value="0" /></div><div class="form-group"><label>6s</label><input type="number" id="pfSixes" min="0" value="0" /></div><div class="form-group"><label>Overs</label><input type="number" id="pfOvers" min="0" step="0.1" value="0" /></div><div class="form-group"><label>Maidens</label><input type="number" id="pfMaidens" min="0" value="0" /></div><div class="form-group"><label>Conceded</label><input type="number" id="pfConceded" min="0" value="0" /></div><div class="form-group"><label>Wickets</label><input type="number" id="pfWickets" min="0" value="0" /></div><div class="form-group"><label>Catches</label><input type="number" id="pfCatches" min="0" value="0" /></div><div class="form-group"><label>Stumpings/RO</label><input type="number" id="pfStumpRun" min="0" value="0" /></div><div class="form-group full"><label>POTM?</label><select id="pfPotm"><option value="No">No</option><option value="Yes">Yes</option></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Add to Career Totals</button></div></form></div></div>
-  <div class="modal-backdrop" id="matchModal"><div class="modal"><div class="modal-header"><h3>Schedule / Log Match</h3><button class="btn btn-glass btn-sm" id="closeMatchModal">Close</button></div><div class="err-banner" id="matchErr"></div><form id="matchForm"><input type="hidden" id="editMatchId" /><div class="form-grid"><div class="form-group"><label>Opponent *</label><input type="text" id="mOpponent" required /></div><div class="form-group"><label>Date *</label><input type="date" id="mDate" required /></div><div class="form-group"><label>Format</label><select id="mFormat"><option value="T20">T20</option><option value="ODI (50 Ov)">ODI</option><option value="30 Overs">30 Ov</option><option value="T10">T10</option><option value="Practice">Practice</option></select></div><div class="form-group"><label>Venue *</label><input type="text" id="mVenue" required /></div><div class="form-group"><label>Toss</label><input type="text" id="mToss" /></div><div class="form-group"><label>Result</label><select id="mResult"><option value="Upcoming">Upcoming</option><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option></select></div><div class="form-group"><label>Our Score</label><input type="text" id="mOurScore" /></div><div class="form-group"><label>Opp Score</label><input type="text" id="mOppScore" /></div><div class="form-group"><label>Margin</label><input type="text" id="mMargin" /></div><div class="form-group"><label>MOTM</label><input type="text" id="mMotm" /></div><div class="form-group full"><label>Notes</label><textarea id="mNotes" rows="2"></textarea></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Match</button></div></form></div></div>
-  <div class="modal-backdrop" id="fundModal"><div class="modal"><div class="modal-header"><h3>Add Club Fund Entry</h3><button class="btn btn-glass btn-sm" id="closeFundModal">Close</button></div><div class="err-banner" id="fundErr"></div><form id="fundForm"><div class="form-grid"><div class="form-group"><label>Type *</label><select id="fType" required><option value="Income">Income (+)</option><option value="Expense">Expense (-)</option></select></div><div class="form-group"><label>Amount *</label><input type="number" id="fAmount" min="0.01" step="0.01" required /></div><div class="form-group"><label>Category *</label><select id="fCategory" required><option value="Match Fee">Match Fee</option><option value="Membership Dues">Membership Dues</option><option value="Kit Contribution">Kit Contribution</option><option value="Fine / Penalty">Fine / Penalty</option><option value="Sponsorship">Sponsorship</option><option value="Ground Booking">Ground Booking</option><option value="Equipment / Balls">Equipment / Balls</option><option value="Jerseys / Kit">Jerseys / Kit</option><option value="Refreshments">Refreshments</option><option value="Umpire / Scorer">Umpire / Scorer</option><option value="Other">Other</option></select></div><div class="form-group"><label>Mode</label><select id="fMode"><option value="UPI / Online">UPI / Online</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Card">Card</option></select></div><div class="form-group"><label>Player / Party *</label><select id="fPlayerSelect"></select></div><div class="form-group" id="fCustomPartyGroup"><label>External Name</label><input type="text" id="fParty" /></div><div class="form-group"><label>Date *</label><input type="date" id="fDate" required /></div><div class="form-group"><label>Description *</label><input type="text" id="fTitle" required /></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Save Fund</button></div></form></div></div>
-  <div class="modal-backdrop" id="noticeModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>Post Notice</h3><button class="btn btn-glass btn-sm" id="closeNoticeModal">Close</button></div><div class="err-banner" id="noticeErr"></div><form id="noticeForm"><div class="form-group" style="margin-bottom:12px;"><label>Title *</label><input type="text" id="nTitle" required /></div><div class="form-group" style="margin-bottom:12px;"><label>Priority</label><select id="nPriority"><option value="Normal">Normal</option><option value="Important">Important</option><option value="Urgent">Urgent</option></select></div><div class="form-group" style="margin-bottom:16px;"><label>Message *</label><textarea id="nMessage" rows="3" required></textarea></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Publish</button></form></div></div>
-  <div class="modal-backdrop" id="equipModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3>Kit / Inventory Item</h3><button class="btn btn-glass btn-sm" id="closeEquipModal">Close</button></div><div class="err-banner" id="equipErr"></div><form id="equipForm"><input type="hidden" id="editEquipId" /><div class="form-grid"><div class="form-group full"><label>Item Name *</label><input type="text" id="eName" required /></div><div class="form-group"><label>Category</label><select id="eCategory"><option value="Balls">Balls</option><option value="Bats & Pads">Bats & Pads</option><option value="Wicket-Keeping">Wicket-Keeping</option><option value="Fielding & Stumps">Stumps & Cones</option><option value="Uniforms / Jerseys">Jerseys</option><option value="First Aid">First Aid</option><option value="Kit Bag / Other">Other</option></select></div><div class="form-group"><label>Qty *</label><input type="number" id="eQty" min="0" value="1" required /></div><div class="form-group"><label>Condition</label><select id="eCondition"><option value="New">New</option><option value="Good">Good</option><option value="Needs Replacement">Needs Replacement</option></select></div><div class="form-group"><label>Assigned To</label><select id="eHolder"></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Item</button></div></form></div></div>
+  <div class="modal-backdrop" id="perfModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3 id="perfTitle">🔥 Log Performance</h3><button class="btn btn-glass btn-sm" id="closePerfModal">Close</button></div><div class="err-banner" id="perfErr"></div><form id="perfForm"><input type="hidden" id="perfPlayerId" /><div class="form-grid"><div class="form-group"><label>Did Bat?</label><select id="pfBatted"><option value="Yes">Yes</option><option value="No">Did Not Bat</option></select></div><div class="form-group"><label>Not Out?</label><select id="pfNotOut"><option value="No">Out</option><option value="Yes">Not Out (*)</option></select></div><div class="form-group"><label>Runs</label><input type="number" id="pfRuns" min="0" value="0" /></div><div class="form-group"><label>Balls</label><input type="number" id="pfBalls" min="0" value="0" /></div><div class="form-group"><label>4s</label><input type="number" id="pfFours" min="0" value="0" /></div><div class="form-group"><label>6s</label><input type="number" id="pfSixes" min="0" value="0" /></div><div class="form-group"><label>Overs</label><input type="number" id="pfOvers" min="0" step="0.1" value="0" /></div><div class="form-group"><label>Maidens</label><input type="number" id="pfMaidens" min="0" value="0" /></div><div class="form-group"><label>Conceded</label><input type="number" id="pfConceded" min="0" value="0" /></div><div class="form-group"><label>Wickets</label><input type="number" id="pfWickets" min="0" value="0" /></div><div class="form-group"><label>Catches</label><input type="number" id="pfCatches" min="0" value="0" /></div><div class="form-group"><label>Stumpings/RO</label><input type="number" id="pfStumpRun" min="0" value="0" /></div><div class="form-group full"><label>POTM?</label><select id="pfPotm"><option value="No">No</option><option value="Yes">Yes</option></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Add to Career Totals</button></div></form></div></div>
+  <div class="modal-backdrop" id="matchModal"><div class="modal"><div class="modal-header"><h3>📅 Schedule / Log Match</h3><button class="btn btn-glass btn-sm" id="closeMatchModal">Close</button></div><div class="err-banner" id="matchErr"></div><form id="matchForm"><input type="hidden" id="editMatchId" /><div class="form-grid"><div class="form-group"><label>Opponent *</label><input type="text" id="mOpponent" required /></div><div class="form-group"><label>Date *</label><input type="date" id="mDate" required /></div><div class="form-group"><label>Format</label><select id="mFormat"><option value="T20">T20</option><option value="ODI (50 Ov)">ODI</option><option value="30 Overs">30 Ov</option><option value="T10">T10</option><option value="Practice">Practice</option></select></div><div class="form-group"><label>Venue *</label><input type="text" id="mVenue" required /></div><div class="form-group"><label>Toss</label><input type="text" id="mToss" /></div><div class="form-group"><label>Result</label><select id="mResult"><option value="Upcoming">Upcoming</option><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option></select></div><div class="form-group"><label>Our Score</label><input type="text" id="mOurScore" /></div><div class="form-group"><label>Opp Score</label><input type="text" id="mOppScore" /></div><div class="form-group"><label>Margin</label><input type="text" id="mMargin" /></div><div class="form-group"><label>MOTM</label><input type="text" id="mMotm" /></div><div class="form-group full"><label>Notes</label><textarea id="mNotes" rows="2"></textarea></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Match</button></div></form></div></div>
+  <div class="modal-backdrop" id="fundModal"><div class="modal"><div class="modal-header"><h3>💰 Add Club Fund Entry</h3><button class="btn btn-glass btn-sm" id="closeFundModal">Close</button></div><div class="err-banner" id="fundErr"></div><form id="fundForm"><div class="form-grid"><div class="form-group"><label>Type *</label><select id="fType" required><option value="Income">Income (+)</option><option value="Expense">Expense (-)</option></select></div><div class="form-group"><label>Amount *</label><input type="number" id="fAmount" min="0.01" step="0.01" required /></div><div class="form-group"><label>Category *</label><select id="fCategory" required><option value="Match Fee">Match Fee</option><option value="Membership Dues">Membership Dues</option><option value="Kit Contribution">Kit Contribution</option><option value="Fine / Penalty">Fine / Penalty</option><option value="Sponsorship">Sponsorship</option><option value="Ground Booking">Ground Booking</option><option value="Equipment / Balls">Equipment / Balls</option><option value="Jerseys / Kit">Jerseys / Kit</option><option value="Refreshments">Refreshments</option><option value="Umpire / Scorer">Umpire / Scorer</option><option value="Other">Other</option></select></div><div class="form-group"><label>Mode</label><select id="fMode"><option value="UPI / Online">UPI / Online</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Card">Card</option></select></div><div class="form-group"><label>Player / Party *</label><select id="fPlayerSelect"></select></div><div class="form-group" id="fCustomPartyGroup"><label>External Name</label><input type="text" id="fParty" /></div><div class="form-group"><label>Date *</label><input type="date" id="fDate" required /></div><div class="form-group"><label>Description *</label><input type="text" id="fTitle" required /></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Save Fund</button></div></form></div></div>
+  <div class="modal-backdrop" id="noticeModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>📢 Post Notice</h3><button class="btn btn-glass btn-sm" id="closeNoticeModal">Close</button></div><div class="err-banner" id="noticeErr"></div><form id="noticeForm"><div class="form-group" style="margin-bottom:12px;"><label>Title *</label><input type="text" id="nTitle" required /></div><div class="form-group" style="margin-bottom:12px;"><label>Priority</label><select id="nPriority"><option value="Normal">Normal</option><option value="Important">Important</option><option value="Urgent">Urgent</option></select></div><div class="form-group" style="margin-bottom:16px;"><label>Message *</label><textarea id="nMessage" rows="3" required></textarea></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Publish</button></form></div></div>
+  <div class="modal-backdrop" id="equipModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3>🎒 Kit / Inventory Item</h3><button class="btn btn-glass btn-sm" id="closeEquipModal">Close</button></div><div class="err-banner" id="equipErr"></div><form id="equipForm"><input type="hidden" id="editEquipId" /><div class="form-grid"><div class="form-group full"><label>Item Name *</label><input type="text" id="eName" required /></div><div class="form-group"><label>Category</label><select id="eCategory"><option value="Balls">Balls</option><option value="Bats & Pads">Bats & Pads</option><option value="Wicket-Keeping">Wicket-Keeping</option><option value="Fielding & Stumps">Stumps & Cones</option><option value="Uniforms / Jerseys">Jerseys</option><option value="First Aid">First Aid</option><option value="Kit Bag / Other">Other</option></select></div><div class="form-group"><label>Qty *</label><input type="number" id="eQty" min="0" value="1" required /></div><div class="form-group"><label>Condition</label><select id="eCondition"><option value="New">New</option><option value="Good">Good</option><option value="Needs Replacement">Needs Replacement</option></select></div><div class="form-group"><label>Assigned To</label><select id="eHolder"></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Item</button></div></form></div></div>
 
   <div class="toast-box" id="toastBox"></div>
 
@@ -765,7 +848,7 @@
       messagingSenderId: "800370756024",
       appId: "1:800370756024:web:9c3246b8ecaecbdb18e74d",
       measurementId: "G-H2HGY4PQ0L"
-     };
+    };
 
     const PRIMARY_ADMIN_EMAIL = "madhanenerpac@gmail.com";
 
@@ -799,10 +882,7 @@
       if (digits.length === 10) digits = "91" + digits;
       return `${digits}@sfcc.app`;
     }
-    function formatDisplayId(authEmail) {
-      if (!authEmail) return "";
-      return authEmail.endsWith("@sfcc.app") ? "+" + authEmail.split("@")[0] : authEmail;
-    }
+    function formatDisplayId(authEmail) { return !authEmail ? "" : authEmail.endsWith("@sfcc.app") ? "+" + authEmail.split("@")[0] : authEmail; }
     function normalizeUrl(u = "") {
       u = u.trim();
       const gh = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
@@ -840,9 +920,8 @@
     function showErr(id, msg) { const el = document.getElementById(id); if (!msg) { el.style.display = "none"; el.textContent = ""; return; } el.style.display = "block"; el.textContent = msg; }
     function showToast(msg) { const box = document.getElementById("toastBox"); const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 3500); }
 
-    // DAYLIGHT / NIGHT THEME
     let isDaylight = localStorage.getItem("cricTheme") === "daylight";
-    function applyTheme() { document.body.classList.toggle("daylight", isDaylight); document.querySelectorAll(".theme-toggle-btn").forEach(b => { b.textContent = isDaylight ? "🌙 Night Mode" : "☀️ Daylight Mode"; }); }
+    function applyTheme() { document.body.classList.toggle("daylight", isDaylight); document.querySelectorAll(".theme-toggle-btn").forEach(b => { b.textContent = isDaylight ? "🌙 Night" : "☀️ Daylight"; }); }
     applyTheme();
     document.querySelectorAll(".theme-toggle-btn").forEach(b => b.addEventListener("click", () => { isDaylight = !isDaylight; localStorage.setItem("cricTheme", isDaylight ? "daylight" : "night"); applyTheme(); }));
 
@@ -862,20 +941,14 @@
     }
     try { applyBranding(JSON.parse(localStorage.getItem("cricBrandCache") || "null")); } catch {}
 
-    // UNIFIED LOGIN (PHONE OR EMAIL + PASSWORD)
     document.getElementById("unifiedLoginForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("gateErr", "");
-      const authEmail = resolveLoginId(document.getElementById("loginIdInput").value);
-      const pass = document.getElementById("loginPassInput").value;
+      const authEmail = resolveLoginId(document.getElementById("loginIdInput").value), pass = document.getElementById("loginPassInput").value;
       const btn = document.getElementById("loginSubmitBtn"); btn.disabled = true;
-      try {
-        await signInWithEmailAndPassword(auth, authEmail, pass);
-        e.target.reset();
-      } catch (err) {
-        showErr("gateErr", "Login failed: Check your Phone/Email & Password (ask Admin if your login hasn't been created yet).");
-      } finally { btn.disabled = false; }
+      try { await signInWithEmailAndPassword(auth, authEmail, pass); e.target.reset(); }
+      catch (err) { showErr("gateErr", "Login failed: Check your Phone/Email & Password (ask Admin if your login hasn't been created yet)."); }
+      finally { btn.disabled = false; }
     };
-
     document.getElementById("logoutBtn").onclick = () => signOut(auth);
     document.getElementById("pendingLogoutBtn").onclick = () => signOut(auth);
 
@@ -900,7 +973,6 @@
     }
 
     let userApprovedDocExists = false;
-
     function updateGateState() {
       const uEmail = (currentUser?.email || "").toLowerCase();
       isPrimaryAdmin = Boolean(currentUser && uEmail === PRIMARY_ADMIN_EMAIL.toLowerCase());
@@ -914,8 +986,7 @@
       document.body.classList.toggle("is-primary-admin", isPrimaryAdmin);
 
       if (!currentUser) {
-        unsubsAuth.forEach(u => u()); unsubsAuth = [];
-        unsubAdmin.forEach(u => u()); unsubAdmin = [];
+        unsubsAuth.forEach(u => u()); unsubsAuth = []; unsubAdmin.forEach(u => u()); unsubAdmin = [];
       } else if (!isApproved) {
         document.getElementById("pendingPhoneText").textContent = `Signed in as ${formatDisplayId(uEmail)}, waiting for Admin approval.`;
       } else {
@@ -923,24 +994,20 @@
         if (isAdmin) startAdminListeners();
         document.getElementById("roleDot").classList.toggle("admin", isAdmin);
         const displayId = formatDisplayId(uEmail);
-        document.getElementById("roleText").textContent = isPrimaryAdmin ? `Primary Admin (${displayId})` : isAdmin ? `Co-Admin (${displayId})` : `User (${displayId})`;
-        document.getElementById("accessBannerTag").textContent = isPrimaryAdmin ? "Primary Admin • Full Control" : isAdmin ? "Co-Admin • Management Access" : "Approved Team User";
+        document.getElementById("roleText").textContent = isPrimaryAdmin ? `Admin (${displayId})` : isAdmin ? `Co-Admin (${displayId})` : `User (${displayId})`;
+        document.getElementById("accessBannerTag").textContent = isPrimaryAdmin ? "👑 Primary Admin • Full Control" : isAdmin ? "🛡️ Co-Admin • Management Access" : "👤 Approved Team User";
         document.getElementById("myPhotoBtn").style.display = getMyPlayer() ? "inline-flex" : "none";
         renderAll();
       }
     }
 
     onAuthStateChanged(auth, (user) => {
-      currentUser = user;
-      userApprovedDocExists = false;
-      unsubUserCheck.forEach(u => u()); unsubUserCheck = [];
+      currentUser = user; userApprovedDocExists = false; unsubUserCheck.forEach(u => u()); unsubUserCheck = [];
       if (user) {
         const key = (user.email || "").toLowerCase();
         unsubUserCheck.push(onSnapshot(adminsCol, s => { adminDocs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmins(); updateGateState(); }));
         unsubUserCheck.push(onSnapshot(doc(db, "approvedUsers", key), s => { userApprovedDocExists = s.exists(); updateGateState(); }));
-      } else {
-        matches = []; funds = []; notices = []; equipment = []; adminDocs = [];
-      }
+      } else { matches = []; funds = []; notices = []; equipment = []; adminDocs = []; }
       updateGateState();
     });
 
@@ -961,15 +1028,20 @@
       document.getElementById("pubPlayerList").innerHTML = players.map(p => `<div class="pub-player-card">${avatarHtml(p)}<div><strong style="font-size:14.5px;">${esc(p.name)}</strong>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}<div style="font-size:11.5px;color:var(--gold);font-weight:700;">#${esc(p.jersey)}</div></div></div>`).join("") || `<p style="color:var(--muted);">No players added yet.</p>`;
     }
 
-    // NAVIGATION
+    // NAVIGATION + EMOJI BADGE SYNC
     const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG" };
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
-      btn.classList.add("active"); const tab = btn.dataset.tab;
+      btn.classList.add("active");
+      const tab = btn.dataset.tab;
       document.getElementById(`tab-${tab}`).classList.add("active");
       document.getElementById("pageTitle").textContent = pageTitles[tab];
+      const titleIcon = document.getElementById("pageTitleIcon");
+      titleIcon.className = `sec-ic ${btn.dataset.ic || "ic-emerald"}`;
+      titleIcon.textContent = btn.dataset.emoji || "🏟️";
     }));
+
     document.querySelectorAll(".subtab-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".subtab-panel").forEach(p => p.classList.remove("active"));
@@ -989,7 +1061,6 @@
       const eSel = document.getElementById("eHolder"), pe = eSel.value;
       eSel.innerHTML = `<option value="Club Kit Bag">Club Kit Bag</option>` + players.map(p => `<option value="${esc(p.name)}">#${esc(p.jersey)} ${esc(p.name)}</option>`).join("");
       if (pe) eSel.value = pe;
-
       const prSel = document.getElementById("promotePlayerSelect"), prevPr = prSel.value;
       prSel.innerHTML = `<option value="">-- Select Team Player --</option>` + players.map(p => `<option value="${esc(p.id)}">#${esc(p.jersey)} ${esc(p.name)}</option>`).join("");
       if (prevPr) prSel.value = prevPr;
@@ -1008,7 +1079,7 @@
       document.getElementById("kpiWinRate").textContent = `${comp.length ? Math.round((wins / comp.length) * 100) : 0}%`; document.getElementById("kpiRecord").textContent = `${wins}W - ${losses}L`;
       document.getElementById("kpiRuns").textContent = `${players.reduce((s, p) => s + (p.runs || 0), 0)} Runs`; document.getElementById("kpiWickets").textContent = `${players.reduce((s, p) => s + (p.wickets || 0), 0)} Wickets`;
       const upcoming = [...matches].filter(m => m.result === "Upcoming").sort((a, b) => a.date.localeCompare(b.date));
-      document.getElementById("nextMatchBox").innerHTML = upcoming.length ? `<div style="font-size:11px;color:var(--cyan);font-weight:700;text-transform:uppercase;">Next Fixture &bull; ${esc(upcoming[0].format)}</div><div style="font-family:'Teko',sans-serif;font-size:28px;color:#fff;line-height:1.1;margin:4px 0;">vs ${esc(upcoming[0].opponent)}</div><div style="font-size:12.5px;color:var(--gold);font-weight:600;">${esc(upcoming[0].date)} &bull; ${esc(upcoming[0].venue)}</div>` : `<div style="font-size:11px;color:var(--cyan);font-weight:700;text-transform:uppercase;">Next Fixture</div><div style="margin-top:6px;color:#cbd5e1;">No upcoming match.</div>`;
+      document.getElementById("nextMatchBox").innerHTML = upcoming.length ? `<div style="font-size:11px;color:var(--cyan);font-weight:700;text-transform:uppercase;">📅 Next Fixture &bull; ${esc(upcoming[0].format)}</div><div style="font-family:'Teko',sans-serif;font-size:28px;color:#fff;line-height:1.1;margin:4px 0;">vs ${esc(upcoming[0].opponent)}</div><div style="font-size:12.5px;color:var(--gold);font-weight:600;">${esc(upcoming[0].date)} &bull; ${esc(upcoming[0].venue)}</div>` : `<div style="font-size:11px;color:var(--cyan);font-weight:700;text-transform:uppercase;">📅 Next Fixture</div><div style="margin-top:6px;color:#cbd5e1;">No upcoming match.</div>`;
       document.getElementById("recentMatchesBox").innerHTML = comp.slice(0, 4).map(m => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);"><div><strong>vs ${esc(m.opponent)}</strong><div style="font-size:11.5px;color:var(--muted);">${esc(m.date)} &bull; ${esc(m.margin || m.format)}</div></div><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : 'badge-rested'}">${esc(m.result)}</span></div>`).join("") || `<span style="color:var(--muted);">No completed matches yet.</span>`;
       document.getElementById("dashNoticeBox").innerHTML = notices.length ? `<div class="notice-item ${esc(notices[0].priority)}" style="margin-bottom:0;"><div><strong>${esc(notices[0].title)}</strong><div style="font-size:13px;color:var(--muted);margin-top:4px;">${esc(notices[0].message)}</div></div><span class="badge badge-rested">${esc(notices[0].priority)}</span></div>` : `<span style="color:var(--muted);">No notices posted.</span>`;
       document.getElementById("recentFundsBox").innerHTML = funds.slice(0, 4).map(f => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);"><div><strong>${esc(f.title)}</strong><div style="font-size:11.5px;color:var(--muted);">${esc(f.date)} &bull; ${esc(f.party || f.category)}</div></div><span class="${f.type === 'Income' ? 'text-emerald' : 'text-coral'}">${f.type === 'Income' ? '+' : '-'}${fmtMoney(f.amount)}</span></div>`).join("") || `<span style="color:var(--muted);">No transactions yet.</span>`;
@@ -1024,7 +1095,7 @@
       document.getElementById("squadTableBody").innerHTML = list.map(p => `
         <tr>
           <td><strong style="color:var(--gold);">#${esc(p.jersey)}</strong></td>
-          <td><div class="player-cell">${avatarHtml(p)}<div><strong>${esc(p.name)}</strong>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}${p.isWk === "Yes" ? `<span class="badge badge-wk" style="margin-left:4px;">WK</span>` : ""}<div style="font-size:11px;color:var(--muted);">${esc(p.batStyle || "")}${p.bowlStyle && p.bowlStyle !== "None" ? " • " + esc(p.bowlStyle) : ""}</div></div></div></td>
+          <td><div class="player-cell">${avatarHtml(p)}<div><strong>${esc(p.name)}</strong>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}${p.isWk === "Yes" ? `<span class="badge badge-wk" style="margin-left:4px;">🧤 WK</span>` : ""}<div style="font-size:11px;color:var(--muted);">${esc(p.batStyle || "")}${p.bowlStyle && p.bowlStyle !== "None" ? " • " + esc(p.bowlStyle) : ""}</div></div></div></td>
           <td><span class="badge ${roleClass(p.role)}">${esc(p.role)}</span></td>
           <td><span class="badge badge-tier">${esc(p.tier || "Main Squad")}</span></td>
           <td><span class="badge ${statusClass(p.status)}">${esc(p.status || "Fit")}</span></td>
@@ -1034,8 +1105,8 @@
           <td>${p.fours || 0} / ${p.sixes || 0}</td>
           <td><strong>${p.wickets || 0}</strong> <span style="color:var(--muted);font-size:11px;">(${calcEcon(p.conceded || 0, p.overs || 0)})</span></td>
           <td style="white-space:nowrap;">
-            <button class="btn btn-glass btn-sm" onclick="viewCard('${esc(p.id)}')">Card</button>
-            <button class="btn btn-emerald btn-sm admin-only" onclick="triggerQuickPhoto('${esc(p.id)}')">Photo</button>
+            <button class="btn btn-glass btn-sm" onclick="viewCard('${esc(p.id)}')">🪪 Card</button>
+            <button class="btn btn-emerald btn-sm admin-only" onclick="triggerQuickPhoto('${esc(p.id)}')">📷</button>
             <button class="btn btn-gold btn-sm admin-only" onclick="openPerfModal('${esc(p.id)}')">+Perf</button>
             <button class="btn btn-cyan btn-sm admin-only" onclick="editPlayer('${esc(p.id)}')">Edit</button>
             <button class="btn btn-danger btn-sm admin-only" onclick="removePlayer('${esc(p.id)}')">Del</button>
@@ -1046,19 +1117,14 @@
 
     const quickRowPhotoInput = document.getElementById("quickRowPhotoInput");
     window.triggerQuickPhoto = (id) => { quickPhotoTargetId = id; quickRowPhotoInput.value = ""; quickRowPhotoInput.click(); };
-    quickRowPhotoInput.addEventListener("change", async (e) => {
-      if (!e.target.files[0] || !quickPhotoTargetId) return;
-      const photo = await compressImage(e.target.files[0]);
-      await updateDoc(doc(db, "players", quickPhotoTargetId), { photo });
-      showToast("Player photo updated!");
-    });
+    quickRowPhotoInput.addEventListener("change", async (e) => { if (!e.target.files[0] || !quickPhotoTargetId) return; const photo = await compressImage(e.target.files[0]); await updateDoc(doc(db, "players", quickPhotoTargetId), { photo }); showToast("Player photo updated!"); });
 
     window.viewCard = (id) => {
       const p = players.find(x => x.id === id); if (!p) return;
       const badges = [];
-      if ((p.hundreds || 0) > 0) badges.push("Century Maker"); if ((p.sixes || 0) >= 10) badges.push("Six Machine");
-      if ((p.fiveW || 0) > 0 || (p.wickets || 0) >= 15) badges.push("Strike Bowler"); if ((p.catches || 0) >= 10) badges.push("Safe Hands");
-      if ((p.potm || 0) > 0) badges.push(`POTM x${p.potm}`);
+      if ((p.hundreds || 0) > 0) badges.push("💯 Century Maker"); if ((p.sixes || 0) >= 10) badges.push("💥 Six Machine");
+      if ((p.fiveW || 0) > 0 || (p.wickets || 0) >= 15) badges.push("🎯 Strike Bowler"); if ((p.catches || 0) >= 10) badges.push("🧤 Safe Hands");
+      if ((p.potm || 0) > 0) badges.push(`⭐ POTM x${p.potm}`);
       document.getElementById("tradingCardBody").innerHTML = `
         <div class="tc-top"><div style="display:flex;align-items:center;">${avatarHtml(p, "avatar-lg")}<div><span class="badge ${roleClass(p.role)}">${esc(p.role)}</span>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}<h2 style="font-family:'Teko',sans-serif;font-size:36px;margin:4px 0 0;line-height:0.95;color:#fff;">${esc(p.name)}</h2><div style="font-size:12px;color:#38bdf8;margin-top:3px;">${esc(p.batStyle || "")} &bull; ${esc(p.bowlStyle || "None")}</div></div></div><div class="tc-jersey">#${esc(p.jersey)}</div></div>
         ${badges.length ? `<div style="margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap;">${badges.map(b => `<span class="badge badge-cap">${esc(b)}</span>`).join("")}</div>` : ""}
@@ -1081,7 +1147,7 @@
       const sel = players.filter(p => p.inPlayingXI), badge = document.getElementById("xiCountBadge");
       badge.textContent = `${sel.length} / 11 Selected`; badge.className = `badge ${sel.length === 11 ? "badge-fit" : "badge-upcoming"}`;
       const cr = g => sel.filter(p => roleGroup(p.role) === g).length;
-      document.getElementById("xiBreakdown").innerHTML = `<span>Batsmen: ${cr("Batsman")}</span><span>Bowlers: ${cr("Bowler")}</span><span>All-Rounders: ${cr("All-Rounder")}</span><span>Keepers: ${sel.filter(p => roleGroup(p.role) === "Wicket-Keeper" || p.isWk === "Yes").length}</span>`;
+      document.getElementById("xiBreakdown").innerHTML = `<span>🏏 Batsmen: ${cr("Batsman")}</span><span>🎯 Bowlers: ${cr("Bowler")}</span><span>⚡ All-Rounders: ${cr("All-Rounder")}</span><span>🧤 Keepers: ${sel.filter(p => roleGroup(p.role) === "Wicket-Keeper" || p.isWk === "Yes").length}</span>`;
       document.getElementById("xiGrid").innerHTML = players.map(p => `<div class="xi-card ${p.inPlayingXI ? "selected" : ""}" onclick="${isAdmin ? `toggleXI('${esc(p.id)}')` : ""}"><div style="display:flex;align-items:center;">${avatarHtml(p)}<div><strong>#${esc(p.jersey)} ${esc(p.name)}</strong><div style="margin-top:4px;"><span class="badge ${roleClass(p.role)}">${esc(p.role)}</span></div></div></div><div style="font-size:20px;font-weight:800;color:${p.inPlayingXI ? "var(--emerald)" : "var(--muted)"};">${p.inPlayingXI ? "✓" : "+"}</div></div>`).join("") || `<p style="color:var(--muted);">No players.</p>`;
     }
     window.toggleXI = async (id) => { if (!isAdmin) return; const p = players.find(x => x.id === id); if (!p) return; if (!p.inPlayingXI && players.filter(x => x.inPlayingXI).length >= 11) return showToast("11 selected!"); await updateDoc(doc(db, "players", id), { inPlayingXI: !p.inPlayingXI }); };
@@ -1117,91 +1183,40 @@
       document.getElementById("fieldingBody").innerHTML = fielders.map((p, i) => `<tr><td><strong style="color:var(--emerald);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong></td><td>${p.catches || 0}</td><td>${p.stumpings || 0}</td><td>${p.runOuts || 0}</td><td><strong style="color:var(--gold);">${p.potm || 0}</strong></td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
     }
 
-    // AUTH HELPER: CREATE LOGIN ON SECONDARY APP (KEEPS ADMIN LOGGED IN!)
     async function ensureUserAuthAndApprove(rawId, password, name) {
-      const authEmail = resolveLoginId(rawId);
-      const displayId = formatDisplayId(authEmail);
+      const authEmail = resolveLoginId(rawId), displayId = formatDisplayId(authEmail);
       if (password && password.length >= 6) {
-        try {
-          await createUserWithEmailAndPassword(helperAuth, authEmail, password);
-          await signOut(helperAuth);
-        } catch (err) {
-          if (err.code !== "auth/email-already-in-use") throw err;
-        }
+        try { await createUserWithEmailAndPassword(helperAuth, authEmail, password); await signOut(helperAuth); }
+        catch (err) { if (err.code !== "auth/email-already-in-use") throw err; }
       }
       await setDoc(doc(db, "approvedUsers", authEmail), { name, displayId, authEmail, approvedAt: Date.now() });
       return { authEmail, displayId };
     }
 
-    // JOIN MODAL (APPLICANT CAN SET PASSWORD IF REQUESTING USER ACCESS)
     const joinModal = document.getElementById("joinModal"), jAccessType = document.getElementById("jAccessType"), jPassGroup = document.getElementById("jPassGroup");
-    jAccessType.addEventListener("change", () => {
-      const needPass = jAccessType.value !== "Player Only";
-      jPassGroup.style.display = needPass ? "flex" : "none";
-      document.getElementById("jPass").required = needPass;
-    });
-    document.getElementById("pubJoinBtn").onclick = () => {
-      document.getElementById("joinForm").reset(); tempJoinPhoto = ""; updatePreview("jPhotoPreview", "", "?");
-      jAccessType.dispatchEvent(new Event("change")); showErr("joinErr", ""); joinModal.classList.add("open");
-    };
+    jAccessType.addEventListener("change", () => { const needPass = jAccessType.value !== "Player Only"; jPassGroup.style.display = needPass ? "flex" : "none"; document.getElementById("jPass").required = needPass; });
+    document.getElementById("pubJoinBtn").onclick = () => { document.getElementById("joinForm").reset(); tempJoinPhoto = ""; updatePreview("jPhotoPreview", "", "?"); jAccessType.dispatchEvent(new Event("change")); showErr("joinErr", ""); joinModal.classList.add("open"); };
     document.getElementById("closeJoinModal").onclick = () => joinModal.classList.remove("open");
 
     document.getElementById("joinForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("joinErr", ""); const btn = document.getElementById("joinSubmitBtn"); btn.disabled = true;
-      const accessType = jAccessType.value;
-      const phone = document.getElementById("jPhone").value.trim();
-      const authEmail = resolveLoginId(phone);
-      const pass = document.getElementById("jPass").value;
+      const accessType = jAccessType.value, phone = document.getElementById("jPhone").value.trim(), authEmail = resolveLoginId(phone), pass = document.getElementById("jPass").value;
       let hasAuth = false;
-
       try {
         if (accessType !== "Player Only") {
-          try {
-            await createUserWithEmailAndPassword(helperAuth, authEmail, pass);
-            await signOut(helperAuth);
-            hasAuth = true;
-          } catch (authErr) {
-            if (authErr.code === "auth/email-already-in-use") hasAuth = true;
-            else throw authErr;
-          }
+          try { await createUserWithEmailAndPassword(helperAuth, authEmail, pass); await signOut(helperAuth); hasAuth = true; }
+          catch (authErr) { if (authErr.code === "auth/email-already-in-use") hasAuth = true; else throw authErr; }
         }
-        await addDoc(requestsCol, {
-          accessType, name: document.getElementById("jName").value.trim(),
-          jersey: Number(document.getElementById("jJersey").value), phone, authEmail, hasAuth,
-          role: document.getElementById("jRole").value, batStyle: document.getElementById("jBatStyle").value,
-          bowlStyle: document.getElementById("jBowlStyle").value, isWk: document.getElementById("jWk").value,
-          photo: tempJoinPhoto, note: document.getElementById("jNote").value.trim(), createdAt: Date.now()
-        });
-        joinModal.classList.remove("open");
-        showToast(accessType === "Player Only" ? "Player request sent to Admin!" : "Request submitted! You can sign in once Admin approves.");
+        await addDoc(requestsCol, { accessType, name: document.getElementById("jName").value.trim(), jersey: Number(document.getElementById("jJersey").value), phone, authEmail, hasAuth, role: document.getElementById("jRole").value, batStyle: document.getElementById("jBatStyle").value, bowlStyle: document.getElementById("jBowlStyle").value, isWk: document.getElementById("jWk").value, photo: tempJoinPhoto, note: document.getElementById("jNote").value.trim(), createdAt: Date.now() });
+        joinModal.classList.remove("open"); showToast(accessType === "Player Only" ? "Player request sent!" : "Request submitted! Sign in once Admin approves.");
       } catch (err) { showErr("joinErr", err.message); } finally { btn.disabled = false; }
     };
 
-    // RENDER REQUESTS & APPROVED USERS
     function renderRequests() {
       document.getElementById("reqCountPill").textContent = joinRequests.length;
       document.getElementById("approvedCount").textContent = approvedUsers.length;
-      document.getElementById("requestsList").innerHTML = joinRequests.map(r => `
-        <div class="req-card">
-          <div style="display:flex;align-items:center;">
-            ${avatarHtml(r)}
-            <div>
-              <div style="font-size:16px;font-weight:700;">#${esc(r.jersey)} ${esc(r.name)} <span class="badge badge-upcoming" style="margin-left:6px;">${esc(r.accessType || "Player + User")}</span></div>
-              <div style="font-size:12.5px;color:var(--cyan);margin-top:4px;">${esc(r.role)} &bull; ID: ${esc(r.phone)} ${r.hasAuth ? "• Password Set ✓" : ""}</div>
-              ${r.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">"${esc(r.note)}"</div>` : ""}
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button class="btn btn-emerald btn-sm" onclick="openApproveModal('${esc(r.id)}')">Approve...</button>
-            <button class="btn btn-danger btn-sm" onclick="rejectRequest('${esc(r.id)}')">Reject</button>
-          </div>
-        </div>`).join("") || `<p style="color:var(--muted);">No pending requests.</p>`;
-
-      document.getElementById("approvedUsersList").innerHTML = approvedUsers.map(u => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
-          <div><strong>${esc(u.name || "User")}</strong> <span style="font-size:12px;color:var(--cyan);margin-left:6px;">${esc(u.displayId || u.id)}</span></div>
-          <button class="btn btn-danger btn-sm" onclick="revokeUser('${esc(u.id)}')">Revoke</button>
-        </div>`).join("") || `<p style="color:var(--muted);">No approved users yet.</p>`;
+      document.getElementById("requestsList").innerHTML = joinRequests.map(r => `<div class="req-card"><div style="display:flex;align-items:center;">${avatarHtml(r)}<div><div style="font-size:16px;font-weight:700;">#${esc(r.jersey)} ${esc(r.name)} <span class="badge badge-upcoming" style="margin-left:6px;">${esc(r.accessType || "Player + User")}</span></div><div style="font-size:12.5px;color:var(--cyan);margin-top:4px;">${esc(r.role)} &bull; ID: ${esc(r.phone)} ${r.hasAuth ? "• Password Set ✓" : ""}</div>${r.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">"${esc(r.note)}"</div>` : ""}</div></div><div style="display:flex;gap:8px;"><button class="btn btn-emerald btn-sm" onclick="openApproveModal('${esc(r.id)}')">Approve...</button> <button class="btn btn-danger btn-sm" onclick="rejectRequest('${esc(r.id)}')">Reject</button></div></div>`).join("") || `<p style="color:var(--muted);">No pending requests.</p>`;
+      document.getElementById("approvedUsersList").innerHTML = approvedUsers.map(u => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);"><div><strong>${esc(u.name || "User")}</strong> <span style="font-size:12px;color:var(--cyan);margin-left:6px;">${esc(u.displayId || u.id)}</span></div><button class="btn btn-danger btn-sm" onclick="revokeUser('${esc(u.id)}')">Revoke</button></div>`).join("") || `<p style="color:var(--muted);">No approved users yet.</p>`;
     }
 
     const approveModal = document.getElementById("approveModal"), apGrantType = document.getElementById("apGrantType"), apPassGroup = document.getElementById("apPassGroup");
@@ -1210,120 +1225,78 @@
 
     window.openApproveModal = (id) => {
       const r = joinRequests.find(x => x.id === id); if (!r) return;
-      showErr("approveErr", ""); document.getElementById("apReqId").value = r.id;
-      document.getElementById("apName").textContent = r.name; document.getElementById("apPhone").textContent = r.phone;
-      document.getElementById("apRequested").textContent = r.accessType || "Player + User";
-      apGrantType.value = r.accessType || "Player + User"; apGrantType.dispatchEvent(new Event("change"));
-      document.getElementById("apPassword").value = "";
-      apPassGroup.style.display = (apGrantType.value !== "Player Only" && !r.hasAuth) ? "flex" : "none";
+      showErr("approveErr", ""); document.getElementById("apReqId").value = r.id; document.getElementById("apName").textContent = r.name; document.getElementById("apPhone").textContent = r.phone;
+      document.getElementById("apRequested").textContent = r.accessType || "Player + User"; apGrantType.value = r.accessType || "Player + User";
+      document.getElementById("apPassword").value = ""; apPassGroup.style.display = (apGrantType.value !== "Player Only" && !r.hasAuth) ? "flex" : "none";
       approveModal.classList.add("open");
     };
 
     document.getElementById("approveForm").onsubmit = async (e) => {
-      e.preventDefault(); showErr("approveErr", "");
-      const id = document.getElementById("apReqId").value, r = joinRequests.find(x => x.id === id); if (!r) return;
+      e.preventDefault(); showErr("approveErr", ""); const id = document.getElementById("apReqId").value, r = joinRequests.find(x => x.id === id); if (!r) return;
       const grantType = apGrantType.value, pass = document.getElementById("apPassword").value;
-      if (grantType !== "Player Only" && !r.hasAuth && pass.length < 6) return showErr("approveErr", "Please assign a password (min 6 chars) so this user can sign in.");
+      if (grantType !== "Player Only" && !r.hasAuth && pass.length < 6) return showErr("approveErr", "Please assign a password (min 6 chars).");
       const btn = document.getElementById("apSubmitBtn"); btn.disabled = true;
       try {
         let authEmail = r.authEmail || resolveLoginId(r.phone);
         if (grantType !== "Player Only") {
           await ensureUserAuthAndApprove(r.phone, pass, r.name);
-          if (pass) {
-            const box = document.getElementById("lastCreatedCredBox");
-            box.style.display = "block";
-            box.innerHTML = `<strong>Approved!</strong> Login ID: <strong>${esc(r.phone)}</strong> | Password: <strong>${esc(pass)}</strong>`;
-          }
+          if (pass) { const box = document.getElementById("lastCreatedCredBox"); box.style.display = "block"; box.innerHTML = `<strong>Approved!</strong> Login ID: <strong>${esc(r.phone)}</strong> | Password: <strong>${esc(pass)}</strong>`; }
         }
         if (grantType !== "User Only") {
           await addDoc(playersCol, {
-            name: r.name, jersey: Number(r.jersey), role: r.role, tier: "Main Squad",
-            phone: r.phone || "", authEmail, email: "", photo: r.photo || "",
-            tag: "", batStyle: r.batStyle || "Right-Hand Bat", bowlStyle: r.bowlStyle || "None",
-            isWk: r.isWk || "No", batPos: "Middle Order (4-5)", fieldPos: "Any / All-Round",
-            ageGroup: "Open / Senior", status: "Fit", city: "", joined: new Date().toISOString().split("T")[0],
-            matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
-            fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0,
-            overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0,
-            catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
+            name: r.name, jersey: Number(r.jersey), role: r.role, tier: "Main Squad", phone: r.phone || "", authEmail, email: "", photo: r.photo || "",
+            tag: "", batStyle: r.batStyle || "Right-Hand Bat", bowlStyle: r.bowlStyle || "None", isWk: r.isWk || "No", batPos: "Middle Order (4-5)",
+            fieldPos: "Any / All-Round", ageGroup: "Open / Senior", status: "Fit", city: "", joined: new Date().toISOString().split("T")[0],
+            matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No", fours: 0, sixes: 0, thirties: 0, fifties: 0,
+            hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
           });
         }
-        await deleteDoc(doc(db, "joinRequests", id));
-        approveModal.classList.remove("open"); showToast(`${r.name} approved!`);
+        await deleteDoc(doc(db, "joinRequests", id)); approveModal.classList.remove("open"); showToast(`${r.name} approved!`);
       } catch (err) { showErr("approveErr", err.message); } finally { btn.disabled = false; }
     };
     window.rejectRequest = async (id) => { if (confirm("Reject?")) { await deleteDoc(doc(db, "joinRequests", id)); showToast("Rejected."); } };
     window.revokeUser = async (id) => { if (confirm(`Revoke access for ${id}?`)) { await deleteDoc(doc(db, "approvedUsers", id)); showToast("Revoked."); } };
 
-    // DIRECT USER CREATION
     document.getElementById("directUserForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("directUserErr", "");
       const name = document.getElementById("duName").value.trim(), rawId = document.getElementById("duLoginId").value.trim(), pass = document.getElementById("duPass").value;
-      const addPlayer = document.getElementById("duAddPlayer").value === "playerAndUser";
-      const btn = document.getElementById("duSubmitBtn"); btn.disabled = true;
+      const addPlayer = document.getElementById("duAddPlayer").value === "playerAndUser", btn = document.getElementById("duSubmitBtn"); btn.disabled = true;
       try {
         const { authEmail, displayId } = await ensureUserAuthAndApprove(rawId, pass, name);
         if (addPlayer) {
           await addDoc(playersCol, {
-            name, jersey: players.length + 1, role: "All-Rounder", tier: "Main Squad",
-            phone: rawId.includes("@") ? "" : rawId, email: rawId.includes("@") ? rawId.toLowerCase() : "", authEmail,
-            photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)",
-            fieldPos: "Any", ageGroup: "Open / Senior", status: "Fit", city: "", joined: new Date().toISOString().split("T")[0],
-            matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No", fours: 0, sixes: 0,
-            thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0",
-            threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
+            name, jersey: players.length + 1, role: "All-Rounder", tier: "Main Squad", phone: rawId.includes("@") ? "" : rawId, email: rawId.includes("@") ? rawId.toLowerCase() : "", authEmail,
+            photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any", ageGroup: "Open / Senior",
+            status: "Fit", city: "", joined: new Date().toISOString().split("T")[0], matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
+            fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
           });
         }
-        const box = document.getElementById("lastCreatedCredBox");
-        box.style.display = "block";
-        box.innerHTML = `<strong>User Login Ready!</strong> Share with ${esc(name)}:<br/>Login ID: <strong>${esc(rawId)}</strong> &nbsp;|&nbsp; Password: <strong>${esc(pass)}</strong>`;
+        const box = document.getElementById("lastCreatedCredBox"); box.style.display = "block"; box.innerHTML = `<strong>User Login Ready!</strong> Login ID: <strong>${esc(rawId)}</strong> | Password: <strong>${esc(pass)}</strong>`;
         e.target.reset(); showToast(`Login created for ${displayId}!`);
       } catch (err) { showErr("directUserErr", err.message); } finally { btn.disabled = false; }
     };
 
-    // CO-ADMINS (PROMOTE EXISTING PLAYER + CREATE LOGIN IN 1 STEP!)
     function renderAdmins() {
-      document.getElementById("adminsList").innerHTML = `<div style="padding:10px;border-bottom:1px solid var(--border);"><strong>${esc(PRIMARY_ADMIN_EMAIL)}</strong> <span class="badge badge-cap">Primary Admin</span></div>` +
+      document.getElementById("adminsList").innerHTML = `<div style="padding:10px;border-bottom:1px solid var(--border);"><strong>${esc(PRIMARY_ADMIN_EMAIL)}</strong> <span class="badge badge-cap">👑 Primary Admin</span></div>` +
         adminDocs.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border);"><div><strong>${esc(a.display || a.id)}</strong>${a.label ? ` <span style="color:var(--muted);font-size:12px;">(${esc(a.label)})</span>` : ""}</div><button class="btn btn-danger btn-sm" onclick="revokeCoAdmin('${esc(a.id)}')">Revoke</button></div>`).join("");
     }
-
     async function grantCoAdminWithLogin(rawId, pass, label, playerId = "") {
       showErr("coAdminErr", "");
       if (pass && pass.length < 6) throw new Error("Password must be at least 6 characters.");
       const { authEmail, displayId } = await ensureUserAuthAndApprove(rawId, pass, label || displayId);
       await setDoc(doc(db, "admins", authEmail), { display: rawId, label: label || "", addedAt: Date.now() });
-      if (playerId) {
-        const upd = { authEmail };
-        if (rawId.includes("@")) upd.email = rawId.toLowerCase(); else upd.phone = rawId;
-        await updateDoc(doc(db, "players", playerId), upd);
-      }
-      if (pass) {
-        const box = document.getElementById("coAdminCredBox");
-        box.style.display = "block";
-        box.innerHTML = `<strong>Co-Admin Ready!</strong> Share with ${esc(label || rawId)}:<br/>Login ID: <strong>${esc(rawId)}</strong> &nbsp;|&nbsp; Password: <strong>${esc(pass)}</strong>`;
-      }
+      if (playerId) { const upd = { authEmail }; if (rawId.includes("@")) upd.email = rawId.toLowerCase(); else upd.phone = rawId; await updateDoc(doc(db, "players", playerId), upd); }
+      if (pass) { const box = document.getElementById("coAdminCredBox"); box.style.display = "block"; box.innerHTML = `<strong>Co-Admin Ready!</strong> Login ID: <strong>${esc(rawId)}</strong> | Password: <strong>${esc(pass)}</strong>`; }
       showToast(`${label || rawId} is now Co-Admin!`);
     }
-
     document.getElementById("promotePlayerForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const pid = document.getElementById("promotePlayerSelect").value, p = players.find(x => x.id === pid);
-      const rawId = document.getElementById("promoLoginId").value.trim(), pass = document.getElementById("promoPass").value;
-      const btn = document.getElementById("promoBtn"); btn.disabled = true;
-      try { await grantCoAdminWithLogin(rawId, pass, p?.name || rawId, pid); e.target.reset(); }
-      catch (err) { showErr("coAdminErr", err.message); } finally { btn.disabled = false; }
+      e.preventDefault(); const pid = document.getElementById("promotePlayerSelect").value, p = players.find(x => x.id === pid);
+      const rawId = document.getElementById("promoLoginId").value.trim(), pass = document.getElementById("promoPass").value, btn = document.getElementById("promoBtn"); btn.disabled = true;
+      try { await grantCoAdminWithLogin(rawId, pass, p?.name || rawId, pid); e.target.reset(); } catch (err) { showErr("coAdminErr", err.message); } finally { btn.disabled = false; }
     };
-
-    document.getElementById("manualCoAdminForm").onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await grantCoAdminWithLogin(document.getElementById("caManualId").value.trim(), document.getElementById("caManualPass").value, document.getElementById("caManualLabel").value.trim());
-        e.target.reset();
-      } catch (err) { showErr("coAdminErr", err.message); }
-    };
+    document.getElementById("manualCoAdminForm").onsubmit = async (e) => { e.preventDefault(); try { await grantCoAdminWithLogin(document.getElementById("caManualId").value.trim(), document.getElementById("caManualPass").value, document.getElementById("caManualLabel").value.trim()); e.target.reset(); } catch (err) { showErr("coAdminErr", err.message); } };
     window.revokeCoAdmin = async (id) => { if (confirm(`Revoke Co-Admin ${id}?`)) { await deleteDoc(doc(db, "admins", id)); showToast("Revoked."); } };
 
-    // PHOTO UPLOADS
     function updatePreview(elId, photoStr, fallback = "?") { const el = document.getElementById(elId); if (safePhoto(photoStr)) el.innerHTML = `<img src="${esc(photoStr)}" alt="preview" />`; else el.textContent = fallback; }
     document.getElementById("bLogoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempClubLogo = await compressImage(e.target.files[0], 200); updatePreview("bLogoPreview", tempClubLogo); });
     document.getElementById("bClearLogoBtn").onclick = () => { tempClubLogo = ""; document.getElementById("bLogoFile").value = ""; updatePreview("bLogoPreview", "", document.getElementById("bCrest").value || "SFC"); };
@@ -1337,16 +1310,13 @@
     document.getElementById("myPhotoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempMyPhoto = await compressImage(e.target.files[0]); updatePreview("myPhotoPreview", tempMyPhoto); });
     document.getElementById("myPhotoForm").onsubmit = async (e) => { e.preventDefault(); const me = getMyPlayer(); if (!me) return; try { await updateDoc(doc(db, "players", me.id), { photo: tempMyPhoto }); myPhotoModal.classList.remove("open"); showToast("Photo updated!"); } catch (err) { showErr("myPhotoErr", err.message); } };
 
-    // ADMIN PLAYER, PERF, MATCHES, FUNDS, NOTICES, KIT, BRANDING, CSV
     const playerModal = document.getElementById("playerModal"), playerForm = document.getElementById("playerForm");
     function resetPlayerSubtab() { document.querySelectorAll(".subtab-btn").forEach((b, i) => b.classList.toggle("active", i === 0)); document.querySelectorAll(".subtab-panel").forEach((p, i) => p.classList.toggle("active", i === 0)); }
     const openAddPlayer = () => { playerForm.reset(); resetPlayerSubtab(); showErr("playerErr", ""); document.getElementById("editPlayerId").value = ""; tempPlayerPhoto = ""; updatePreview("pPhotoPreview", "", "?"); document.getElementById("pJoined").value = new Date().toISOString().split("T")[0]; playerModal.classList.add("open"); };
-    document.getElementById("openAddPlayerBtn").onclick = openAddPlayer; document.getElementById("squadAddPlayerBtn").onclick = openAddPlayer;
-    document.getElementById("closePlayerModal").onclick = () => playerModal.classList.remove("open");
+    document.getElementById("openAddPlayerBtn").onclick = openAddPlayer; document.getElementById("squadAddPlayerBtn").onclick = openAddPlayer; document.getElementById("closePlayerModal").onclick = () => playerModal.classList.remove("open");
 
     window.editPlayer = (id) => {
-      const p = players.find(x => x.id === id); if (!p) return;
-      resetPlayerSubtab(); showErr("playerErr", ""); document.getElementById("editPlayerId").value = p.id;
+      const p = players.find(x => x.id === id); if (!p) return; resetPlayerSubtab(); showErr("playerErr", ""); document.getElementById("editPlayerId").value = p.id;
       tempPlayerPhoto = p.photo || ""; updatePreview("pPhotoPreview", tempPlayerPhoto, initials(p.name));
       document.getElementById("pName").value = p.name || ""; document.getElementById("pJersey").value = p.jersey ?? 0; document.getElementById("pRole").value = p.role || "Opening Batsman";
       document.getElementById("pTier").value = p.tier || "Main Squad"; document.getElementById("pBatStyle").value = p.batStyle || "Right-Hand Bat"; document.getElementById("pBowlStyle").value = p.bowlStyle || "None";
@@ -1389,7 +1359,7 @@
 
     const perfModal = document.getElementById("perfModal"), perfForm = document.getElementById("perfForm");
     document.getElementById("closePerfModal").onclick = () => perfModal.classList.remove("open");
-    window.openPerfModal = (id) => { const p = players.find(x => x.id === id); if (!p) return; perfForm.reset(); showErr("perfErr", ""); document.getElementById("perfPlayerId").value = p.id; document.getElementById("perfTitle").textContent = `Log Perf: ${p.name}`; perfModal.classList.add("open"); };
+    window.openPerfModal = (id) => { const p = players.find(x => x.id === id); if (!p) return; perfForm.reset(); showErr("perfErr", ""); document.getElementById("perfPlayerId").value = p.id; document.getElementById("perfTitle").textContent = `🔥 Log Perf: ${p.name}`; perfModal.classList.add("open"); };
     perfForm.onsubmit = async (e) => {
       e.preventDefault(); showErr("perfErr", ""); const id = document.getElementById("perfPlayerId").value, p = players.find(x => x.id === id); if (!p) return;
       const batted = document.getElementById("pfBatted").value === "Yes", notOut = document.getElementById("pfNotOut").value === "Yes";
