@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Teko:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Client-side PDF Text Extraction Engine (Mozilla PDF.js) -->
+  <!-- Mozilla PDF.js Core Engine -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     if (window.pdfjsLib) {
@@ -306,7 +306,6 @@
     .tc-stat small { display: block; font-size: 10px; color: #94a3b8; text-transform: uppercase; }
     .tc-stat strong { font-family: 'Teko', sans-serif; font-size: 24px; color: #fff; }
 
-    /* Scorecard Analysis Modern Styling */
     .inn-switch { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
     .inn-btn { background: rgba(128,128,128,0.12); border: 1px solid var(--border); color: var(--muted); padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s; }
     .inn-btn.active { background: linear-gradient(135deg, var(--emerald), #059669); color: #fff; border-color: var(--emerald); }
@@ -731,15 +730,15 @@
       <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px;">
         <h4 style="margin:0 0 10px;font-family:'Teko',sans-serif;font-size:22px;color:var(--cyan);">1. Extracted Match Details</h4>
         <div class="form-grid">
-          <div class="form-group"><label>Opponent *</label><input type="text" id="impOpponent" placeholder="e.g. BCA Thalaivas" /></div>
+          <div class="form-group"><label>Opponent *</label><input type="text" id="impOpponent" placeholder="e.g. Pannur Cc" /></div>
           <div class="form-group"><label>Match Date *</label><input type="date" id="impDate" /></div>
-          <div class="form-group"><label>Venue</label><input type="text" id="impVenue" placeholder="e.g. Pudhupattu" /></div>
+          <div class="form-group"><label>Venue</label><input type="text" id="impVenue" placeholder="e.g. Pudupattu, Kaveripakkam" /></div>
           <div class="form-group"><label>Format</label><select id="impFormat"><option value="T20">T20</option><option value="ODI (50 Ov)">ODI</option><option value="30 Overs">30 Ov</option><option value="T10">T10</option><option value="Practice">Practice</option></select></div>
           <div class="form-group"><label>Result</label><select id="impResult"><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option><option value="Upcoming">Upcoming</option></select></div>
-          <div class="form-group"><label>Margin</label><input type="text" id="impMargin" placeholder="e.g. BCA Thalaivas won by 11 runs" /></div>
-          <div class="form-group"><label>Our Score</label><input type="text" id="impOurScore" placeholder="e.g. 134/7 (20.0 Ov)" /></div>
-          <div class="form-group"><label>Opponent Score</label><input type="text" id="impOppScore" placeholder="e.g. 145/8 (20.0 Ov)" /></div>
-          <div class="form-group"><label>Toss</label><input type="text" id="impToss" placeholder="e.g. BCA Thalaivas opt to bat" /></div>
+          <div class="form-group"><label>Margin</label><input type="text" id="impMargin" placeholder="e.g. Pannur Cc won by 8 wickets" /></div>
+          <div class="form-group"><label>Our Score</label><input type="text" id="impOurScore" placeholder="e.g. 61/10 (16.5 Ov)" /></div>
+          <div class="form-group"><label>Opponent Score</label><input type="text" id="impOppScore" placeholder="e.g. 62/2 (5.3 Ov)" /></div>
+          <div class="form-group"><label>Toss</label><input type="text" id="impToss" placeholder="e.g. Star Friends Cricket Club opt to bat" /></div>
           <div class="form-group"><label>CricHeroes Match URL</label><input type="url" id="impChUrl" placeholder="https://cricheroes.com/scorecard/..." /></div>
         </div>
       </div>
@@ -794,7 +793,6 @@
         <button class="btn btn-glass btn-sm" id="closeMatchViewModal">Close</button>
       </div>
 
-      <!-- MATCH HERO SUMMARY BANNER -->
       <div id="mvHeroBanner" style="background:linear-gradient(135deg, rgba(6, 78, 59, 0.45) 0%, rgba(15, 23, 42, 0.85) 100%);border:1px solid var(--border);border-radius:14px;padding:18px 22px;margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
           <div>
@@ -813,13 +811,11 @@
         </div>
       </div>
 
-      <!-- INNINGS TABS -->
       <div class="inn-switch">
         <button type="button" class="inn-btn active" id="btnInn1" onclick="switchInningsTab(1)">🏏 1st Innings Scorecard</button>
         <button type="button" class="inn-btn" id="btnInn2" onclick="switchInningsTab(2)">🏏 2nd Innings Scorecard</button>
       </div>
 
-      <!-- 1ST INNINGS PANEL -->
       <div class="inn-panel active" id="innPanel1">
         <div class="sc-kpi-bar" id="inn1KpiBar"></div>
         <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
@@ -842,7 +838,6 @@
         </div>
       </div>
 
-      <!-- 2ND INNINGS PANEL -->
       <div class="inn-panel" id="innPanel2">
         <div class="sc-kpi-bar" id="inn2KpiBar"></div>
         <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
@@ -1417,7 +1412,7 @@
           <td><strong>vs ${esc(m.opponent)}</strong><div style="font-size:11px;color:var(--muted);">${esc(m.format)} &bull; ${esc(m.venue)}</div></td>
           <td style="font-size:12px;max-width:200px;">${esc(m.toss || "—")}</td>
           <td>${m.ourScore ? `<strong>${esc(m.ourScore)}</strong> vs ${esc(m.oppScore || "-")}` : "—"}</td>
-          <td><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : m.result === 'Upcoming' ? 'badge-upcoming' : 'badge-rested'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
+          <td><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : 'badge-upcoming' : 'badge-rested'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-emerald btn-sm" onclick="viewMatchDetails('${esc(m.id)}')">📊 Analysis</button>
             ${m.chUrl ? `<a href="${esc(m.chUrl)}" target="_blank" rel="noopener" class="badge badge-ch" style="margin-left:4px;">CricHeroes</a>` : ""}
@@ -2014,24 +2009,53 @@
     };
     pdfFileInput.onchange = (e) => { if (e.target.files?.[0]) processPdfFile(e.target.files[0]); };
 
+    // =========================================================================
+    // ULTRA HEAVY-DUTY 2D SPATIAL PDF RECONSTRUCTION ENGINE
+    // Groups layout text pieces by Y-axis rows to preserve scorecard tables
+    // =========================================================================
     async function extractTextFromPdf(file) {
       if (!window.pdfjsLib) throw new Error("PDF.js engine is still loading. Please check internet connection.");
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      let fullText = "";
+      let reconstructedRows = [];
+
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
         const textContent = await page.getTextContent();
-        const pageText = textContent.items.map(item => item.str).join(" ");
-        fullText += pageText + "\n";
+        
+        // Items with spatial geometry
+        const items = textContent.items.map(it => ({
+          str: it.str.trim(),
+          x: it.transform[4],
+          y: it.transform[5]
+        })).filter(it => it.str.length > 0);
+
+        // Cluster items belonging to the same vertical line (Y tolerance: 3.5px)
+        const rowClusters = [];
+        items.forEach(it => {
+          let foundRow = rowClusters.find(r => Math.abs(r.y - it.y) <= 3.5);
+          if (!foundRow) {
+            foundRow = { y: it.y, items: [] };
+            rowClusters.push(foundRow);
+          }
+          foundRow.items.push(it);
+        });
+
+        // Sort rows Top-to-Bottom, and elements within row Left-to-Right
+        rowClusters.sort((a, b) => b.y - a.y);
+        rowClusters.forEach(r => {
+          r.items.sort((a, b) => a.x - b.x);
+          const lineStr = r.items.map(i => i.str).join("  ").trim();
+          if (lineStr) reconstructedRows.push(lineStr);
+        });
       }
-      return fullText;
+      return reconstructedRows.join("\n");
     }
 
     async function processPdfFile(file) {
       showErr("importErr", "");
       try {
-        pdfDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes PDF...</strong><div style="font-size:12px;color:var(--muted);">Extracting match & scorecard text...</div>`;
+        pdfDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes PDF...</strong><div style="font-size:12px;color:var(--muted);">Reconstructing table rows with 2D spatial layout...</div>`;
         const text = await extractTextFromPdf(file);
         document.getElementById("importRawText").value = text;
         parseScorecardText(text);
@@ -2132,7 +2156,7 @@
       impPlayerRows.innerHTML = "";
       const myClub = (document.getElementById("clubNameSide").textContent || "Star Friends Cricket Club").trim();
 
-      // CLEAN UNWANTED NOISY HEADER STRINGS (FROM SCREENSHOT: "14 AM UTC Match Result Toss...")
+      // CLEAN NOISY HEADER STRINGS (FROM SCREENSHOT: "14 AM UTC Match Result Toss...")
       const sanitized = rawText
         .replace(/\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*UTC\b/gi, "")
         .replace(/cricheroes\.com|\b\d+\s+of\s+\d+\b|Match Details|Match Officials|Signature/gi, " ");
