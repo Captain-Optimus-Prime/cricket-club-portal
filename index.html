@@ -8,6 +8,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Teko:wght@500;600;700&display=swap" rel="stylesheet" />
 
+  <!-- IMMEDIATE BROWSER URL SANITIZER (Kills any rogue '?' from previous attempts) -->
+  <script>
+    if (window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  </script>
+
   <!-- Client-side PDF Text Extraction Engine (Mozilla PDF.js) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -45,7 +52,7 @@
       --violet: #7c3aed;
       --pink: #db2777;
       --bg-dark: #e2f1ec;
-      --glass: rgba(255, 255, 255, 0.92);
+      --glass: rgba(255, 255, 255, 0.94);
       --sidebar-bg: rgba(255, 255, 255, 0.96);
       --input-bg: rgba(248, 250, 252, 0.96);
       --border: rgba(15, 23, 42, 0.14);
@@ -64,7 +71,6 @@
       transition: background 0.25s ease, color 0.25s ease;
     }
 
-    /* 3-State Access Gate */
     #publicGate { display: block; }
     #pendingGate { display: none; min-height: 100vh; place-items: center; padding: 20px; }
     #appShell { display: none; min-height: 100vh; }
@@ -82,7 +88,6 @@
     body.is-admin .admin-nav { display: flex !important; }
     body.is-primary-admin .primary-admin-nav { display: flex !important; }
 
-    /* EMOJI + COLOR-CODED SECTION BADGES */
     .sec-ic { width: 38px; height: 38px; border-radius: 11px; display: inline-grid; place-items: center; flex-shrink: 0; font-size: 20px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
     .nav-ic { width: 30px; height: 30px; border-radius: 9px; display: inline-grid; place-items: center; flex-shrink: 0; font-size: 16px; line-height: 1; }
     .ic-emerald { background: linear-gradient(135deg, #10b981, #059669); }
@@ -98,7 +103,6 @@
     .title-wrap { display: flex; align-items: center; gap: 12px; }
     .card-title-wrap { display: flex; align-items: center; gap: 10px; }
 
-    /* PUBLIC HOMEPAGE */
     .pub-wrap { max-width: 1240px; margin: 0 auto; padding: 24px 18px 50px; }
     .pub-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
     .pub-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; align-items: start; }
@@ -112,7 +116,6 @@
     .pub-player-card { background: rgba(128,128,128,0.08); border: 1px solid var(--border); border-radius: 14px; padding: 13px; display: flex; align-items: center; gap: 12px; transition: 0.2s; }
     .pub-player-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
 
-    /* SIDEBAR */
     .sidebar {
       width: 266px; background: var(--sidebar-bg); backdrop-filter: blur(20px);
       border-right: 1px solid var(--border); padding: 18px 14px;
@@ -142,7 +145,6 @@
 
     .req-pill { background: var(--gold); color: #04101f; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
 
-    /* TOP-RIGHT USER CORNER + DROPDOWN */
     .user-menu-wrap { position: relative; }
     .user-corner {
       display: flex; align-items: center; gap: 9px;
@@ -180,7 +182,6 @@
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); flex-shrink: 0; }
     .dot.admin { background: var(--emerald); }
 
-    /* MAIN */
     .main { margin-left: 266px; flex: 1; padding: 20px 28px; max-width: 1460px; width: 100%; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); position: relative; z-index: 90; }
     .topbar h1 { margin: 0; font-family: 'Teko', sans-serif; font-size: 36px; line-height: 1; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text); }
@@ -189,7 +190,6 @@
 
     .sys-alert { display: none; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; background: rgba(225, 29, 72, 0.16); border: 1px solid var(--coral); color: var(--coral); font-size: 13px; font-weight: 600; }
 
-    /* Buttons */
     .btn { padding: 9px 15px; border-radius: 9px; border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-emerald { background: linear-gradient(135deg, var(--emerald), #059669); color: #fff; }
@@ -201,7 +201,6 @@
     .btn-danger:hover { background: var(--coral); color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
 
-    /* Cards & KPIs */
     .hero-banner {
       border-radius: 18px; padding: 26px 28px; margin-bottom: 22px;
       border: 1px solid var(--border); background: var(--hero-overlay), var(--hero-img);
@@ -227,7 +226,6 @@
     .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
     .card-title { margin: 0; font-family: 'Teko', sans-serif; font-size: 24px; color: var(--text); line-height: 1; }
 
-    /* Badges & Avatars */
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-decoration: none; }
     .badge-bat { background: rgba(2, 132, 199, 0.16); color: var(--cyan); border: 1px solid rgba(2,132,199,0.35); }
     .badge-bowl { background: rgba(124, 58, 237, 0.18); color: var(--violet); border: 1px solid rgba(124,58,237,0.35); }
@@ -256,7 +254,6 @@
     .avatar-lg { width: 68px; height: 68px; font-size: 22px; margin-right: 14px; border-color: var(--gold); }
     .player-cell { display: flex; align-items: center; }
 
-    /* Inputs & Tables */
     .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
     input, select, textarea { padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: var(--input-bg); color: var(--text); }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
@@ -266,7 +263,27 @@
     th { text-align: left; padding: 10px 12px; background: rgba(128,128,128,0.08); color: var(--cyan); font-weight: 700; text-transform: uppercase; font-size: 11px; border-bottom: 1px solid var(--border); white-space: nowrap; }
     td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 
-    /* Modals */
+    .xi-summary { display: flex; gap: 14px; flex-wrap: wrap; padding: 12px 14px; background: rgba(128,128,128,0.08); border-radius: 10px; margin-bottom: 14px; border: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+    .xi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; }
+    .xi-card { border: 1px solid var(--border); border-radius: 12px; padding: 13px; background: rgba(128,128,128,0.06); display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .xi-card.selected { border-color: var(--emerald); background: rgba(0, 230, 118, 0.14); }
+
+    .req-card { background: rgba(128,128,128,0.08); border: 1px solid var(--gold); border-radius: 12px; padding: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .notice-item { border-left: 4px solid var(--cyan); background: rgba(128,128,128,0.08); padding: 12px 14px; border-radius: 0 10px 10px 0; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .notice-item.Urgent { border-left-color: var(--coral); background: rgba(225, 29, 72, 0.1); }
+    .notice-item.Important { border-left-color: var(--gold); background: rgba(217, 119, 6, 0.1); }
+    .cred-box { background: rgba(0, 230, 118, 0.12); border: 1px solid var(--emerald); padding: 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .modal-subtabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .subtab-btn { background: rgba(128,128,128,0.1); border: 1px solid var(--border); color: var(--text); padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .subtab-btn.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .subtab-panel { display: none; }
+    .subtab-panel.active { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
     .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.82); backdrop-filter: blur(8px); display: none; place-items: center; z-index: 200; padding: 14px; }
     .modal-backdrop.open { display: grid; }
     .modal { background: var(--glass); border: 1px solid var(--cyan); border-radius: 16px; width: 100%; max-width: 640px; padding: 22px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); max-height: 92vh; overflow-y: auto; }
@@ -283,6 +300,14 @@
     .photo-upload-row { display: flex; align-items: center; gap: 14px; background: rgba(128,128,128,0.08); padding: 12px; border-radius: 10px; border: 1px dashed var(--border); }
     .drop-box { border: 2px dashed var(--cyan); border-radius: 12px; padding: 20px; text-align: center; background: rgba(0, 229, 255, 0.05); cursor: pointer; transition: 0.2s; }
     .drop-box:hover { background: rgba(0, 229, 255, 0.12); border-color: var(--emerald); }
+
+    .trading-card { background: linear-gradient(145deg, #0b1633, #072d24); border: 2px solid var(--gold); border-radius: 16px; padding: 22px; color: #fff; }
+    .tc-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 14px; margin-bottom: 14px; }
+    .tc-jersey { font-family: 'Teko', sans-serif; font-size: 56px; line-height: 0.8; color: var(--gold); }
+    .tc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .tc-stat { background: rgba(0,0,0,0.32); padding: 9px; border-radius: 10px; text-align: center; }
+    .tc-stat small { display: block; font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+    .tc-stat strong { font-family: 'Teko', sans-serif; font-size: 24px; color: #fff; }
 
     /* Scorecard Analysis Modern Styling */
     .inn-switch { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
@@ -319,9 +344,7 @@
 
   <input type="file" id="quickRowPhotoInput" accept="image/*" style="display:none;" />
 
-  <!-- ========================================================= -->
-  <!-- LEVEL 1: PUBLIC HOMEPAGE & SINGLE LOGIN FORM              -->
-  <!-- ========================================================= -->
+  <!-- LEVEL 1: PUBLIC HOMEPAGE -->
   <div id="publicGate">
     <div class="pub-wrap">
       <div class="sys-alert" id="pubSysAlert"></div>
@@ -363,7 +386,7 @@
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Enter your <strong>10-digit Phone Number</strong> (e.g. <code>9876543210</code>) or <strong>Email</strong> and Password.</p>
           <div class="err-banner" id="gateErr"></div>
           
-          <!-- Explicitly stops any browser action="?" submission -->
+          <!-- BROWSER RELOAD PROTECTION -->
           <form id="unifiedLoginForm" onsubmit="event.preventDefault(); return false;">
             <div class="form-group" style="margin-bottom:12px;">
               <label>Login ID (Phone Number or Email) *</label>
@@ -393,9 +416,7 @@
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- LEVEL 2 & 3: APP PORTAL                                   -->
-  <!-- ========================================================= -->
+  <!-- LEVEL 2 & 3: APP PORTAL -->
   <div id="appShell">
     <aside class="sidebar">
       <div class="brand">
@@ -691,10 +712,6 @@
     </main>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODALS                                                    -->
-  <!-- ========================================================= -->
-
   <!-- MODAL: PDF / CRICHEROES SCORECARD IMPORT -->
   <div class="modal-backdrop" id="importModal">
     <div class="modal modal-lg">
@@ -797,7 +814,7 @@
             <div style="font-size:13px;color:var(--coral);" id="mvOppScoreBig">Opp: 0/0</div>
           </div>
         </div>
-        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:8px;">
           <div id="mvTossMargin" style="color:var(--gold);"></div>
           <div id="mvPotmTag"></div>
         </div>
@@ -1148,31 +1165,6 @@
       }
     });
 
-    // PROMPT-PROOF LOGIN (ZERO BROWSER ? RELOAD)
-    window.handleUnifiedLogin = async (e) => {
-      if (e) { e.preventDefault(); e.stopPropagation(); }
-      showErr("gateErr", "");
-      const rawId = document.getElementById("loginIdInput").value.trim();
-      const pass = document.getElementById("loginPassInput").value;
-      if (!rawId || !pass) {
-        showErr("gateErr", "Please enter your Login ID and Password.");
-        return;
-      }
-      const authEmail = resolveLoginId(rawId);
-      const btn = document.getElementById("loginSubmitBtn");
-      btn.disabled = true;
-      btn.textContent = "Signing In...";
-      try {
-        await signInWithEmailAndPassword(auth, authEmail, pass);
-        document.getElementById("loginPassInput").value = "";
-      } catch (err) {
-        showErr("gateErr", "Login failed: " + (err.message || "Invalid credentials"));
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Sign In to Club Portal";
-      }
-    };
-    document.getElementById("loginSubmitBtn").onclick = window.handleUnifiedLogin;
     document.getElementById("logoutBtn").onclick = () => { userMenuWrap.classList.remove("open"); signOut(auth); };
     document.getElementById("pendingLogoutBtn").onclick = () => signOut(auth);
 
