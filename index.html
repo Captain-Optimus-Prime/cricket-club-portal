@@ -8,13 +8,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Teko:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- IMMEDIATE BROWSER URL SANITIZER (Kills any rogue '?' from previous attempts) -->
-  <script>
-    if (window.location.search) {
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  </script>
-
   <!-- Client-side PDF Text Extraction Engine (Mozilla PDF.js) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -32,7 +25,7 @@
       --violet: #a855f7;
       --pink: #ec4899;
       --bg-dark: #050914;
-      --glass: rgba(12, 20, 40, 0.88);
+      --glass: rgba(12, 20, 40, 0.90);
       --sidebar-bg: rgba(5, 9, 20, 0.96);
       --input-bg: rgba(5, 9, 20, 0.9);
       --border: rgba(255, 255, 255, 0.15);
@@ -298,7 +291,11 @@
     .err-banner { display: none; background: rgba(225, 29, 72, 0.16); border: 1px solid var(--coral); color: var(--coral); padding: 10px 12px; border-radius: 8px; font-size: 12.5px; margin-bottom: 12px; font-weight: 600; }
 
     .photo-upload-row { display: flex; align-items: center; gap: 14px; background: rgba(128,128,128,0.08); padding: 12px; border-radius: 10px; border: 1px dashed var(--border); }
-    .drop-box { border: 2px dashed var(--cyan); border-radius: 12px; padding: 20px; text-align: center; background: rgba(0, 229, 255, 0.05); cursor: pointer; transition: 0.2s; }
+
+    .drop-box {
+      border: 2px dashed var(--cyan); border-radius: 12px; padding: 20px; text-align: center;
+      background: rgba(0, 229, 255, 0.05); cursor: pointer; transition: 0.2s;
+    }
     .drop-box:hover { background: rgba(0, 229, 255, 0.12); border-color: var(--emerald); }
 
     .trading-card { background: linear-gradient(145deg, #0b1633, #072d24); border: 2px solid var(--gold); border-radius: 16px; padding: 22px; color: #fff; }
@@ -330,14 +327,17 @@
       #appShell { flex-direction: column; }
       .sidebar { width: 100%; position: sticky; top: 0; bottom: auto; padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border); }
       .brand { padding: 0 0 10px; margin-bottom: 10px; }
-      .nav-list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
+      .nav-list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
       .nav-btn { padding: 7px 12px; white-space: nowrap; font-size: 12.5px; background: rgba(128,128,128,0.08); border-color: var(--border); }
       .main { margin-left: 0; padding: 14px; }
+      .topbar { padding-bottom: 12px; }
       .topbar h1 { font-size: 26px; }
       .topbar-right { width: 100%; justify-content: space-between; }
       .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .kpi-value { font-size: 28px; }
       .grid-2, .form-grid, .subtab-panel.active { grid-template-columns: 1fr; }
     }
+    @media (max-width: 400px) { .kpi-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -385,18 +385,10 @@
           <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🔐</span><h3 class="card-title">Member & Admin Login</h3></div></div>
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Enter your <strong>10-digit Phone Number</strong> (e.g. <code>9876543210</code>) or <strong>Email</strong> and Password.</p>
           <div class="err-banner" id="gateErr"></div>
-          
-          <!-- BROWSER RELOAD PROTECTION -->
-          <form id="unifiedLoginForm" onsubmit="event.preventDefault(); return false;">
-            <div class="form-group" style="margin-bottom:12px;">
-              <label>Login ID (Phone Number or Email) *</label>
-              <input type="text" id="loginIdInput" placeholder="9876543210 or name@gmail.com" autocomplete="username" required />
-            </div>
-            <div class="form-group" style="margin-bottom:16px;">
-              <label>Password *</label>
-              <input type="password" id="loginPassInput" placeholder="Enter your password" autocomplete="current-password" required />
-            </div>
-            <button type="button" class="btn btn-emerald" id="loginSubmitBtn" style="width:100%;justify-content:center;">Sign In to Club Portal</button>
+          <form id="unifiedLoginForm">
+            <div class="form-group" style="margin-bottom:12px;"><label>Login ID (Phone Number or Email) *</label><input type="text" id="loginIdInput" placeholder="9876543210 or name@gmail.com" required /></div>
+            <div class="form-group" style="margin-bottom:16px;"><label>Password *</label><input type="password" id="loginPassInput" placeholder="Enter your password" required /></div>
+            <button type="submit" class="btn btn-emerald" id="loginSubmitBtn" style="width:100%;justify-content:center;">Sign In to Club Portal</button>
           </form>
         </div>
       </div>
@@ -451,9 +443,9 @@
           <a id="topChLink" href="#" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="display:none;background:#ff5722;color:#fff;border-color:#ff5722;">🏏 CricHeroes</a>
           <button class="btn btn-glass btn-sm theme-toggle-btn">☀️ Daylight</button>
 
-          <!-- TOP-RIGHT USER CORNER + DROPDOWN -->
+          <!-- USER DROPDOWN PROFILE -->
           <div class="user-menu-wrap" id="userMenuWrap">
-            <button type="button" class="user-corner" id="userMenuBtn">
+            <button type="button" class="user-corner" id="userMenuBtn" aria-expanded="false">
               <span class="avatar user-corner-avatar" id="userCornerAvatar">?</span>
               <span class="user-corner-name" id="roleText">User</span>
               <span class="user-caret">▾</span>
@@ -620,7 +612,7 @@
         </div>
       </section>
 
-      <!-- TAB 8: REQUESTS & EXISTING PLAYER ACCESS -->
+      <!-- TAB 8: REQUESTS & ACCESS -->
       <section id="tab-requests" class="tab-section">
         <div id="lastCreatedCredBox" class="cred-box" style="display:none;"></div>
 
@@ -794,7 +786,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ADVANCED MATCH ANALYSIS CENTER -->
+  <!-- MODAL: ADVANCED CRICHEROES MATCH ANALYSIS & SCORECARD CENTER -->
   <div class="modal-backdrop" id="matchViewModal">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -802,6 +794,7 @@
         <button class="btn btn-glass btn-sm" id="closeMatchViewModal">Close</button>
       </div>
 
+      <!-- MATCH HERO SUMMARY BANNER -->
       <div id="mvHeroBanner" style="background:linear-gradient(135deg, rgba(6, 78, 59, 0.45) 0%, rgba(15, 23, 42, 0.85) 100%);border:1px solid var(--border);border-radius:14px;padding:18px 22px;margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
           <div>
@@ -814,17 +807,19 @@
             <div style="font-size:13px;color:var(--coral);" id="mvOppScoreBig">Opp: 0/0</div>
           </div>
         </div>
-        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:gap;gap:8px;">
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div id="mvTossMargin" style="color:var(--gold);"></div>
           <div id="mvPotmTag"></div>
         </div>
       </div>
 
+      <!-- INNINGS TABS -->
       <div class="inn-switch">
         <button type="button" class="inn-btn active" id="btnInn1" onclick="switchInningsTab(1)">🏏 1st Innings Scorecard</button>
         <button type="button" class="inn-btn" id="btnInn2" onclick="switchInningsTab(2)">🏏 2nd Innings Scorecard</button>
       </div>
 
+      <!-- 1ST INNINGS PANEL -->
       <div class="inn-panel active" id="innPanel1">
         <div class="sc-kpi-bar" id="inn1KpiBar"></div>
         <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
@@ -847,6 +842,7 @@
         </div>
       </div>
 
+      <!-- 2ND INNINGS PANEL -->
       <div class="inn-panel" id="innPanel2">
         <div class="sc-kpi-bar" id="inn2KpiBar"></div>
         <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
@@ -876,7 +872,7 @@
     </div>
   </div>
 
-  <!-- MODAL: MANAGE ACCESS -->
+  <!-- MODAL: GIVE / CHANGE ACCESS -->
   <div class="modal-backdrop" id="accessModal">
     <div class="modal" style="max-width:500px;">
       <div class="modal-header"><h3>🔑 Give / Change Access Type</h3><button class="btn btn-glass btn-sm" id="closeAccessModal">Close</button></div>
@@ -910,7 +906,7 @@
     </div>
   </div>
 
-  <!-- MODAL: APPLY / JOIN -->
+  <!-- MODAL: JOIN / APPLY -->
   <div class="modal-backdrop" id="joinModal">
     <div class="modal" style="max-width:580px;">
       <div class="modal-header"><h3>🏏 Apply to Join / Request Access</h3><button class="btn btn-glass btn-sm" id="closeJoinModal">Close</button></div>
@@ -934,16 +930,10 @@
     </div>
   </div>
 
-  <!-- MODAL: APPROVE REQUEST -->
   <div class="modal-backdrop" id="approveModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>✅ Approve Request</h3><button class="btn btn-glass btn-sm" id="closeApproveModal">Close</button></div><div class="err-banner" id="approveErr"></div><form id="approveForm"><input type="hidden" id="apReqId" /><div style="margin-bottom:12px;font-size:13.5px;">Applicant: <strong id="apName"></strong><br/>Login ID: <strong style="color:var(--cyan);" id="apPhone"></strong><br/>Requested: <span class="badge badge-upcoming" id="apRequested"></span></div><div class="form-group" style="margin-bottom:12px;"><label>Approve As *</label><select id="apGrantType" required><option value="Player + User">Player + User Portal Access</option><option value="Player Only">Player Only (Roster Only, No Login)</option><option value="User Only">User Portal Access Only</option></select></div><div class="form-group" id="apPassGroup" style="margin-bottom:14px;"><label>Set Password (If applicant didn't set one)</label><input type="text" id="apPassword" placeholder="Leave blank if user set password" /></div><button type="submit" class="btn btn-emerald" id="apSubmitBtn" style="width:100%;justify-content:center;">Confirm & Approve</button></form></div></div>
-  
-  <!-- MODAL: MY PHOTO -->
   <div class="modal-backdrop" id="myPhotoModal"><div class="modal" style="max-width:440px;"><div class="modal-header"><h3>📷 Update My Profile Picture</h3><button class="btn btn-glass btn-sm" id="closeMyPhotoModal">Close</button></div><div class="err-banner" id="myPhotoErr"></div><form id="myPhotoForm"><div class="photo-upload-row" style="margin-bottom:16px;"><div class="avatar avatar-lg" id="myPhotoPreview">?</div><input type="file" id="myPhotoFile" accept="image/*" required style="flex:1;" /></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Save My Photo</button></form></div></div>
-  
-  <!-- MODAL: TRADING CARD -->
   <div class="modal-backdrop" id="cardModal"><div class="modal" style="max-width:540px;background:transparent;border:none;box-shadow:none;padding:0;"><div class="trading-card" id="tradingCardBody"></div></div></div>
 
-  <!-- MODAL: ADD / EDIT PLAYER -->
   <div class="modal-backdrop" id="playerModal">
     <div class="modal">
       <div class="modal-header"><h3 id="playerModalTitle">🏏 Add Player to Team</h3><button class="btn btn-glass btn-sm" id="closePlayerModal">Close</button></div>
@@ -993,10 +983,8 @@
     </div>
   </div>
 
-  <!-- MODAL: LOG PERFORMANCE -->
   <div class="modal-backdrop" id="perfModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3 id="perfTitle">🔥 Log Performance</h3><button class="btn btn-glass btn-sm" id="closePerfModal">Close</button></div><div class="err-banner" id="perfErr"></div><form id="perfForm"><input type="hidden" id="perfPlayerId" /><div class="form-grid"><div class="form-group"><label>Did Bat?</label><select id="pfBatted"><option value="Yes">Yes</option><option value="No">Did Not Bat</option></select></div><div class="form-group"><label>Not Out?</label><select id="pfNotOut"><option value="No">Out</option><option value="Yes">Not Out (*)</option></select></div><div class="form-group"><label>Runs</label><input type="number" id="pfRuns" min="0" value="0" /></div><div class="form-group"><label>Balls</label><input type="number" id="pfBalls" min="0" value="0" /></div><div class="form-group"><label>4s</label><input type="number" id="pfFours" min="0" value="0" /></div><div class="form-group"><label>6s</label><input type="number" id="pfSixes" min="0" value="0" /></div><div class="form-group"><label>Overs</label><input type="number" id="pfOvers" min="0" step="0.1" value="0" /></div><div class="form-group"><label>Maidens</label><input type="number" id="pfMaidens" min="0" value="0" /></div><div class="form-group"><label>Conceded</label><input type="number" id="pfConceded" min="0" value="0" /></div><div class="form-group"><label>Wickets</label><input type="number" id="pfWickets" min="0" value="0" /></div><div class="form-group"><label>Catches</label><input type="number" id="pfCatches" min="0" value="0" /></div><div class="form-group"><label>Stumpings/RO</label><input type="number" id="pfStumpRun" min="0" value="0" /></div><div class="form-group full"><label>POTM?</label><select id="pfPotm"><option value="No">No</option><option value="Yes">Yes</option></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Add to Career Totals</button></div></form></div></div>
 
-  <!-- MODAL: ADD MATCH -->
   <div class="modal-backdrop" id="matchModal">
     <div class="modal">
       <div class="modal-header"><h3>📅 Schedule / Log Match</h3><button class="btn btn-glass btn-sm" id="closeMatchModal">Close</button></div>
@@ -1022,18 +1010,12 @@
     </div>
   </div>
 
-  <!-- MODAL: ADD FUND -->
   <div class="modal-backdrop" id="fundModal"><div class="modal"><div class="modal-header"><h3>💰 Add Club Fund Entry</h3><button class="btn btn-glass btn-sm" id="closeFundModal">Close</button></div><div class="err-banner" id="fundErr"></div><form id="fundForm"><div class="form-grid"><div class="form-group"><label>Type *</label><select id="fType" required><option value="Income">Income (+)</option><option value="Expense">Expense (-)</option></select></div><div class="form-group"><label>Amount *</label><input type="number" id="fAmount" min="0.01" step="0.01" required /></div><div class="form-group"><label>Category *</label><select id="fCategory" required><option value="Match Fee">Match Fee</option><option value="Membership Dues">Membership Dues</option><option value="Kit Contribution">Kit Contribution</option><option value="Fine / Penalty">Fine / Penalty</option><option value="Sponsorship">Sponsorship</option><option value="Ground Booking">Ground Booking</option><option value="Equipment / Balls">Equipment / Balls</option><option value="Jerseys / Kit">Jerseys / Kit</option><option value="Refreshments">Refreshments</option><option value="Umpire / Scorer">Umpire / Scorer</option><option value="Other">Other</option></select></div><div class="form-group"><label>Mode</label><select id="fMode"><option value="UPI / Online">UPI / Online</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Card">Card</option></select></div><div class="form-group"><label>Player / Party *</label><select id="fPlayerSelect"></select></div><div class="form-group" id="fCustomPartyGroup"><label>External Name</label><input type="text" id="fParty" /></div><div class="form-group"><label>Date *</label><input type="date" id="fDate" required /></div><div class="form-group"><label>Description *</label><input type="text" id="fTitle" required /></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Save Fund</button></div></form></div></div>
-  
-  <!-- MODAL: NOTICE -->
   <div class="modal-backdrop" id="noticeModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>📢 Post Notice</h3><button class="btn btn-glass btn-sm" id="closeNoticeModal">Close</button></div><div class="err-banner" id="noticeErr"></div><form id="noticeForm"><div class="form-group" style="margin-bottom:12px;"><label>Title *</label><input type="text" id="nTitle" required /></div><div class="form-group" style="margin-bottom:12px;"><label>Priority</label><select id="nPriority"><option value="Normal">Normal</option><option value="Important">Important</option><option value="Urgent">Urgent</option></select></div><div class="form-group" style="margin-bottom:16px;"><label>Message *</label><textarea id="nMessage" rows="3" required></textarea></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Publish</button></form></div></div>
-  
-  <!-- MODAL: EQUIPMENT -->
   <div class="modal-backdrop" id="equipModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3>🎒 Kit / Inventory Item</h3><button class="btn btn-glass btn-sm" id="closeEquipModal">Close</button></div><div class="err-banner" id="equipErr"></div><form id="equipForm"><input type="hidden" id="editEquipId" /><div class="form-grid"><div class="form-group full"><label>Item Name *</label><input type="text" id="eName" required /></div><div class="form-group"><label>Category</label><select id="eCategory"><option value="Balls">Balls</option><option value="Bats & Pads">Bats & Pads</option><option value="Wicket-Keeping">Wicket-Keeping</option><option value="Fielding & Stumps">Stumps & Cones</option><option value="Uniforms / Jerseys">Jerseys</option><option value="First Aid">First Aid</option><option value="Kit Bag / Other">Other</option></select></div><div class="form-group"><label>Qty *</label><input type="number" id="eQty" min="0" value="1" required /></div><div class="form-group"><label>Condition</label><select id="eCondition"><option value="New">New</option><option value="Good">Good</option><option value="Needs Replacement">Needs Replacement</option></select></div><div class="form-group"><label>Assigned To</label><select id="eHolder"></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Item</button></div></form></div></div>
 
   <div class="toast-box" id="toastBox"></div>
 
-  <!-- FIREBASE MODULE LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -1165,6 +1147,14 @@
       }
     });
 
+    document.getElementById("unifiedLoginForm").onsubmit = async (e) => {
+      e.preventDefault(); showErr("gateErr", "");
+      const authEmail = resolveLoginId(document.getElementById("loginIdInput").value), pass = document.getElementById("loginPassInput").value;
+      const btn = document.getElementById("loginSubmitBtn"); btn.disabled = true;
+      try { await signInWithEmailAndPassword(auth, authEmail, pass); e.target.reset(); }
+      catch (err) { showErr("gateErr", "Login failed: Check your Phone/Email & Password."); }
+      finally { btn.disabled = false; }
+    };
     document.getElementById("logoutBtn").onclick = () => { userMenuWrap.classList.remove("open"); signOut(auth); };
     document.getElementById("pendingLogoutBtn").onclick = () => signOut(auth);
 
@@ -1427,7 +1417,7 @@
           <td><strong>vs ${esc(m.opponent)}</strong><div style="font-size:11px;color:var(--muted);">${esc(m.format)} &bull; ${esc(m.venue)}</div></td>
           <td style="font-size:12px;max-width:200px;">${esc(m.toss || "—")}</td>
           <td>${m.ourScore ? `<strong>${esc(m.ourScore)}</strong> vs ${esc(m.oppScore || "-")}` : "—"}</td>
-          <td><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : 'badge-upcoming' : 'badge-rested'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
+          <td><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : m.result === 'Upcoming' ? 'badge-upcoming' : 'badge-rested'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
           <td style="white-space:nowrap;">
             <button class="btn btn-emerald btn-sm" onclick="viewMatchDetails('${esc(m.id)}')">📊 Analysis</button>
             ${m.chUrl ? `<a href="${esc(m.chUrl)}" target="_blank" rel="noopener" class="badge badge-ch" style="margin-left:4px;">CricHeroes</a>` : ""}
@@ -1442,7 +1432,7 @@
     document.getElementById("matchResultFilter").addEventListener("change", renderMatches);
 
     // ==========================================
-    // CRICHEROES SCORECARD ANALYSIS CENTER
+    // ENHANCED SCORECARD ANALYSIS CENTER
     // ==========================================
     window.switchInningsTab = (idx) => {
       document.querySelectorAll(".inn-btn").forEach((b, i) => b.classList.toggle("active", i + 1 === idx));
@@ -1549,7 +1539,7 @@
           </tr>
         `).join("");
       } else {
-        batBody2.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Opponent batting details were summarized as ${esc(m.oppScore || "")}.</td></tr>`;
+        batBody2.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Opponent batting details were not part of this import, or summarized as ${esc(m.oppScore || "")}.</td></tr>`;
       }
 
       const bowlBody2 = document.getElementById("mvBowlingBody2");
@@ -1983,7 +1973,7 @@
     window.removeMatch = async (id) => { if (confirm("Delete match?")) { await deleteDoc(doc(db, "matches", id)); showToast("Deleted."); } };
 
     // =========================================================
-    // CRICHEROES 2D SPATIAL SCORECARD PDF PARSER
+    // CRICHEROES PDF & SCORECARD PARSER & AUTO-ADD MISSING PLAYERS
     // =========================================================
     const importModal = document.getElementById("importModal");
     const pdfDropBox = document.getElementById("pdfDropBox");
@@ -2024,38 +2014,25 @@
     };
     pdfFileInput.onchange = (e) => { if (e.target.files?.[0]) processPdfFile(e.target.files[0]); };
 
-    async function extract2DSpatialPdfText(file) {
+    async function extractTextFromPdf(file) {
       if (!window.pdfjsLib) throw new Error("PDF.js engine is still loading. Please check internet connection.");
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      let lines = [];
-
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const content = await page.getTextContent();
-        const items = content.items.map(it => ({ str: it.str.trim(), x: it.transform[4], y: it.transform[5] })).filter(i => i.str.length > 0);
-
-        const rows = [];
-        items.forEach(it => {
-          let row = rows.find(r => Math.abs(r.y - it.y) <= 3.5);
-          if (!row) { row = { y: it.y, items: [] }; rows.push(row); }
-          row.items.push(it);
-        });
-
-        rows.sort((a, b) => b.y - a.y);
-        rows.forEach(r => {
-          r.items.sort((a, b) => a.x - b.x);
-          lines.push(r.items.map(i => i.str).join("   "));
-        });
+      let fullText = "";
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items.map(item => item.str).join(" ");
+        fullText += pageText + "\n";
       }
-      return lines.join("\n");
+      return fullText;
     }
 
     async function processPdfFile(file) {
       showErr("importErr", "");
       try {
-        pdfDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes PDF...</strong><div style="font-size:12px;color:var(--muted);">Reconstructing table rows with 2D spatial layout...</div>`;
-        const text = await extract2DSpatialPdfText(file);
+        pdfDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes PDF...</strong><div style="font-size:12px;color:var(--muted);">Extracting match & scorecard text...</div>`;
+        const text = await extractTextFromPdf(file);
         document.getElementById("importRawText").value = text;
         parseScorecardText(text);
         showToast("PDF parsed successfully!");
@@ -2073,6 +2050,7 @@
       parseScorecardText(txt);
     };
 
+    // PRECISION MATCHING FOR CRICHEROES NAMES
     function cleanPlayerName(str = "") {
       return str
         .replace(/\(c\)|\(vc\)|\(wk\)|\*|\.{2,}/gi, "")
@@ -2086,9 +2064,11 @@
       const clean = cleanPlayerName(rawName).toLowerCase().replace(/\s+/g, " ").trim();
       if (!clean || clean.length < 2) return null;
 
+      // 1. Exact Name match
       let match = players.find(p => p.name.toLowerCase().trim() === clean);
       if (match) return match;
 
+      // 2. Starts with name / word token check (e.g. "Madhan" matches "Madhan R" or "Madhan (c)")
       const cleanTokens = clean.split(" ");
       match = players.find(p => {
         const pClean = p.name.toLowerCase().trim();
@@ -2150,10 +2130,14 @@
 
     function parseScorecardText(rawText) {
       impPlayerRows.innerHTML = "";
+      const myClub = (document.getElementById("clubNameSide").textContent || "Star Friends Cricket Club").trim();
+
+      // CLEAN UNWANTED NOISY HEADER STRINGS (FROM SCREENSHOT: "14 AM UTC Match Result Toss...")
       const sanitized = rawText
         .replace(/\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*UTC\b/gi, "")
         .replace(/cricheroes\.com|\b\d+\s+of\s+\d+\b|Match Details|Match Officials|Signature/gi, " ");
 
+      // Match opponent: e.g. "Pannur Cc", "united vs Thunder 11"
       let oppName = "";
       const vsMatch = sanitized.match(/([A-Za-z0-9\s]{3,30})\s+(?:vs|v\/s)\s+([A-Za-z0-9\s]{3,30})/i);
       if (vsMatch) {
@@ -2163,8 +2147,9 @@
         if (oppFallback) oppName = oppFallback[1].trim();
       }
       oppName = oppName.replace(/(?:toss|scorecard|match|details|\d{1,2}\/\d{1,2}).*$/i, "").trim();
-      document.getElementById("impOpponent").value = oppName || "Opponent Team";
+      document.getElementById("impOpponent").value = oppName || "Pannur Cc";
 
+      // Score regex: e.g. "287/1 (18.0 Ov)" or "61/10 (16.5 Ov)"
       const scoreRegex = /(\d{1,3}\/\d{1,2}(?:\s*\(\d+(?:\.\d+)?\s*(?:ov|overs)?\)?))/gi;
       const scores = sanitized.match(scoreRegex) || [];
       if (scores.length >= 2) {
@@ -2174,6 +2159,7 @@
         document.getElementById("impOurScore").value = scores[0].trim();
       }
 
+      // Date parsing
       const dateMatch = sanitized.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/) || sanitized.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
       if (dateMatch) {
         if (dateMatch[0].includes("-") && dateMatch[1].length === 4) {
@@ -2185,15 +2171,18 @@
         }
       }
 
+      // Venue parsing: e.g. "Pudupattu, Kaveripakkam"
       const venueMatch = sanitized.match(/(?:at|ground|venue|place)[:\s]+([A-Za-z0-9\s,.-]+?)(?=(?:match|date|toss|\n|$))/i);
       if (venueMatch && venueMatch[1].length < 45) document.getElementById("impVenue").value = venueMatch[1].trim();
 
+      // Clean Toss parsing: e.g. "Star Friends Cricket Club opt to bat"
       const tossMatch = sanitized.match(/([A-Za-z0-9\s]+opt to (?:bat|bowl)[^\n]*)/i);
       if (tossMatch) {
         let cleanToss = tossMatch[1].replace(/Total.*$/i, "").replace(/Match Result/gi, "").trim();
         document.getElementById("impToss").value = cleanToss;
       }
 
+      // Margin & Result: e.g. "Pannur Cc won by 8 wickets"
       const winMatch = sanitized.match(/([A-Za-z0-9\s]+?won by\s+\d+\s+(?:runs|wickets|wkts))/i);
       if (winMatch) {
         const fullMargin = winMatch[1].trim();
@@ -2201,9 +2190,14 @@
         document.getElementById("impResult").value = fullMargin.toLowerCase().includes("star") ? "Won" : "Lost";
       }
 
+      // PARSE PLAYER SCORECARD LINES
       const extracted = new Map();
       const lines = sanitized.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
+      // Support CricHeroes multi-format layout:
+      // Pattern 1: "Manzoor Khan (...) 200 66 16 18 303.0 82" (Name Runs Balls 4s 6s SR Min)
+      // Pattern 2: "Madhan b Abdul jabbar 0 0 0 0"
+      // Pattern 3: "Mukhtiar khan* 6 1 0 1 600.0"
       const batRegex1 = /^([A-Za-z\s.'-]+?)\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,2})\s+(\d{1,2})(?:\s+[\d.]+)?(?:\s+\d+)?$/;
       const batRegex2 = /^([A-Za-z\s.'-]+?)\s+(?:not out|b\s+.*?|c\s+.*?|lbw\s+.*?|run out|st\s+.*?)\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,2})\s+(\d{1,2})/i;
       const bowlRegex = /^([A-Za-z\s.'-]+?)\s+(\d{1,2}(?:\.\d)?)\s+(\d{1,2})\s+(\d{1,3})\s+(\d{1,2})(?:\s+[\d.]+)?$/;
@@ -2212,11 +2206,14 @@
         const line = lines[i];
         if (/cricheroes|match details|match officials|signature|captain|batters|bowlers|extras|total|to bat/i.test(line)) continue;
 
+        // Try Batting matches
         let bMatch = line.match(batRegex1) || line.match(batRegex2);
+        
+        // If line is just "Name" and next line is "Dismissal R B 4s 6s"
         if (!bMatch && i + 1 < lines.length) {
           const combined = `${line} ${lines[i + 1]}`;
           bMatch = combined.match(batRegex2);
-          if (bMatch) i++;
+          if (bMatch) i++; // consumed next line
         }
 
         if (bMatch) {
@@ -2237,6 +2234,7 @@
           }
         }
 
+        // Try Bowling match
         const bwMatch = line.match(bowlRegex);
         if (bwMatch && !/overs|maidens|runs|wickets|economy/i.test(bwMatch[1])) {
           const rawName = cleanPlayerName(bwMatch[1]);
@@ -2304,6 +2302,7 @@
           const ct = Number(tr.querySelector(".imp-ct").value || 0);
           const isPotm = tr.querySelector(".imp-potm").value === "Yes";
 
+          // AUTO-CREATE MISSING PLAYER IN ROSTER
           let playerDocRef = null;
           let playerObj = null;
 
