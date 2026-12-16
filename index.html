@@ -232,6 +232,7 @@
     .badge-lost { background: rgba(225, 29, 72, 0.2); color: var(--coral); }
     .badge-upcoming { background: rgba(2, 132, 199, 0.18); color: var(--cyan); }
     .badge-tier { background: rgba(128,128,128,0.14); color: var(--text); border: 1px solid var(--border); }
+    .badge-auto { background: rgba(168, 85, 247, 0.2); color: var(--violet); border: 1px solid var(--violet); }
     .badge-ch { background: #ff5722; color: #fff; font-size: 10.5px; border: 1px solid #ff5722; }
 
     .avatar {
@@ -279,7 +280,7 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.78); backdrop-filter: blur(6px); display: none; place-items: center; z-index: 200; padding: 14px; }
     .modal-backdrop.open { display: grid; }
     .modal { background: var(--glass); border: 1px solid var(--cyan); border-radius: 16px; width: 100%; max-width: 640px; padding: 22px; box-shadow: 0 25px 60px rgba(0,0,0,0.45); max-height: 92vh; overflow-y: auto; }
-    .modal-lg { max-width: 940px; }
+    .modal-lg { max-width: 960px; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-header h3 { margin: 0; font-family: 'Teko', sans-serif; font-size: 28px; color: var(--text); }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -542,7 +543,7 @@
               <button class="btn btn-cyan btn-sm admin-only" id="tabAddMatchBtn">+ Log Match</button>
             </div>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Opponent & Venue</th><th>Toss</th><th>Scorecard</th><th>Result & Margin</th><th>Links</th><th>MOTM</th><th class="admin-only">Actions</th></tr></thead><tbody id="matchesTableBody"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Opponent & Venue</th><th>Toss</th><th>Scorecard</th><th>Result & Margin</th><th>Analysis / Scorecard</th><th>MOTM</th><th class="admin-only">Actions</th></tr></thead><tbody id="matchesTableBody"></tbody></table></div>
         </div>
       </section>
 
@@ -719,15 +720,15 @@
       <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px;">
         <h4 style="margin:0 0 10px;font-family:'Teko',sans-serif;font-size:22px;color:var(--cyan);">1. Extracted Match Details</h4>
         <div class="form-grid">
-          <div class="form-group"><label>Opponent *</label><input type="text" id="impOpponent" placeholder="e.g. Royal Strikers" /></div>
+          <div class="form-group"><label>Opponent *</label><input type="text" id="impOpponent" placeholder="e.g. BCA Thalaivas" /></div>
           <div class="form-group"><label>Match Date *</label><input type="date" id="impDate" /></div>
-          <div class="form-group"><label>Venue</label><input type="text" id="impVenue" placeholder="e.g. City Ground" /></div>
+          <div class="form-group"><label>Venue</label><input type="text" id="impVenue" placeholder="e.g. Pudhupattu" /></div>
           <div class="form-group"><label>Format</label><select id="impFormat"><option value="T20">T20</option><option value="ODI (50 Ov)">ODI</option><option value="30 Overs">30 Ov</option><option value="T10">T10</option><option value="Practice">Practice</option></select></div>
           <div class="form-group"><label>Result</label><select id="impResult"><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option><option value="Upcoming">Upcoming</option></select></div>
-          <div class="form-group"><label>Margin</label><input type="text" id="impMargin" placeholder="e.g. Won by 24 runs" /></div>
-          <div class="form-group"><label>Our Score</label><input type="text" id="impOurScore" placeholder="e.g. 176/6 (20.0)" /></div>
-          <div class="form-group"><label>Opponent Score</label><input type="text" id="impOppScore" placeholder="e.g. 152/9 (20.0)" /></div>
-          <div class="form-group"><label>Toss</label><input type="text" id="impToss" placeholder="e.g. Won toss, elected to bat" /></div>
+          <div class="form-group"><label>Margin</label><input type="text" id="impMargin" placeholder="e.g. BCA Thalaivas won by 11 runs" /></div>
+          <div class="form-group"><label>Our Score</label><input type="text" id="impOurScore" placeholder="e.g. 134/7 (20.0 Ov)" /></div>
+          <div class="form-group"><label>Opponent Score</label><input type="text" id="impOppScore" placeholder="e.g. 145/8 (20.0 Ov)" /></div>
+          <div class="form-group"><label>Toss</label><input type="text" id="impToss" placeholder="e.g. BCA Thalaivas opt to bat" /></div>
           <div class="form-group"><label>CricHeroes Match URL</label><input type="url" id="impChUrl" placeholder="https://cricheroes.com/scorecard/..." /></div>
         </div>
       </div>
@@ -737,12 +738,14 @@
           <h4 style="margin:0;font-family:'Teko',sans-serif;font-size:22px;color:var(--gold);">2. Player Match Performances (<span id="impRowCount">0</span>)</h4>
           <button class="btn btn-glass btn-sm" id="impAddRowBtn">+ Add Player Line</button>
         </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:0;">Verify the matched squad member and stats before saving. The portal will automatically add these to each player's career totals.</p>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">
+          💡 Unmatched players will be <strong style="color:var(--violet);">auto-added to the club roster</strong> marked as <em>Auto-Added</em>.
+        </p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th style="min-width:160px;">Squad Member</th>
+                <th style="min-width:180px;">Player Name & Squad Status</th>
                 <th>Bat?</th>
                 <th>R</th>
                 <th>B</th>
@@ -768,6 +771,65 @@
       <div class="modal-footer">
         <button class="btn btn-glass" id="cancelImportBtn">Cancel</button>
         <button class="btn btn-emerald" id="commitImportBtn" disabled>💾 Save Match & Update Career Stats</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MATCH ANALYSIS & FULL SCORECARD -->
+  <div class="modal-backdrop" id="matchViewModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h3 id="mvModalTitle">📊 Match Analysis & Scorecard</h3>
+        <button class="btn btn-glass btn-sm" id="closeMatchViewModal">Close</button>
+      </div>
+
+      <div id="mvHeroBanner" style="background:linear-gradient(135deg, rgba(2, 132, 199, 0.2), rgba(16, 185, 129, 0.2));border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <span class="badge" id="mvResultBadge">Result</span>
+            <h2 style="font-family:'Teko',sans-serif;font-size:36px;margin:6px 0 2px;line-height:1;" id="mvHeaderMatch">vs Opponent</h2>
+            <div style="font-size:13px;color:var(--muted);" id="mvSubHeader">Date • Venue • Format</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'Teko',sans-serif;font-size:32px;color:var(--emerald);line-height:1;" id="mvOurScoreBig">0/0</div>
+            <div style="font-size:13px;color:var(--coral);" id="mvOppScoreBig">Opp: 0/0</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--gold);" id="mvTossMargin"></div>
+      </div>
+
+      <!-- INNINGS BREAKDOWN TABS -->
+      <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
+        <div class="card-header">
+          <div class="card-title-wrap"><span class="sec-ic ic-gold">🏏</span><h3 class="card-title">Batting Scorecard</h3></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Batsman</th><th>Dismissal</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+            </thead>
+            <tbody id="mvBattingBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
+        <div class="card-header">
+          <div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h3 class="card-title">Bowling Figures</h3></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr>
+            </thead>
+            <tbody id="mvBowlingBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;">
+        <div id="mvChLinkHolder"></div>
+        <button class="btn btn-glass btn-sm" onclick="document.getElementById('matchViewModal').classList.remove('open')">Close Scorecard</button>
       </div>
     </div>
   </div>
@@ -806,7 +868,7 @@
     </div>
   </div>
 
-  <!-- OTHER MODALS -->
+  <!-- MODAL: JOIN / APPLY -->
   <div class="modal-backdrop" id="joinModal">
     <div class="modal" style="max-width:580px;">
       <div class="modal-header"><h3>🏏 Apply to Join / Request Access</h3><button class="btn btn-glass btn-sm" id="closeJoinModal">Close</button></div>
@@ -921,7 +983,6 @@
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, increment, query, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // 1. FIREBASE CONFIG
     const firebaseConfig = {
       apiKey: "AIzaSyAk35GM-sO6MCAPltpzedhZE7S2reWxR-w",
       authDomain: "sfcc-11.firebaseapp.com",
@@ -933,11 +994,6 @@
     };
 
     const PRIMARY_ADMIN_EMAIL = "madhanenerpac@gmail.com";
-
-    if (firebaseConfig.apiKey === "YOUR_API_KEY") {
-      document.getElementById("pubSysAlert").style.display = "block";
-      document.getElementById("pubSysAlert").textContent = "Setup Required: Paste your real firebaseConfig in index.html!";
-    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -1173,7 +1229,7 @@
 
     function renderPublicRoster() {
       document.getElementById("pubPlayerCount").textContent = players.length;
-      document.getElementById("pubPlayerList").innerHTML = players.map(p => `<div class="pub-player-card">${avatarHtml(p)}<div><strong style="font-size:14.5px;">${esc(p.name)}</strong>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}<div style="font-size:11.5px;color:var(--gold);font-weight:700;">#${esc(p.jersey)}</div></div></div>`).join("") || `<p style="color:var(--muted);">No players added yet.</p>`;
+      document.getElementById("pubPlayerList").innerHTML = players.map(p => `<div class="pub-player-card">${avatarHtml(p)}<div><strong style="font-size:14.5px;">${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}<div style="font-size:11.5px;color:var(--gold);font-weight:700;">#${esc(p.jersey)}</div></div></div>`).join("") || `<p style="color:var(--muted);">No players added yet.</p>`;
     }
 
     const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG" };
@@ -1243,12 +1299,23 @@
       document.getElementById("squadTableBody").innerHTML = list.map(p => `
         <tr>
           <td><strong style="color:var(--gold);">#${esc(p.jersey)}</strong></td>
-          <td><div class="player-cell">${avatarHtml(p)}<div><strong>${esc(p.name)}</strong>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}${p.isWk === "Yes" ? `<span class="badge badge-wk" style="margin-left:4px;">🧤 WK</span>` : ""}<div style="font-size:11px;color:var(--muted);">${esc(p.batStyle || "")}${p.bowlStyle && p.bowlStyle !== "None" ? " • " + esc(p.bowlStyle) : ""}</div></div></div></td>
+          <td>
+            <div class="player-cell">
+              ${avatarHtml(p)}
+              <div>
+                <strong>${esc(p.name)}</strong>
+                ${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;" title="Auto-imported from CricHeroes PDF">Auto-Added</span>` : ""}
+                ${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}
+                ${p.isWk === "Yes" ? `<span class="badge badge-wk" style="margin-left:4px;">🧤 WK</span>` : ""}
+                <div style="font-size:11px;color:var(--muted);">${esc(p.batStyle || "")}${p.bowlStyle && p.bowlStyle !== "None" ? " • " + esc(p.bowlStyle) : ""}</div>
+              </div>
+            </div>
+          </td>
           <td><span class="badge ${roleClass(p.role)}">${esc(p.role)}</span></td>
           <td><span class="badge badge-tier">${esc(p.tier || "Main Squad")}</span></td>
           <td><span class="badge ${statusClass(p.status)}">${esc(p.status || "Fit")}</span></td>
           <td>${p.matches || 0}</td>
-          <td><strong>${p.runs || 0}</strong> <span style="color:var(--muted);font-size:11px;">(${p.highScore || 0}${p.hsNotOut === "Yes" ? "*" : ""}</span></td>
+          <td><strong>${p.runs || 0}</strong> <span style="color:var(--muted);font-size:11px;">(${p.highScore || 0}${p.hsNotOut === "Yes" ? "*" : ""})</span></td>
           <td>${calcBatAvg(p)} / ${calcSR(p.runs || 0, p.balls || 0)}</td>
           <td>${p.fours || 0} / ${p.sixes || 0}</td>
           <td><strong>${p.wickets || 0}</strong> <span style="color:var(--muted);font-size:11px;">(${calcEcon(p.conceded || 0, p.overs || 0)})</span></td>
@@ -1270,6 +1337,7 @@
     window.viewCard = (id) => {
       const p = players.find(x => x.id === id); if (!p) return;
       const badges = [];
+      if (p.isAutoAdded) badges.push("✨ Auto-Added from PDF");
       if ((p.hundreds || 0) > 0) badges.push("💯 Century Maker"); if ((p.sixes || 0) >= 10) badges.push("💥 Six Machine");
       if ((p.fiveW || 0) > 0 || (p.wickets || 0) >= 15) badges.push("🎯 Strike Bowler"); if ((p.catches || 0) >= 10) badges.push("🧤 Safe Hands");
       if ((p.potm || 0) > 0) badges.push(`⭐ POTM x${p.potm}`);
@@ -1305,9 +1373,83 @@
 
     function renderMatches() {
       const rf = document.getElementById("matchResultFilter").value, list = matches.filter(m => rf === "All" || m.result === rf);
-      document.getElementById("matchesTableBody").innerHTML = list.map(m => `<tr><td style="white-space:nowrap;">${esc(m.date)}</td><td><strong>vs ${esc(m.opponent)}</strong><div style="font-size:11px;color:var(--muted);">${esc(m.format)} &bull; ${esc(m.venue)}</div></td><td style="font-size:12px;">${esc(m.toss || "—")}</td><td>${m.ourScore ? `<strong>${esc(m.ourScore)}</strong> vs ${esc(m.oppScore || "-")}` : "—"}</td><td><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : m.result === 'Upcoming' ? 'badge-upcoming' : 'badge-rested'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td><td>${m.chUrl ? `<a href="${esc(m.chUrl)}" target="_blank" rel="noopener" class="badge badge-ch">🏏 CricHeroes</a>` : "—"}</td><td>${esc(m.motm || "—")}</td><td class="admin-only" style="white-space:nowrap;"><button class="btn btn-cyan btn-sm" onclick="editMatch('${esc(m.id)}')">Edit</button> <button class="btn btn-danger btn-sm" onclick="removeMatch('${esc(m.id)}')">Del</button></td></tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No matches found.</td></tr>`;
+      document.getElementById("matchesTableBody").innerHTML = list.map(m => `
+        <tr>
+          <td style="white-space:nowrap;">${esc(m.date)}</td>
+          <td><strong>vs ${esc(m.opponent)}</strong><div style="font-size:11px;color:var(--muted);">${esc(m.format)} &bull; ${esc(m.venue)}</div></td>
+          <td style="font-size:12px;max-width:200px;">${esc(m.toss || "—")}</td>
+          <td>${m.ourScore ? `<strong>${esc(m.ourScore)}</strong> vs ${esc(m.oppScore || "-")}` : "—"}</td>
+          <td><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : m.result === 'Upcoming' ? 'badge-upcoming' : 'badge-rested'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-emerald btn-sm" onclick="viewMatchDetails('${esc(m.id)}')">📊 Analysis</button>
+            ${m.chUrl ? `<a href="${esc(m.chUrl)}" target="_blank" rel="noopener" class="badge badge-ch" style="margin-left:4px;">CricHeroes</a>` : ""}
+          </td>
+          <td>${esc(m.motm || "—")}</td>
+          <td class="admin-only" style="white-space:nowrap;">
+            <button class="btn btn-cyan btn-sm" onclick="editMatch('${esc(m.id)}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="removeMatch('${esc(m.id)}')">Del</button>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No matches found.</td></tr>`;
     }
     document.getElementById("matchResultFilter").addEventListener("change", renderMatches);
+
+    // MATCH DETAILS ANALYSIS MODAL
+    window.viewMatchDetails = (id) => {
+      const m = matches.find(x => x.id === id);
+      if (!m) return;
+
+      document.getElementById("mvModalTitle").textContent = `📊 Scorecard: vs ${m.opponent}`;
+      document.getElementById("mvHeaderMatch").textContent = `vs ${m.opponent}`;
+      document.getElementById("mvSubHeader").textContent = `${m.date} • ${m.venue || "Venue not set"} • ${m.format || "T20"}`;
+      document.getElementById("mvOurScoreBig").textContent = m.ourScore || "—";
+      document.getElementById("mvOppScoreBig").textContent = m.oppScore ? `Opp: ${m.oppScore}` : "";
+      document.getElementById("mvTossMargin").innerHTML = `Toss: <strong>${esc(m.toss || "—")}</strong> | Margin: <strong>${esc(m.margin || "—")}</strong>${m.motm ? ` | MOTM: <strong style="color:var(--emerald);">${esc(m.motm)}</strong>` : ""}`;
+
+      const resBadge = document.getElementById("mvResultBadge");
+      resBadge.textContent = m.result;
+      resBadge.className = `badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : 'badge-upcoming'}`;
+
+      const linkHolder = document.getElementById("mvChLinkHolder");
+      linkHolder.innerHTML = m.chUrl ? `<a href="${esc(m.chUrl)}" target="_blank" rel="noopener" class="btn btn-sm" style="background:#ff5722;color:#fff;">🏏 View on CricHeroes Web</a>` : "";
+
+      const sc = m.scorecard || { batting: [], bowling: [] };
+      const batBody = document.getElementById("mvBattingBody");
+      const bowlBody = document.getElementById("mvBowlingBody");
+
+      if (sc.batting && sc.batting.length > 0) {
+        batBody.innerHTML = sc.batting.map(b => `
+          <tr>
+            <td><strong>${esc(b.name)}</strong></td>
+            <td style="color:var(--muted);font-size:12px;">${esc(b.notOut ? "not out *" : (b.dismissal || "out"))}</td>
+            <td><strong style="color:var(--emerald);">${b.runs}</strong></td>
+            <td>${b.balls}</td>
+            <td>${b.fours}</td>
+            <td>${b.sixes}</td>
+            <td>${calcSR(b.runs, b.balls)}</td>
+          </tr>
+        `).join("");
+      } else {
+        batBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No granular ball-by-ball batting data saved for this match.</td></tr>`;
+      }
+
+      if (sc.bowling && sc.bowling.length > 0) {
+        bowlBody.innerHTML = sc.bowling.map(bw => `
+          <tr>
+            <td><strong>${esc(bw.name)}</strong></td>
+            <td>${bw.overs}</td>
+            <td>${bw.maidens}</td>
+            <td>${bw.conceded}</td>
+            <td><strong style="color:var(--violet);">${bw.wickets}</strong></td>
+            <td>${calcEcon(bw.conceded, bw.overs)}</td>
+          </tr>
+        `).join("");
+      } else {
+        bowlBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No granular bowling data saved for this match.</td></tr>`;
+      }
+
+      document.getElementById("matchViewModal").classList.add("open");
+    };
+    document.getElementById("closeMatchViewModal").onclick = () => document.getElementById("matchViewModal").classList.remove("open");
 
     function renderFunds() {
       const inc = funds.filter(f => f.type === "Income").reduce((s, f) => s + Number(f.amount || 0), 0), exp = funds.filter(f => f.type === "Expense").reduce((s, f) => s + Number(f.amount || 0), 0);
@@ -1328,10 +1470,10 @@
     function renderLeaderboards() {
       const bats = [...players].sort((a, b) => (b.runs || 0) - (a.runs || 0)).slice(0, 10), bowls = [...players].sort((a, b) => (b.wickets || 0) - (a.wickets || 0)).slice(0, 10);
       const sixers = [...players].sort((a, b) => (b.sixes || 0) - (a.sixes || 0)).slice(0, 10), fielders = [...players].sort((a, b) => ((b.catches || 0) + (b.stumpings || 0) + (b.runOuts || 0)) - ((a.catches || 0) + (a.stumpings || 0) + (a.runOuts || 0))).slice(0, 10);
-      document.getElementById("orangeCapBody").innerHTML = bats.map((p, i) => `<tr><td><strong style="color:var(--gold);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong></td><td>${p.matches || 0}</td><td><strong style="color:var(--emerald);">${p.runs || 0}</strong></td><td>${p.highScore || 0}${p.hsNotOut === "Yes" ? "*" : ""}</td><td>${calcBatAvg(p)}</td><td>${calcSR(p.runs || 0, p.balls || 0)}</td></tr>`).join("") || `<tr><td colspan="7">No data</td></tr>`;
-      document.getElementById("purpleCapBody").innerHTML = bowls.map((p, i) => `<tr><td><strong style="color:var(--violet);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong></td><td>${p.matches || 0}</td><td><strong style="color:var(--violet);">${p.wickets || 0}</strong></td><td>${esc(p.bbi || "0/0")}</td><td>${calcEcon(p.conceded || 0, p.overs || 0)}</td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
-      document.getElementById("sixesBody").innerHTML = sixers.map((p, i) => `<tr><td><strong style="color:var(--cyan);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong></td><td>${p.matches || 0}</td><td><strong style="color:var(--cyan);">${p.sixes || 0}</strong></td><td>${p.fours || 0}</td><td>${p.runs || 0}</td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
-      document.getElementById("fieldingBody").innerHTML = fielders.map((p, i) => `<tr><td><strong style="color:var(--emerald);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong></td><td>${p.catches || 0}</td><td>${p.stumpings || 0}</td><td>${p.runOuts || 0}</td><td><strong style="color:var(--gold);">${p.potm || 0}</strong></td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
+      document.getElementById("orangeCapBody").innerHTML = bats.map((p, i) => `<tr><td><strong style="color:var(--gold);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}</td><td>${p.matches || 0}</td><td><strong style="color:var(--emerald);">${p.runs || 0}</strong></td><td>${p.highScore || 0}${p.hsNotOut === "Yes" ? "*" : ""}</td><td>${calcBatAvg(p)}</td><td>${calcSR(p.runs || 0, p.balls || 0)}</td></tr>`).join("") || `<tr><td colspan="7">No data</td></tr>`;
+      document.getElementById("purpleCapBody").innerHTML = bowls.map((p, i) => `<tr><td><strong style="color:var(--violet);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}</td><td>${p.matches || 0}</td><td><strong style="color:var(--violet);">${p.wickets || 0}</strong></td><td>${esc(p.bbi || "0/0")}</td><td>${calcEcon(p.conceded || 0, p.overs || 0)}</td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
+      document.getElementById("sixesBody").innerHTML = sixers.map((p, i) => `<tr><td><strong style="color:var(--cyan);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}</td><td>${p.matches || 0}</td><td><strong style="color:var(--cyan);">${p.sixes || 0}</strong></td><td>${p.fours || 0}</td><td>${p.runs || 0}</td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
+      document.getElementById("fieldingBody").innerHTML = fielders.map((p, i) => `<tr><td><strong style="color:var(--emerald);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}</td><td>${p.catches || 0}</td><td>${p.stumpings || 0}</td><td>${p.runOuts || 0}</td><td><strong style="color:var(--gold);">${p.potm || 0}</strong></td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
     }
 
     async function ensureUserAuthAndApprove(rawId, password, name) {
@@ -1366,7 +1508,7 @@
         const badgeCls = access === "Primary Admin" || access === "Co-Admin" ? "badge-cap" : access === "Player + User" ? "badge-fit" : "badge-rested";
         return `<tr>
           <td><strong style="color:var(--gold);">#${esc(p.jersey)}</strong></td>
-          <td><div class="player-cell">${avatarHtml(p)}<strong>${esc(p.name)}</strong></div></td>
+          <td><div class="player-cell">${avatarHtml(p)}<strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:6px;">Auto</span>` : ""}</div></td>
           <td>${esc(p.phone || p.email || formatDisplayId(ae) || "Not Set")}</td>
           <td><span class="badge ${badgeCls}">${esc(access)}</span></td>
           <td><button class="btn btn-cyan btn-sm" onclick="openAccessModalForPlayer('${esc(p.id)}')">🔑 Give / Change Access</button></td>
@@ -1462,7 +1604,7 @@
               photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any", ageGroup: "Open / Senior",
               status: "Fit", city: "", joined: new Date().toISOString().split("T")[0], matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
               fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0,
-              catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: ""
+              catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: "", isAutoAdded: false
             });
           }
         } else {
@@ -1494,7 +1636,7 @@
                 photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any", ageGroup: "Open / Senior",
                 status: "Fit", city: "", joined: new Date().toISOString().split("T")[0], matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
                 fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0,
-                catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: ""
+                catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: "", isAutoAdded: false
               });
             }
           }
@@ -1557,7 +1699,7 @@
             tag: "", batStyle: r.batStyle || "Right-Hand Bat", bowlStyle: r.bowlStyle || "None", isWk: r.isWk || "No", batPos: "Middle Order (4-5)",
             fieldPos: "Any / All-Round", ageGroup: "Open / Senior", status: "Fit", city: "", joined: new Date().toISOString().split("T")[0],
             matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No", fours: 0, sixes: 0, thirties: 0, fifties: 0,
-            hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: ""
+            hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: "", isAutoAdded: false
           });
         }
         await deleteDoc(doc(db, "joinRequests", id)); approveModal.classList.remove("open"); showToast(`${r.name} approved!`);
@@ -1577,7 +1719,7 @@
             name, jersey: players.length + 1, role: "All-Rounder", tier: "Main Squad", phone: rawId.includes("@") ? "" : rawId, email: rawId.includes("@") ? rawId.toLowerCase() : "", authEmail,
             photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any", ageGroup: "Open / Senior",
             status: "Fit", city: "", joined: new Date().toISOString().split("T")[0], matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
-            fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: ""
+            fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, chUrl: "", isAutoAdded: false
           });
         }
         const box = document.getElementById("lastCreatedCredBox"); box.style.display = "block"; box.innerHTML = `<strong>User Login Ready!</strong> Login ID: <strong>${esc(rawId)}</strong> | Password: <strong>${esc(pass)}</strong>`;
@@ -1719,7 +1861,7 @@
     window.removeMatch = async (id) => { if (confirm("Delete match?")) { await deleteDoc(doc(db, "matches", id)); showToast("Deleted."); } };
 
     // =========================================================
-    // CRICHEROES PDF & TEXT SCORECARD PARSER & IMPORT
+    // CRICHEROES PDF & SCORECARD PARSER & AUTO-ADD MISSING PLAYERS
     // =========================================================
     const importModal = document.getElementById("importModal");
     const pdfDropBox = document.getElementById("pdfDropBox");
@@ -1777,11 +1919,11 @@
     async function processPdfFile(file) {
       showErr("importErr", "");
       try {
-        pdfDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes PDF...</strong><div style="font-size:12px;color:var(--muted);">Extracting scorecard text...</div>`;
+        pdfDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes PDF...</strong><div style="font-size:12px;color:var(--muted);">Extracting match & scorecard text...</div>`;
         const text = await extractTextFromPdf(file);
         document.getElementById("importRawText").value = text;
         parseScorecardText(text);
-        showToast("PDF extracted successfully!");
+        showToast("PDF parsed successfully!");
       } catch (err) {
         showErr("importErr", "Failed to read PDF: " + err.message);
       } finally {
@@ -1811,16 +1953,25 @@
       return match || null;
     }
 
-    function createPlayerSelectHtml(selectedId = "", fallbackName = "") {
+    function createPlayerSelectHtml(selectedId = "", rawName = "", isAuto = false) {
       const opts = players.map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? "selected" : ""}>#${esc(p.jersey)} ${esc(p.name)}</option>`).join("");
-      return `<select class="imp-player-sel" style="width:100%;"><option value="">-- Ignore / Not in Squad (${esc(fallbackName)}) --</option>${opts}</select>`;
+      const autoOption = !selectedId && rawName ? `<option value="__NEW__" selected>✨ Auto-Add to Squad (${esc(rawName)})</option>` : "";
+      return `<select class="imp-player-sel" style="width:100%;">
+        ${autoOption}
+        <option value="">-- Ignore / Guest Player --</option>
+        ${opts}
+      </select>`;
     }
 
     function addImportRow(item = {}) {
       const tr = document.createElement("tr");
       tr.className = "imp-row";
+      tr.dataset.rawName = item.rawName || "";
       tr.innerHTML = `
-        <td>${createPlayerSelectHtml(item.playerId || "", item.rawName || "")}</td>
+        <td>
+          ${createPlayerSelectHtml(item.playerId || "", item.rawName || "", !item.playerId)}
+          ${!item.playerId && item.rawName ? `<div style="font-size:11px;color:var(--violet);margin-top:2px;">✨ Missing in squad — will be auto-created</div>` : ""}
+        </td>
         <td><select class="imp-batted" style="padding:4px 6px;"><option value="Yes" ${item.batted !== false ? "selected" : ""}>Yes</option><option value="No" ${item.batted === false ? "selected" : ""}>No</option></select></td>
         <td><input type="number" class="imp-r" min="0" value="${item.runs ?? 0}" style="width:55px;padding:4px 6px;" /></td>
         <td><input type="number" class="imp-b" min="0" value="${item.balls ?? 0}" style="width:55px;padding:4px 6px;" /></td>
@@ -1847,47 +1998,62 @@
 
     document.getElementById("impAddRowBtn").onclick = () => {
       if (impPlayerRows.innerHTML.includes("Upload PDF or paste text")) impPlayerRows.innerHTML = "";
-      addImportRow({ batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false });
+      addImportRow({ rawName: "New Player", batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false });
     };
+
+    function cleanScorecardRawText(raw) {
+      return raw
+        .replace(/cricheroes\.com|\d+\s+of\s+\d+|Match Details|Match Officials|Signature|Captain/gi, " ")
+        .replace(/\s+/g, " ");
+    }
 
     function parseScorecardText(rawText) {
       impPlayerRows.innerHTML = "";
+      const cleaned = cleanScorecardRawText(rawText);
+      const myClub = (document.getElementById("clubNameSide").textContent || "Star Friends Cricket Club").trim();
 
-      const clubName = (document.getElementById("clubNameSide").textContent || "Star FCC").toLowerCase();
-
-      const vsMatch = rawText.match(/([A-Za-z0-9\s.]+)\s+(?:vs|v\/s|V\/S)\s+([A-Za-z0-9\s.]+)/i);
-      if (vsMatch) {
-        const teamA = vsMatch[1].trim(), teamB = vsMatch[2].trim();
-        const opp = teamA.toLowerCase().includes(clubName) ? teamB : teamA;
-        document.getElementById("impOpponent").value = opp.replace(/\s+(Toss|Scorecard|Innings).*$/i, "").trim();
+      const teamsMatch = rawText.match(/([A-Za-z0-9\s]{3,35})\s+(\d{1,3}\/\d{1,2}\s*\([^)]+\))\s+([A-Za-z0-9\s]{3,35})\s+(\d{1,3}\/\d{1,2}\s*\([^)]+\))/i);
+      let team1 = "", score1 = "", team2 = "", score2 = "";
+      if (teamsMatch) {
+        team1 = teamsMatch[1].trim(); score1 = teamsMatch[2].trim();
+        team2 = teamsMatch[3].trim(); score2 = teamsMatch[4].trim();
       }
 
-      const dateMatch = rawText.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+      let oppName = "";
+      if (team1 && team2) {
+        oppName = team1.toLowerCase().includes("star") ? team2 : team1;
+        document.getElementById("impOurScore").value = team1.toLowerCase().includes("star") ? score1 : score2;
+        document.getElementById("impOppScore").value = team1.toLowerCase().includes("star") ? score2 : score1;
+      } else {
+        const oppFallback = rawText.match(/vs\s+([A-Za-z0-9\s]{3,30})/i);
+        if (oppFallback) oppName = oppFallback[1].trim();
+      }
+      oppName = oppName.replace(/(?:toss|scorecard|match|details|\d{1,2}\/\d{1,2}).*$/i, "").trim();
+      document.getElementById("impOpponent").value = oppName || "Opponent Team";
+
+      const dateMatch = rawText.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/) || rawText.match(/(\d{4})-(\d{2})-(\d{2})/);
       if (dateMatch) {
-        let yr = dateMatch[3]; if (yr.length === 2) yr = "20" + yr;
-        const mo = dateMatch[2].padStart(2, "0"), da = dateMatch[1].padStart(2, "0");
-        document.getElementById("impDate").value = `${yr}-${mo}-${da}`;
+        if (dateMatch[0].includes("-") && dateMatch[1].length === 4) {
+          document.getElementById("impDate").value = dateMatch[0];
+        } else {
+          let yr = dateMatch[3]; if (yr.length === 2) yr = "20" + yr;
+          const mo = dateMatch[2].padStart(2, "0"), da = dateMatch[1].padStart(2, "0");
+          document.getElementById("impDate").value = `${yr}-${mo}-${da}`;
+        }
       }
 
-      const venueMatch = rawText.match(/(?:at|ground|venue)[:\s]+([A-Za-z0-9\s,.-]+?)(?=(?:match|date|toss|\n|$))/i);
+      const venueMatch = rawText.match(/(?:at|ground|venue|place)[:\s]+([A-Za-z0-9\s,.-]+?)(?=(?:match|date|toss|\n|$))/i);
       if (venueMatch && venueMatch[1].length < 40) document.getElementById("impVenue").value = venueMatch[1].trim();
 
-      const tossMatch = rawText.match(/(?:toss)[:\s]+([^\n\r]+)/i);
-      if (tossMatch) document.getElementById("impToss").value = tossMatch[1].trim();
+      const tossMatch = rawText.match(/([A-Za-z0-9\s]+opt to (?:bat|bowl)[^\n]*)/i);
+      if (tossMatch) document.getElementById("impToss").value = tossMatch[1].replace(/Total.*$/i, "").trim();
 
-      const winMatch = rawText.match(/([A-Za-z0-9\s]+)\s+won by\s+([0-9]+\s+(?:runs|wickets|wkts))/i);
+      const winMatch = rawText.match(/Result\s+([A-Za-z0-9\s]+?won by\s+\d+\s+(?:runs|wickets|wkts))/i) || rawText.match(/([A-Za-z0-9\s]+?won by\s+\d+\s+(?:runs|wickets|wkts))/i);
       if (winMatch) {
-        const winner = winMatch[1].trim();
-        const isWe = winner.toLowerCase().includes(clubName);
-        document.getElementById("impResult").value = isWe ? "Won" : "Lost";
-        document.getElementById("impMargin").value = `${winner} won by ${winMatch[2]}`;
-      }
-
-      const scoreRegex = /(\d{1,3}\/\d{1,2}(?:\s*\(\d+(?:\.\d+)?\s*(?:ov|overs)?\)?))/gi;
-      const scores = rawText.match(scoreRegex);
-      if (scores && scores.length >= 2) {
-        document.getElementById("impOurScore").value = scores[0].trim();
-        document.getElementById("impOppScore").value = scores[1].trim();
+        const fullWin = winMatch[1].trim();
+        document.getElementById("impMargin").value = fullWin;
+        const isWeWon = fullWin.toLowerCase().includes("star");
+        document.getElementById("impResult").value = isWeWon ? "Won" : "Lost";
       }
 
       const extracted = new Map();
@@ -1897,10 +2063,12 @@
       const bowlRegex = /^([A-Za-z\s.'-]+?)\s+(\d{1,2}(?:\.\d)?)\s+(\d{1,2})\s+(\d{1,3})\s+(\d{1,2})/i;
 
       lines.forEach(line => {
+        if (/cricheroes|match details|match officials|signature|captain/i.test(line)) return;
+
         const batMatch = line.match(batRegex);
         if (batMatch && !/batsman|player|runs|extras|total|did not bat/i.test(batMatch[1])) {
           const rawName = batMatch[1].replace(/\(c\)|\(vc\)|\(wk\)|\*/gi, "").trim();
-          if (rawName.length >= 3 && rawName.length <= 30) {
+          if (rawName.length >= 3 && rawName.length <= 32) {
             const squad = matchSquadPlayer(rawName);
             const key = squad ? squad.id : rawName.toLowerCase();
             const prev = extracted.get(key) || { rawName, playerId: squad ? squad.id : "", batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false };
@@ -1918,7 +2086,7 @@
         const bowlMatch = line.match(bowlRegex);
         if (bowlMatch && !/bowler|overs|maidens|runs|wickets|economy/i.test(bowlMatch[1])) {
           const rawName = bowlMatch[1].replace(/\(c\)|\(vc\)|\(wk\)|\*/gi, "").trim();
-          if (rawName.length >= 3 && rawName.length <= 30) {
+          if (rawName.length >= 3 && rawName.length <= 32) {
             const squad = matchSquadPlayer(rawName);
             const key = squad ? squad.id : rawName.toLowerCase();
             const prev = extracted.get(key) || { rawName, playerId: squad ? squad.id : "", batted: false, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false };
@@ -1961,35 +2129,21 @@
       if (rows.length === 0) return showErr("importErr", "No player performances to import.");
 
       commitImportBtn.disabled = true;
-      commitImportBtn.textContent = "Saving to Firebase...";
+      commitImportBtn.textContent = "Saving Match & Auto-Adding Players...";
 
       try {
-        const matchDocData = {
-          opponent: opp,
-          date: dt,
-          venue: document.getElementById("impVenue").value.trim(),
-          format: document.getElementById("impFormat").value,
-          result: document.getElementById("impResult").value,
-          margin: document.getElementById("impMargin").value.trim(),
-          ourScore: document.getElementById("impOurScore").value.trim(),
-          oppScore: document.getElementById("impOppScore").value.trim(),
-          toss: document.getElementById("impToss").value.trim(),
-          chUrl: safeUrl(document.getElementById("impChUrl").value),
-          motm: "",
-          notes: "Imported via CricHeroes PDF / Text Importer"
-        };
-
-        const batch = writeBatch(db);
-        const newMatchRef = doc(matchesCol);
-        batch.set(newMatchRef, matchDocData);
-
         let potmNames = [];
+        const scorecardBatting = [];
+        const scorecardBowling = [];
+        const batch = writeBatch(db);
 
-        rows.forEach(tr => {
-          const pid = tr.querySelector(".imp-player-sel").value;
-          if (!pid) return;
-          const p = players.find(x => x.id === pid);
-          if (!p) return;
+        let nextJersey = (players.reduce((max, p) => Math.max(max, Number(p.jersey || 0)), 0)) + 1;
+        let createdCount = 0;
+
+        for (const tr of rows) {
+          const sel = tr.querySelector(".imp-player-sel");
+          let pid = sel.value;
+          const rawName = tr.dataset.rawName || "Team Player";
 
           const batted = tr.querySelector(".imp-batted").value === "Yes";
           const notOut = tr.querySelector(".imp-no").value === "Yes";
@@ -2004,47 +2158,102 @@
           const ct = Number(tr.querySelector(".imp-ct").value || 0);
           const isPotm = tr.querySelector(".imp-potm").value === "Yes";
 
-          if (isPotm) potmNames.push(p.name);
+          // AUTO-CREATE MISSING PLAYER IN ROSTER
+          let playerDocRef = null;
+          let playerObj = null;
 
-          const curMatches = p.matches || 0;
-          const curInnings = p.innings ?? p.matches ?? 0;
-          const curRuns = p.runs || 0;
-          const curHigh = p.highScore || 0;
+          if (pid === "__NEW__" || (!pid && rawName)) {
+            const newPlayerRef = doc(playersCol);
+            const newPlayerData = {
+              name: rawName,
+              jersey: nextJersey++,
+              role: ov > 0 && r > 0 ? "All-Rounder" : ov > 0 ? "Bowler" : "Batsman",
+              tier: "Trial",
+              status: "Fit",
+              batStyle: "Right-Hand Bat",
+              bowlStyle: ov > 0 ? "Right-Arm Medium" : "None",
+              isWk: "No",
+              isAutoAdded: true,
+              matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
+              fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0,
+              overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0,
+              catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false,
+              joined: new Date().toISOString().split("T")[0]
+            };
+            batch.set(newPlayerRef, newPlayerData);
+            playerDocRef = newPlayerRef;
+            playerObj = { id: newPlayerRef.id, ...newPlayerData };
+            createdCount++;
+          } else if (pid) {
+            playerDocRef = doc(db, "players", pid);
+            playerObj = players.find(x => x.id === pid);
+          }
+
+          if (!playerObj) continue;
+
+          if (isPotm) potmNames.push(playerObj.name);
+
+          if (batted || r > 0 || b > 0) {
+            scorecardBatting.push({ name: playerObj.name, runs: r, balls: b, fours: f4, sixes: s6, notOut });
+          }
+          if (ov > 0) {
+            scorecardBowling.push({ name: playerObj.name, overs: ov, maidens: md, conceded: rc, wickets: wk });
+          }
+
+          const curMatches = playerObj.matches || 0;
+          const curInnings = playerObj.innings ?? playerObj.matches ?? 0;
+          const curRuns = playerObj.runs || 0;
+          const curHigh = playerObj.highScore || 0;
           const isNewHigh = batted && r > curHigh;
 
-          const pRef = doc(db, "players", p.id);
-          batch.update(pRef, {
+          batch.update(playerDocRef, {
             matches: curMatches + 1,
             innings: curInnings + (batted ? 1 : 0),
-            notOuts: (p.notOuts || 0) + (batted && notOut ? 1 : 0),
+            notOuts: (playerObj.notOuts || 0) + (batted && notOut ? 1 : 0),
             runs: curRuns + r,
-            balls: (p.balls || 0) + b,
+            balls: (playerObj.balls || 0) + b,
             highScore: isNewHigh ? r : curHigh,
-            hsNotOut: isNewHigh ? (notOut ? "Yes" : "No") : (p.hsNotOut || "No"),
-            fours: (p.fours || 0) + f4,
-            sixes: (p.sixes || 0) + s6,
-            thirties: (p.thirties || 0) + (batted && r >= 30 && r < 50 ? 1 : 0),
-            fifties: (p.fifties || 0) + (batted && r >= 50 && r < 100 ? 1 : 0),
-            hundreds: (p.hundreds || 0) + (batted && r >= 100 ? 1 : 0),
-            ducks: (p.ducks || 0) + (batted && !notOut && r === 0 ? 1 : 0),
-            overs: addOvers(p.overs || 0, ov),
-            maidens: (p.maidens || 0) + md,
-            conceded: (p.conceded || 0) + rc,
-            wickets: (p.wickets || 0) + wk,
-            threeW: (p.threeW || 0) + (wk >= 3 && wk < 5 ? 1 : 0),
-            fiveW: (p.fiveW || 0) + (wk >= 5 ? 1 : 0),
-            catches: (p.catches || 0) + ct,
-            potm: (p.potm || 0) + (isPotm ? 1 : 0)
+            hsNotOut: isNewHigh ? (notOut ? "Yes" : "No") : (playerObj.hsNotOut || "No"),
+            fours: (playerObj.fours || 0) + f4,
+            sixes: (playerObj.sixes || 0) + s6,
+            thirties: (playerObj.thirties || 0) + (batted && r >= 30 && r < 50 ? 1 : 0),
+            fifties: (playerObj.fifties || 0) + (batted && r >= 50 && r < 100 ? 1 : 0),
+            hundreds: (playerObj.hundreds || 0) + (batted && r >= 100 ? 1 : 0),
+            ducks: (playerObj.ducks || 0) + (batted && !notOut && r === 0 ? 1 : 0),
+            overs: addOvers(playerObj.overs || 0, ov),
+            maidens: (playerObj.maidens || 0) + md,
+            conceded: (playerObj.conceded || 0) + rc,
+            wickets: (playerObj.wickets || 0) + wk,
+            threeW: (playerObj.threeW || 0) + (wk >= 3 && wk < 5 ? 1 : 0),
+            fiveW: (playerObj.fiveW || 0) + (wk >= 5 ? 1 : 0),
+            catches: (playerObj.catches || 0) + ct,
+            potm: (playerObj.potm || 0) + (isPotm ? 1 : 0)
           });
-        });
-
-        if (potmNames.length > 0) {
-          batch.update(newMatchRef, { motm: potmNames.join(", ") });
         }
+
+        const newMatchRef = doc(matchesCol);
+        batch.set(newMatchRef, {
+          opponent: opp,
+          date: dt,
+          venue: document.getElementById("impVenue").value.trim(),
+          format: document.getElementById("impFormat").value,
+          result: document.getElementById("impResult").value,
+          margin: document.getElementById("impMargin").value.trim(),
+          ourScore: document.getElementById("impOurScore").value.trim(),
+          oppScore: document.getElementById("impOppScore").value.trim(),
+          toss: document.getElementById("impToss").value.trim(),
+          chUrl: safeUrl(document.getElementById("impChUrl").value),
+          motm: potmNames.join(", "),
+          notes: "Imported via CricHeroes PDF Parser",
+          scorecard: {
+            batting: scorecardBatting,
+            bowling: scorecardBowling
+          }
+        });
 
         await batch.commit();
         importModal.classList.remove("open");
-        showToast("Match saved and player stats updated successfully!");
+        showToast(`Match saved! (${createdCount > 0 ? createdCount + ' missing players auto-added to squad' : 'All stats synced'})`);
       } catch (err) {
         showErr("importErr", "Failed to commit import: " + err.message);
       } finally {
