@@ -16,7 +16,7 @@
       --coral: #ff4d6d;
       --violet: #a855f7;
       --bg-dark: #050914;
-      --glass: rgba(12, 20, 40, 0.85);
+      --glass: rgba(12, 20, 40, 0.86);
       --sidebar-bg: rgba(5, 9, 20, 0.95);
       --input-bg: rgba(5, 9, 20, 0.88);
       --border: rgba(255, 255, 255, 0.15);
@@ -28,7 +28,6 @@
       --hero-img: url('assets/hero-cricket.jpg');
     }
 
-    /* DAYLIGHT THEME */
     body.daylight {
       --emerald: #059669;
       --cyan: #0284c7;
@@ -36,9 +35,9 @@
       --coral: #e11d48;
       --violet: #7c3aed;
       --bg-dark: #e2f1ec;
-      --glass: rgba(255, 255, 255, 0.88);
-      --sidebar-bg: rgba(255, 255, 255, 0.94);
-      --input-bg: rgba(248, 250, 252, 0.95);
+      --glass: rgba(255, 255, 255, 0.90);
+      --sidebar-bg: rgba(255, 255, 255, 0.95);
+      --input-bg: rgba(248, 250, 252, 0.96);
       --border: rgba(15, 23, 42, 0.14);
       --text: #0f172a;
       --muted: #475569;
@@ -55,7 +54,7 @@
       transition: background 0.25s ease, color 0.25s ease;
     }
 
-    /* 3-State Access Gate Visibility */
+    /* 3-State Access Gate */
     #publicGate { display: block; }
     #pendingGate { display: none; min-height: 100vh; place-items: center; padding: 20px; }
     #appShell { display: none; min-height: 100vh; }
@@ -79,8 +78,7 @@
     .pub-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; align-items: start; }
     .pub-hero {
       border-radius: 20px; padding: 30px; margin-bottom: 22px;
-      border: 1px solid var(--border);
-      background: var(--hero-overlay), var(--hero-img);
+      border: 1px solid var(--border); background: var(--hero-overlay), var(--hero-img);
       background-size: cover; background-position: center;
       box-shadow: 0 16px 40px rgba(0,0,0,0.28); color: #fff;
     }
@@ -92,10 +90,10 @@
     }
     .pub-player-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
 
-    .auth-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
     .auth-tab {
-      padding: 9px 6px; border-radius: 9px; border: 1px solid var(--border);
-      background: rgba(128,128,128,0.1); color: var(--text); font-weight: 700; cursor: pointer; font-size: 12px;
+      padding: 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: rgba(128,128,128,0.1); color: var(--text); font-weight: 700; cursor: pointer; font-size: 13px;
     }
     .auth-tab.active { background: var(--cyan); color: #fff; border-color: var(--cyan); }
     .auth-pane { display: none; }
@@ -138,6 +136,8 @@
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px; }
     .topbar h1 { margin: 0; font-family: 'Teko', sans-serif; font-size: 38px; line-height: 1; letter-spacing: 1px; text-transform: uppercase; color: var(--text); }
     .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .sys-alert { display: none; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; background: rgba(225, 29, 72, 0.16); border: 1px solid var(--coral); color: var(--coral); font-size: 13px; font-weight: 600; }
 
     /* Buttons */
     .btn { padding: 9px 16px; border-radius: 9px; border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
@@ -227,6 +227,8 @@
     .notice-item.Urgent { border-left-color: var(--coral); background: rgba(225, 29, 72, 0.1); }
     .notice-item.Important { border-left-color: var(--gold); background: rgba(217, 119, 6, 0.1); }
 
+    .cred-box { background: rgba(0, 230, 118, 0.12); border: 1px solid var(--emerald); padding: 14px; border-radius: 12px; margin-bottom: 14px; font-size: 13px; }
+
     .tab-section { display: none; }
     .tab-section.active { display: block; animation: fadeIn 0.2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -279,14 +281,15 @@
 </head>
 <body>
 
-  <!-- Hidden quick-file input for 1-click photo upload from Team Roster table -->
   <input type="file" id="quickRowPhotoInput" accept="image/*" style="display:none;" />
 
   <!-- ========================================================= -->
-  <!-- LEVEL 1: NON-USER PUBLIC HOMEPAGE & LOGIN GATE            -->
+  <!-- LEVEL 1: NON-USER PUBLIC HOMEPAGE & LOGIN PAGE            -->
   <!-- ========================================================= -->
   <div id="publicGate">
     <div class="pub-wrap">
+      <div class="sys-alert" id="pubSysAlert"></div>
+
       <div class="pub-nav">
         <div style="display:flex;align-items:center;gap:12px;">
           <div class="brand-crest" id="pubCrest">SFC</div>
@@ -302,14 +305,15 @@
       </div>
 
       <div class="pub-hero">
-        <span class="hero-tag">Official Club Portal &bull; Public View</span>
+        <span class="hero-tag">Official Club Portal &bull; Public Homepage</span>
         <h1 id="pubClubTitle">Star FCC</h1>
-        <p style="margin:0;color:#e2e8f0;font-size:14.5px;max-width:650px;">
-          Official squad names are shown below. Existing members & Admins can sign in, or new users can create an account via <strong>Mobile OTP</strong> (subject to Admin approval).
+        <p style="margin:0;color:#e2e8f0;font-size:14.5px;max-width:660px;">
+          Official squad names are displayed below. To join the team or request site access, click <strong>+ Apply to Join Team</strong>. Approved members can sign in using their <strong>Phone Number & Admin-issued Password</strong>.
         </p>
       </div>
 
       <div class="pub-grid">
+        <!-- Public Team Player Names Only -->
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Official Team Players (<span id="pubPlayerCount">0</span>)</h3>
@@ -318,82 +322,63 @@
           <div class="pub-roster-grid" id="pubPlayerList"><p style="color:var(--muted);">Loading team roster...</p></div>
         </div>
 
+        <!-- Login Page Card: Phone + Password & Admin Email -->
         <div class="card" style="border-color:var(--cyan);">
-          <div class="card-header"><h3 class="card-title">Member & Admin Portal</h3></div>
+          <div class="card-header"><h3 class="card-title">Member & Admin Login</h3></div>
           <div class="auth-tabs">
-            <button type="button" class="auth-tab active" data-pane="phoneLogin">OTP Sign In</button>
-            <button type="button" class="auth-tab" data-pane="phoneSignup">Create Account</button>
-            <button type="button" class="auth-tab" data-pane="emailLogin">Email Login</button>
+            <button type="button" class="auth-tab active" data-pane="phonePass">Phone + Password</button>
+            <button type="button" class="auth-tab" data-pane="emailLogin">Admin Email Login</button>
           </div>
           <div class="err-banner" id="gateErr"></div>
 
-          <!-- PANE: MOBILE OTP (LOGIN OR CREATE ACCOUNT) -->
-          <div class="auth-pane active" id="pane-phone">
-            <p id="otpModeHint" style="font-size:12px;color:var(--muted);margin-top:0;">Sign in using your registered Mobile Number + OTP.</p>
-            <form id="phoneSendForm">
-              <div class="form-group" id="signupNameGroup" style="display:none;margin-bottom:10px;">
-                <label>Your Full Name *</label>
-                <input type="text" id="reqUserName" placeholder="Enter your name for Admin approval" />
-              </div>
+          <!-- PANE 1: PHONE + PASSWORD LOGIN -->
+          <div class="auth-pane active" id="pane-phonePass">
+            <p style="font-size:12px;color:var(--muted);margin-top:0;">Enter your registered Mobile Number and the Password given by your Club Admin.</p>
+            <form id="phonePassForm">
               <div class="form-group" style="margin-bottom:12px;">
-                <label>Mobile Number *</label>
+                <label>Mobile Number (Login ID)</label>
                 <div class="phone-row">
-                  <select id="phoneCc">
+                  <select id="loginCc">
                     <option value="+91">+91 (IN)</option><option value="+1">+1 (US)</option>
                     <option value="+44">+44 (UK)</option><option value="+61">+61 (AU)</option>
                     <option value="+971">+971 (AE)</option><option value="+92">+92 (PK)</option><option value="+94">+94 (LK)</option>
                   </select>
-                  <input type="tel" id="phoneNum" placeholder="9876543210" required />
+                  <input type="tel" id="loginPhoneNum" placeholder="9876543210" required />
                 </div>
               </div>
-              <div id="recaptcha-container" style="margin-bottom:12px;"></div>
-              <button type="submit" class="btn btn-emerald" id="sendOtpBtn" style="width:100%;justify-content:center;">Send Mobile OTP</button>
-            </form>
-
-            <form id="phoneVerifyForm" style="display:none;">
-              <div class="form-group" style="margin-bottom:12px;">
-                <label>Enter 6-Digit OTP</label>
-                <input type="text" id="otpCode" maxlength="6" placeholder="123456" required />
+              <div class="form-group" style="margin-bottom:16px;">
+                <label>Password</label>
+                <input type="password" id="loginPhonePass" placeholder="Password from Admin" required />
               </div>
-              <button type="submit" class="btn btn-cyan" id="verifyOtpBtn" style="width:100%;justify-content:center;margin-bottom:8px;">Verify OTP</button>
-              <button type="button" class="btn btn-glass btn-sm" id="resetPhoneBtn" style="width:100%;justify-content:center;">Change Number</button>
+              <button type="submit" class="btn btn-emerald" id="phoneLoginBtn" style="width:100%;justify-content:center;">Sign In with Phone</button>
             </form>
           </div>
 
-          <!-- PANE: EMAIL LOGIN -->
-          <div class="auth-pane" id="pane-email">
+          <!-- PANE 2: ADMIN EMAIL LOGIN -->
+          <div class="auth-pane" id="pane-emailLogin">
+            <p style="font-size:12px;color:var(--muted);margin-top:0;">Sign in using your Admin Email & Password.</p>
             <form id="gateAuthForm">
               <div class="form-group" style="margin-bottom:12px;"><label>Email Address</label><input type="email" id="gateEmail" placeholder="captain@club.com" required /></div>
               <div class="form-group" style="margin-bottom:16px;"><label>Password</label><input type="password" id="gatePassword" required /></div>
-              <button type="submit" class="btn btn-emerald" id="gateSubmitBtn" style="width:100%;justify-content:center;">Sign In with Email</button>
+              <button type="submit" class="btn btn-cyan" id="gateSubmitBtn" style="width:100%;justify-content:center;">Sign In with Email</button>
             </form>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">
+            <strong>Need an account or want to join?</strong> Click <strong>+ Apply to Join Team</strong> to request Player-Only or User Portal Access from the Admin.
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- PENDING OTP APPROVAL GATE (MOBILE VERIFIED, NOT APPROVED) -->
-  <!-- ========================================================= -->
+  <!-- UNAPPROVED / REVOKED ACCOUNT SCREEN -->
   <div id="pendingGate">
-    <div class="card" style="max-width:480px;width:100%;text-align:center;border-color:var(--gold);">
+    <div class="card" style="max-width:460px;width:100%;text-align:center;border-color:var(--coral);">
       <div class="brand-crest" id="pendCrest" style="margin:0 auto 14px;width:64px;height:64px;font-size:30px;">SFC</div>
-      <h2 style="font-family:'Teko',sans-serif;font-size:34px;margin:0 0 6px;">Mobile OTP Verified!</h2>
+      <h2 style="font-family:'Teko',sans-serif;font-size:34px;margin:0 0 6px;">Access Pending / Restricted</h2>
       <p style="font-size:13.5px;color:var(--muted);margin-bottom:18px;" id="pendingPhoneText"></p>
-
-      <div id="pendingSubmittedBox" style="display:none;background:rgba(255,202,40,0.14);border:1px solid var(--gold);padding:14px;border-radius:12px;margin-bottom:18px;font-size:13px;">
-        <strong>Approval Request Pending</strong><br/>
-        Once the Club Admin approves your request, this page will unlock automatically!
-      </div>
-
-      <form id="pendingRequestForm" style="display:none;text-align:left;margin-bottom:16px;">
-        <div class="form-group" style="margin-bottom:10px;"><label>Your Full Name *</label><input type="text" id="pendName" required /></div>
-        <div class="form-group" style="margin-bottom:12px;"><label>Message to Admin (Optional)</label><input type="text" id="pendNote" placeholder="e.g. Opening bowler, new team member" /></div>
-        <button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Request Admin Approval</button>
-      </form>
-
-      <button class="btn btn-danger btn-sm" id="pendingLogoutBtn">Sign Out / Back to Home</button>
+      <button class="btn btn-danger btn-sm" id="pendingLogoutBtn">Sign Out / Back to Homepage</button>
     </div>
   </div>
 
@@ -416,7 +401,7 @@
       <button class="nav-btn" data-tab="leaderboard">Leaderboards</button>
 
       <button class="nav-btn admin-nav" data-tab="requests">
-        <span>Requests & Approvals</span><span class="req-pill" id="reqCountPill">0</span>
+        <span>Requests & Users</span><span class="req-pill" id="reqCountPill">0</span>
       </button>
       <button class="nav-btn primary-admin-nav" data-tab="admins">Manage Co-Admins</button>
       <button class="nav-btn admin-nav" data-tab="branding">Club Branding & HD BG</button>
@@ -429,6 +414,8 @@
     </aside>
 
     <main class="main">
+      <div class="sys-alert" id="sysAlert"></div>
+
       <div class="topbar">
         <h1 id="pageTitle">Home Dashboard</h1>
         <div class="topbar-actions">
@@ -443,7 +430,7 @@
       <section id="tab-dashboard" class="tab-section active">
         <div class="hero-banner">
           <div>
-            <span class="hero-tag" id="accessBannerTag">Team Member Portal</span>
+            <span class="hero-tag" id="accessBannerTag">Approved Team User</span>
             <h2 id="heroClubTitle">Star FCC</h2>
             <p style="margin:0;color:#e2e8f0;font-size:14px;">Live player records, Playing XI, transparent team treasury, and kit inventory.</p>
           </div>
@@ -467,7 +454,7 @@
         <div class="card"><div class="card-header"><h3 class="card-title">Recent Club Treasury Activity</h3></div><div id="recentFundsBox">No financial entries yet.</div></div>
       </section>
 
-      <!-- TAB 2: TEAM ROSTER & CAREER STATS (WITH DIRECT PHOTO UPLOAD BUTTON) -->
+      <!-- TAB 2: TEAM ROSTER & CAREER STATS -->
       <section id="tab-squad" class="tab-section">
         <div class="card">
           <div class="card-header">
@@ -569,21 +556,44 @@
         </div>
       </section>
 
-      <!-- TAB 8: REQUESTS & USER APPROVALS (ADMIN) -->
+      <!-- TAB 8: REQUESTS & USER MANAGEMENT (ADMIN) -->
       <section id="tab-requests" class="tab-section">
+        <div id="lastCreatedCredBox" class="cred-box" style="display:none;"></div>
+
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><h3 class="card-title">Mobile OTP Account Requests</h3><span class="badge badge-upcoming">Approve to Become User</span></div>
-            <div id="userRequestsList">No pending user account requests.</div>
+            <div class="card-header"><h3 class="card-title">Pending Join & Access Requests</h3></div>
+            <div id="requestsList">No pending requests.</div>
           </div>
+
           <div class="card">
-            <div class="card-header"><h3 class="card-title">Approved Users</h3></div>
-            <div id="approvedUsersList">No approved users yet.</div>
+            <div class="card-header">
+              <h3 class="card-title">Create User Login Directly (Phone + Password)</h3>
+            </div>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Create a site login using a Phone Number and assign a password (you stay logged in as Admin).</p>
+            <div class="err-banner" id="directUserErr"></div>
+            <form id="directUserForm">
+              <div class="form-group" style="margin-bottom:10px;"><label>Full Name *</label><input type="text" id="duName" required /></div>
+              <div class="form-group" style="margin-bottom:10px;">
+                <label>Mobile Number (Login ID) *</label>
+                <div class="phone-row">
+                  <select id="duCc"><option value="+91">+91 (IN)</option><option value="+1">+1 (US)</option><option value="+44">+44 (UK)</option><option value="+61">+61 (AU)</option><option value="+971">+971 (AE)</option></select>
+                  <input type="tel" id="duPhone" placeholder="9876543210" required />
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:10px;"><label>Set Password (Min 6 chars) *</label><input type="text" id="duPass" minlength="6" placeholder="e.g. Star@2026" required /></div>
+              <div class="form-group" style="margin-bottom:14px;">
+                <label>Also Add to Team Roster?</label>
+                <select id="duAddPlayer"><option value="No">User Portal Access Only</option><option value="Yes">Add to Squad + User Access</option></select>
+              </div>
+              <button type="submit" class="btn btn-emerald" id="duSubmitBtn" style="width:100%;justify-content:center;">Create User Account</button>
+            </form>
           </div>
         </div>
+
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Public "Join Team" Player Applications</h3></div>
-          <div id="requestsList">No pending team applications.</div>
+          <div class="card-header"><h3 class="card-title">Approved Site Users (<span id="approvedCount">0</span>)</h3></div>
+          <div id="approvedUsersList">No approved users yet.</div>
         </div>
       </section>
 
@@ -591,8 +601,8 @@
       <section id="tab-admins" class="tab-section">
         <div class="grid-2">
           <div class="card">
-            <div class="card-header"><h3 class="card-title">Grant Co-Admin by Phone OTP or Email</h3></div>
-            <p style="font-size:13px;color:var(--muted);margin-top:0;">Only the <strong>Primary Admin</strong> can grant or revoke Co-Admin access.</p>
+            <div class="card-header"><h3 class="card-title">Grant Co-Admin by Phone or Email</h3></div>
+            <p style="font-size:13px;color:var(--muted);margin-top:0;">Only the <strong>Primary Admin</strong> can grant or revoke Co-Admin access. (Make sure you created their Phone+Password login in "Requests & Users" first.)</p>
             <div class="err-banner" id="coAdminErr"></div>
             <form id="adminPhoneForm" style="margin-bottom:18px;">
               <div class="form-group" style="margin-bottom:10px;">
@@ -621,7 +631,7 @@
         </div>
       </section>
 
-      <!-- TAB 10: CLUB BRANDING, TEAM LOGO ICON & HD BACKGROUNDS -->
+      <!-- TAB 10: BRANDING -->
       <section id="tab-branding" class="tab-section">
         <div class="card" style="max-width:740px;">
           <div class="card-header"><h3 class="card-title">Club Branding, Team Logo & HD Backgrounds</h3></div>
@@ -638,7 +648,7 @@
                 </div>
               </div>
               <div class="form-group"><label>Club Name</label><input type="text" id="bName" placeholder="Star FCC" required /></div>
-              <div class="form-group"><label>Crest Letters (Fallback)</label><input type="text" id="bCrest" maxlength="3" placeholder="SFC" required /></div>
+              <div class="form-group"><label>Crest Letters</label><input type="text" id="bCrest" maxlength="3" placeholder="SFC" required /></div>
               <div class="form-group"><label>Tagline</label><input type="text" id="bTag" placeholder="Premier Cricket Club" /></div>
               <div class="form-group"><label>Currency</label><select id="bCurrency"><option value="₹">INR (₹)</option><option value="$">USD ($)</option><option value="£">GBP (£)</option><option value="€">EUR (€)</option><option value="A$">AUD (A$)</option></select></div>
               <div class="form-group full"><label>HD Stadium Background URL (GitHub /blob/ links auto-converted!)</label><input type="text" id="bStadiumImg" placeholder="assets/download.jpg or https://..." /></div>
@@ -651,17 +661,30 @@
     </main>
   </div>
 
-  <!-- MODALS -->
+  <!-- MODAL: APPLY TO JOIN TEAM (PLAYER ONLY vs USER ACCESS) -->
   <div class="modal-backdrop" id="joinModal">
     <div class="modal" style="max-width:580px;">
       <div class="modal-header"><h3>Apply to Join Team</h3><button class="btn btn-glass btn-sm" id="closeJoinModal">Close</button></div>
       <div class="err-banner" id="joinErr"></div>
       <form id="joinForm">
         <div class="form-grid">
+          <div class="form-group full">
+            <label>Access Type Requested *</label>
+            <select id="jAccessType" required>
+              <option value="Player + User">Player + User Portal Access (Join Team & Get Phone Login)</option>
+              <option value="Player Only">Player Only (Show My Name in Team Roster Only — No Login)</option>
+              <option value="User Only">User Portal Access Only (Site Viewer Login — Not Playing)</option>
+            </select>
+          </div>
           <div class="form-group"><label>Your Full Name *</label><input type="text" id="jName" required /></div>
-          <div class="form-group"><label>Preferred Jersey # *</label><input type="number" id="jJersey" min="0" max="999" required /></div>
-          <div class="form-group"><label>Phone (With Code e.g. +91...) *</label><input type="text" id="jPhone" placeholder="+919876543210" required /></div>
-          <div class="form-group"><label>Email (Optional)</label><input type="email" id="jEmail" /></div>
+          <div class="form-group"><label>Preferred Jersey # *</label><input type="number" id="jJersey" min="0" max="999" value="0" required /></div>
+          <div class="form-group full">
+            <label>Mobile Number (Used as Login ID if User Access Approved) *</label>
+            <div class="phone-row">
+              <select id="jCc"><option value="+91">+91 (IN)</option><option value="+1">+1 (US)</option><option value="+44">+44 (UK)</option><option value="+61">+61 (AU)</option><option value="+971">+971 (AE)</option></select>
+              <input type="tel" id="jPhoneNum" placeholder="9876543210" required />
+            </div>
+          </div>
           <div class="form-group"><label>Role *</label><select id="jRole" required><option value="Opening Batsman">Opening Batsman</option><option value="Top-Order Batsman">Top-Order Batsman</option><option value="Middle-Order Batsman">Middle-Order Batsman</option><option value="Finisher / Power Hitter">Finisher / Power Hitter</option><option value="Bowler">Specialist Bowler</option><option value="Batting All-Rounder">Batting All-Rounder</option><option value="Bowling All-Rounder">Bowling All-Rounder</option><option value="Wicket-Keeper Batsman">Wicket-Keeper Batsman</option><option value="Specialist Wicket-Keeper">Specialist Wicket-Keeper</option></select></div>
           <div class="form-group"><label>Batting Style</label><select id="jBatStyle"><option value="Right-Hand Bat">Right-Hand Bat</option><option value="Left-Hand Bat">Left-Hand Bat</option></select></div>
           <div class="form-group"><label>Bowling Style</label><select id="jBowlStyle"><option value="None">None</option><option value="Right-Arm Fast">Right-Arm Fast</option><option value="Right-Arm Fast-Medium">Right-Arm Fast-Medium</option><option value="Right-Arm Medium">Right-Arm Medium</option><option value="Right-Arm Off-Spin">Right-Arm Off-Spin</option><option value="Right-Arm Leg-Spin">Right-Arm Leg-Spin</option><option value="Right-Arm Slow">Right-Arm Slow</option><option value="Left-Arm Fast">Left-Arm Fast</option><option value="Left-Arm Fast-Medium">Left-Arm Fast-Medium</option><option value="Left-Arm Medium">Left-Arm Medium</option><option value="Left-Arm Orthodox Spin">Left-Arm Orthodox Spin</option><option value="Left-Arm Unorthodox (Chinaman)">Left-Arm Unorthodox (Chinaman)</option></select></div>
@@ -669,7 +692,36 @@
           <div class="form-group full"><label>Upload Profile Picture</label><div class="photo-upload-row"><div class="avatar" id="jPhotoPreview">?</div><input type="file" id="jPhotoFile" accept="image/*" style="flex:1;" /></div></div>
           <div class="form-group full"><label>Experience / Note</label><textarea id="jNote" rows="2"></textarea></div>
         </div>
-        <div class="modal-footer"><button type="submit" class="btn btn-emerald" id="joinSubmitBtn">Submit to Team Admin</button></div>
+        <div class="modal-footer"><button type="submit" class="btn btn-emerald" id="joinSubmitBtn">Submit Request to Admin</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN APPROVE REQUEST & ASSIGN PASSWORD -->
+  <div class="modal-backdrop" id="approveModal">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header"><h3>Approve Request & Set Login</h3><button class="btn btn-glass btn-sm" id="closeApproveModal">Close</button></div>
+      <div class="err-banner" id="approveErr"></div>
+      <form id="approveForm">
+        <input type="hidden" id="apReqId" />
+        <div style="margin-bottom:12px;font-size:13.5px;">
+          Applicant: <strong id="apName"></strong><br/>
+          Phone Login ID: <strong style="color:var(--cyan);" id="apPhone"></strong><br/>
+          Requested: <span class="badge badge-upcoming" id="apRequested"></span>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label>Grant Access As *</label>
+          <select id="apGrantType" required>
+            <option value="Player + User">Player + User Portal Access</option>
+            <option value="Player Only">Player Only (Roster Only, No Login)</option>
+            <option value="User Only">User Portal Access Only (No Squad Entry)</option>
+          </select>
+        </div>
+        <div class="form-group" id="apPassGroup" style="margin-bottom:14px;">
+          <label>Assign Password for User (Min 6 chars) *</label>
+          <input type="text" id="apPassword" minlength="6" placeholder="e.g. Star@1234" />
+        </div>
+        <button type="submit" class="btn btn-emerald" id="apSubmitBtn" style="width:100%;justify-content:center;">Confirm Approval</button>
       </form>
     </div>
   </div>
@@ -685,9 +737,7 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="cardModal">
-    <div class="modal" style="max-width:540px;background:transparent;border:none;box-shadow:none;padding:0;"><div class="trading-card" id="tradingCardBody"></div></div>
-  </div>
+  <div class="modal-backdrop" id="cardModal"><div class="modal" style="max-width:540px;background:transparent;border:none;box-shadow:none;padding:0;"><div class="trading-card" id="tradingCardBody"></div></div></div>
 
   <div class="modal-backdrop" id="playerModal">
     <div class="modal">
@@ -752,17 +802,17 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="perfModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3 id="perfTitle">Log Performance</h3><button class="btn btn-glass btn-sm" id="closePerfModal">Close</button></div><form id="perfForm"><input type="hidden" id="perfPlayerId" /><div class="form-grid"><div class="form-group"><label>Did Bat?</label><select id="pfBatted"><option value="Yes">Yes</option><option value="No">Did Not Bat</option></select></div><div class="form-group"><label>Not Out?</label><select id="pfNotOut"><option value="No">Out</option><option value="Yes">Not Out (*)</option></select></div><div class="form-group"><label>Runs</label><input type="number" id="pfRuns" min="0" value="0" /></div><div class="form-group"><label>Balls</label><input type="number" id="pfBalls" min="0" value="0" /></div><div class="form-group"><label>4s</label><input type="number" id="pfFours" min="0" value="0" /></div><div class="form-group"><label>6s</label><input type="number" id="pfSixes" min="0" value="0" /></div><div class="form-group"><label>Overs</label><input type="number" id="pfOvers" min="0" step="0.1" value="0" /></div><div class="form-group"><label>Maidens</label><input type="number" id="pfMaidens" min="0" value="0" /></div><div class="form-group"><label>Conceded</label><input type="number" id="pfConceded" min="0" value="0" /></div><div class="form-group"><label>Wickets</label><input type="number" id="pfWickets" min="0" value="0" /></div><div class="form-group"><label>Catches</label><input type="number" id="pfCatches" min="0" value="0" /></div><div class="form-group"><label>Stumpings/RO</label><input type="number" id="pfStumpRun" min="0" value="0" /></div><div class="form-group full"><label>POTM?</label><select id="pfPotm"><option value="No">No</option><option value="Yes">Yes</option></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Add to Career Totals</button></div></form></div></div>
-  <div class="modal-backdrop" id="matchModal"><div class="modal"><div class="modal-header"><h3>Schedule / Log Match</h3><button class="btn btn-glass btn-sm" id="closeMatchModal">Close</button></div><form id="matchForm"><input type="hidden" id="editMatchId" /><div class="form-grid"><div class="form-group"><label>Opponent *</label><input type="text" id="mOpponent" required /></div><div class="form-group"><label>Date *</label><input type="date" id="mDate" required /></div><div class="form-group"><label>Format</label><select id="mFormat"><option value="T20">T20</option><option value="ODI (50 Ov)">ODI</option><option value="30 Overs">30 Ov</option><option value="T10">T10</option><option value="Practice">Practice</option></select></div><div class="form-group"><label>Venue *</label><input type="text" id="mVenue" required /></div><div class="form-group"><label>Toss</label><input type="text" id="mToss" /></div><div class="form-group"><label>Result</label><select id="mResult"><option value="Upcoming">Upcoming</option><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option></select></div><div class="form-group"><label>Our Score</label><input type="text" id="mOurScore" /></div><div class="form-group"><label>Opp Score</label><input type="text" id="mOppScore" /></div><div class="form-group"><label>Margin</label><input type="text" id="mMargin" /></div><div class="form-group"><label>MOTM</label><input type="text" id="mMotm" /></div><div class="form-group full"><label>Notes</label><textarea id="mNotes" rows="2"></textarea></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Match</button></div></form></div></div>
-  <div class="modal-backdrop" id="fundModal"><div class="modal"><div class="modal-header"><h3>Add Club Fund Entry</h3><button class="btn btn-glass btn-sm" id="closeFundModal">Close</button></div><form id="fundForm"><div class="form-grid"><div class="form-group"><label>Type *</label><select id="fType" required><option value="Income">Income (+)</option><option value="Expense">Expense (-)</option></select></div><div class="form-group"><label>Amount *</label><input type="number" id="fAmount" min="0.01" step="0.01" required /></div><div class="form-group"><label>Category *</label><select id="fCategory" required><option value="Match Fee">Match Fee</option><option value="Membership Dues">Membership Dues</option><option value="Kit Contribution">Kit Contribution</option><option value="Fine / Penalty">Fine / Penalty</option><option value="Sponsorship">Sponsorship</option><option value="Ground Booking">Ground Booking</option><option value="Equipment / Balls">Equipment / Balls</option><option value="Jerseys / Kit">Jerseys / Kit</option><option value="Refreshments">Refreshments</option><option value="Umpire / Scorer">Umpire / Scorer</option><option value="Other">Other</option></select></div><div class="form-group"><label>Mode</label><select id="fMode"><option value="UPI / Online">UPI / Online</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Card">Card</option></select></div><div class="form-group"><label>Player / Party *</label><select id="fPlayerSelect"></select></div><div class="form-group" id="fCustomPartyGroup"><label>External Name</label><input type="text" id="fParty" /></div><div class="form-group"><label>Date *</label><input type="date" id="fDate" required /></div><div class="form-group"><label>Description *</label><input type="text" id="fTitle" required /></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Save Fund</button></div></form></div></div>
-  <div class="modal-backdrop" id="noticeModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>Post Notice</h3><button class="btn btn-glass btn-sm" id="closeNoticeModal">Close</button></div><form id="noticeForm"><div class="form-group" style="margin-bottom:12px;"><label>Title *</label><input type="text" id="nTitle" required /></div><div class="form-group" style="margin-bottom:12px;"><label>Priority</label><select id="nPriority"><option value="Normal">Normal</option><option value="Important">Important</option><option value="Urgent">Urgent</option></select></div><div class="form-group" style="margin-bottom:16px;"><label>Message *</label><textarea id="nMessage" rows="3" required></textarea></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Publish</button></form></div></div>
-  <div class="modal-backdrop" id="equipModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3>Kit / Inventory Item</h3><button class="btn btn-glass btn-sm" id="closeEquipModal">Close</button></div><form id="equipForm"><input type="hidden" id="editEquipId" /><div class="form-grid"><div class="form-group full"><label>Item Name *</label><input type="text" id="eName" required /></div><div class="form-group"><label>Category</label><select id="eCategory"><option value="Balls">Balls</option><option value="Bats & Pads">Bats & Pads</option><option value="Wicket-Keeping">Wicket-Keeping</option><option value="Fielding & Stumps">Stumps & Cones</option><option value="Uniforms / Jerseys">Jerseys</option><option value="First Aid">First Aid</option><option value="Kit Bag / Other">Other</option></select></div><div class="form-group"><label>Qty *</label><input type="number" id="eQty" min="0" value="1" required /></div><div class="form-group"><label>Condition</label><select id="eCondition"><option value="New">New</option><option value="Good">Good</option><option value="Needs Replacement">Needs Replacement</option></select></div><div class="form-group"><label>Assigned To</label><select id="eHolder"></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Item</button></div></form></div></div>
+  <div class="modal-backdrop" id="perfModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3 id="perfTitle">Log Performance</h3><button class="btn btn-glass btn-sm" id="closePerfModal">Close</button></div><div class="err-banner" id="perfErr"></div><form id="perfForm"><input type="hidden" id="perfPlayerId" /><div class="form-grid"><div class="form-group"><label>Did Bat?</label><select id="pfBatted"><option value="Yes">Yes</option><option value="No">Did Not Bat</option></select></div><div class="form-group"><label>Not Out?</label><select id="pfNotOut"><option value="No">Out</option><option value="Yes">Not Out (*)</option></select></div><div class="form-group"><label>Runs</label><input type="number" id="pfRuns" min="0" value="0" /></div><div class="form-group"><label>Balls</label><input type="number" id="pfBalls" min="0" value="0" /></div><div class="form-group"><label>4s</label><input type="number" id="pfFours" min="0" value="0" /></div><div class="form-group"><label>6s</label><input type="number" id="pfSixes" min="0" value="0" /></div><div class="form-group"><label>Overs</label><input type="number" id="pfOvers" min="0" step="0.1" value="0" /></div><div class="form-group"><label>Maidens</label><input type="number" id="pfMaidens" min="0" value="0" /></div><div class="form-group"><label>Conceded</label><input type="number" id="pfConceded" min="0" value="0" /></div><div class="form-group"><label>Wickets</label><input type="number" id="pfWickets" min="0" value="0" /></div><div class="form-group"><label>Catches</label><input type="number" id="pfCatches" min="0" value="0" /></div><div class="form-group"><label>Stumpings/RO</label><input type="number" id="pfStumpRun" min="0" value="0" /></div><div class="form-group full"><label>POTM?</label><select id="pfPotm"><option value="No">No</option><option value="Yes">Yes</option></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Add to Career Totals</button></div></form></div></div>
+  <div class="modal-backdrop" id="matchModal"><div class="modal"><div class="modal-header"><h3>Schedule / Log Match</h3><button class="btn btn-glass btn-sm" id="closeMatchModal">Close</button></div><div class="err-banner" id="matchErr"></div><form id="matchForm"><input type="hidden" id="editMatchId" /><div class="form-grid"><div class="form-group"><label>Opponent *</label><input type="text" id="mOpponent" required /></div><div class="form-group"><label>Date *</label><input type="date" id="mDate" required /></div><div class="form-group"><label>Format</label><select id="mFormat"><option value="T20">T20</option><option value="ODI (50 Ov)">ODI</option><option value="30 Overs">30 Ov</option><option value="T10">T10</option><option value="Practice">Practice</option></select></div><div class="form-group"><label>Venue *</label><input type="text" id="mVenue" required /></div><div class="form-group"><label>Toss</label><input type="text" id="mToss" /></div><div class="form-group"><label>Result</label><select id="mResult"><option value="Upcoming">Upcoming</option><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option></select></div><div class="form-group"><label>Our Score</label><input type="text" id="mOurScore" /></div><div class="form-group"><label>Opp Score</label><input type="text" id="mOppScore" /></div><div class="form-group"><label>Margin</label><input type="text" id="mMargin" /></div><div class="form-group"><label>MOTM</label><input type="text" id="mMotm" /></div><div class="form-group full"><label>Notes</label><textarea id="mNotes" rows="2"></textarea></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Match</button></div></form></div></div>
+  <div class="modal-backdrop" id="fundModal"><div class="modal"><div class="modal-header"><h3>Add Club Fund Entry</h3><button class="btn btn-glass btn-sm" id="closeFundModal">Close</button></div><div class="err-banner" id="fundErr"></div><form id="fundForm"><div class="form-grid"><div class="form-group"><label>Type *</label><select id="fType" required><option value="Income">Income (+)</option><option value="Expense">Expense (-)</option></select></div><div class="form-group"><label>Amount *</label><input type="number" id="fAmount" min="0.01" step="0.01" required /></div><div class="form-group"><label>Category *</label><select id="fCategory" required><option value="Match Fee">Match Fee</option><option value="Membership Dues">Membership Dues</option><option value="Kit Contribution">Kit Contribution</option><option value="Fine / Penalty">Fine / Penalty</option><option value="Sponsorship">Sponsorship</option><option value="Ground Booking">Ground Booking</option><option value="Equipment / Balls">Equipment / Balls</option><option value="Jerseys / Kit">Jerseys / Kit</option><option value="Refreshments">Refreshments</option><option value="Umpire / Scorer">Umpire / Scorer</option><option value="Other">Other</option></select></div><div class="form-group"><label>Mode</label><select id="fMode"><option value="UPI / Online">UPI / Online</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="Card">Card</option></select></div><div class="form-group"><label>Player / Party *</label><select id="fPlayerSelect"></select></div><div class="form-group" id="fCustomPartyGroup"><label>External Name</label><input type="text" id="fParty" /></div><div class="form-group"><label>Date *</label><input type="date" id="fDate" required /></div><div class="form-group"><label>Description *</label><input type="text" id="fTitle" required /></div></div><div class="modal-footer"><button type="submit" class="btn btn-gold">Save Fund</button></div></form></div></div>
+  <div class="modal-backdrop" id="noticeModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>Post Notice</h3><button class="btn btn-glass btn-sm" id="closeNoticeModal">Close</button></div><div class="err-banner" id="noticeErr"></div><form id="noticeForm"><div class="form-group" style="margin-bottom:12px;"><label>Title *</label><input type="text" id="nTitle" required /></div><div class="form-group" style="margin-bottom:12px;"><label>Priority</label><select id="nPriority"><option value="Normal">Normal</option><option value="Important">Important</option><option value="Urgent">Urgent</option></select></div><div class="form-group" style="margin-bottom:16px;"><label>Message *</label><textarea id="nMessage" rows="3" required></textarea></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Publish</button></form></div></div>
+  <div class="modal-backdrop" id="equipModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3>Kit / Inventory Item</h3><button class="btn btn-glass btn-sm" id="closeEquipModal">Close</button></div><div class="err-banner" id="equipErr"></div><form id="equipForm"><input type="hidden" id="editEquipId" /><div class="form-grid"><div class="form-group full"><label>Item Name *</label><input type="text" id="eName" required /></div><div class="form-group"><label>Category</label><select id="eCategory"><option value="Balls">Balls</option><option value="Bats & Pads">Bats & Pads</option><option value="Wicket-Keeping">Wicket-Keeping</option><option value="Fielding & Stumps">Stumps & Cones</option><option value="Uniforms / Jerseys">Jerseys</option><option value="First Aid">First Aid</option><option value="Kit Bag / Other">Other</option></select></div><div class="form-group"><label>Qty *</label><input type="number" id="eQty" min="0" value="1" required /></div><div class="form-group"><label>Condition</label><select id="eCondition"><option value="New">New</option><option value="Good">Good</option><option value="Needs Replacement">Needs Replacement</option></select></div><div class="form-group"><label>Assigned To</label><select id="eHolder"></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Item</button></div></form></div></div>
 
   <div class="toast-box" id="toastBox"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, RecaptchaVerifier, signInWithPhoneNumber, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, increment, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     // ==========================================
@@ -779,33 +829,40 @@
     };
 
     // ==========================================
-    // 2. PUT YOUR PRIMARY ADMIN EMAIL & PHONE
+    // 2. PUT YOUR PRIMARY ADMIN EMAIL HERE
     // ==========================================
     const PRIMARY_ADMIN_EMAIL = "madhanenerpac@gmail.com";
-    const PRIMARY_ADMIN_PHONE = "+919943250215";
+
+    if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+      document.getElementById("pubSysAlert").style.display = "block";
+      document.getElementById("pubSysAlert").textContent = "Setup Required: Paste your real firebaseConfig in index.html!";
+    }
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    // Secondary Auth instance so Admin can create User Phone+Password logins WITHOUT logging out!
+    const helperApp = initializeApp(firebaseConfig, "AdminUserCreator");
+    const helperAuth = getAuth(helperApp);
+
     const playersCol = collection(db, "players"), matchesCol = collection(db, "matches"), fundsCol = collection(db, "funds");
     const noticesCol = collection(db, "notices"), equipCol = collection(db, "equipment"), requestsCol = collection(db, "joinRequests");
-    const userReqCol = collection(db, "userRequests"), approvedCol = collection(db, "approvedUsers"), adminsCol = collection(db, "admins");
+    const approvedCol = collection(db, "approvedUsers"), adminsCol = collection(db, "admins");
     const brandingDoc = doc(db, "settings", "club");
 
     let currentUser = null, isAdmin = false, isPrimaryAdmin = false, isApproved = false;
-    let phoneAuthMode = "login", currency = "₹";
-    let players = [], matches = [], funds = [], notices = [], equipment = [], joinRequests = [], userRequests = [], approvedUsers = [], adminDocs = [];
-    let unsubsAuth = [], unsubAdmin = [], unsubUserCheck = null;
-    let recaptchaVerifier = null, confirmationResult = null;
+    let currency = "₹";
+    let players = [], matches = [], funds = [], notices = [], equipment = [], joinRequests = [], approvedUsers = [], adminDocs = [];
+    let unsubsAuth = [], unsubAdmin = [], unsubUserCheck = [];
     let tempPlayerPhoto = "", tempJoinPhoto = "", tempMyPhoto = "", tempClubLogo = "", quickPhotoTargetId = "";
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    const phoneToAuthEmail = (fullPhone) => `${String(fullPhone || "").replace(/\D/g, "")}@sfcc.app`;
     function normalizeUrl(u = "") {
       u = u.trim();
       const gh = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
-      if (gh) return `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3]}/${gh[4]}`;
-      return u;
+      return gh ? `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3]}/${gh[4]}` : u;
     }
     const safeUrl = (u) => { const n = normalizeUrl(u); return (/^(https?:\/\/|assets\/)/i.test(n)) ? n : ""; };
     const safePhoto = (u) => (/^(data:image\/(jpeg|png|webp);base64,|https?:\/\/|assets\/)/i.test(u || "")) ? u : "";
@@ -839,141 +896,68 @@
     function showErr(id, msg) { const el = document.getElementById(id); if (!msg) { el.style.display = "none"; el.textContent = ""; return; } el.style.display = "block"; el.textContent = msg; }
     function showToast(msg) { const box = document.getElementById("toastBox"); const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; box.appendChild(el); setTimeout(() => el.remove(), 3500); }
 
-    // DAYLIGHT / NIGHT THEME TOGGLE
+    // DAYLIGHT / NIGHT THEME
     let isDaylight = localStorage.getItem("cricTheme") === "daylight";
     function applyTheme() {
       document.body.classList.toggle("daylight", isDaylight);
-      document.querySelectorAll(".theme-toggle-btn").forEach(b => {
-        b.textContent = isDaylight ? "🌙 Night Mode" : "☀️ Daylight Mode";
-      });
+      document.querySelectorAll(".theme-toggle-btn").forEach(b => { b.textContent = isDaylight ? "🌙 Night Mode" : "☀️ Daylight Mode"; });
     }
     applyTheme();
-    document.querySelectorAll(".theme-toggle-btn").forEach(b => {
-      b.addEventListener("click", () => {
-        isDaylight = !isDaylight;
-        localStorage.setItem("cricTheme", isDaylight ? "daylight" : "night");
-        applyTheme();
-      });
-    });
+    document.querySelectorAll(".theme-toggle-btn").forEach(b => b.addEventListener("click", () => { isDaylight = !isDaylight; localStorage.setItem("cricTheme", isDaylight ? "daylight" : "night"); applyTheme(); }));
 
-    // INSTANT BRANDING CACHE (ZERO "ROYAL STRIKERS" FLASH)
+    // BRANDING CACHE
     function applyBranding(b) {
       if (!b) return;
       currency = b.currency || "₹";
       const name = b.name || "Star FCC", tag = b.tag || "Premier Cricket Club", crest = b.crest || "SFC";
       document.title = `${name} — Cricket Club Portal`;
-      document.getElementById("clubNameSide").textContent = name;
-      document.getElementById("pubClubNameSmall").textContent = name;
-      document.getElementById("pubClubTitle").textContent = name;
-      document.getElementById("heroClubTitle").textContent = name;
-      document.getElementById("clubTagSide").textContent = tag;
-      document.getElementById("pubTagSmall").textContent = tag;
-
+      document.getElementById("clubNameSide").textContent = name; document.getElementById("pubClubNameSmall").textContent = name;
+      document.getElementById("pubClubTitle").textContent = name; document.getElementById("heroClubTitle").textContent = name;
+      document.getElementById("clubTagSide").textContent = tag; document.getElementById("pubTagSmall").textContent = tag;
       const logo = safePhoto(b.logo);
-      ["clubCrest", "pubCrest", "pendCrest", "bLogoPreview"].forEach(id => {
-        const el = document.getElementById(id);
-        if (logo) el.innerHTML = `<img src="${esc(logo)}" alt="${esc(name)}" />`;
-        else el.textContent = crest;
-      });
-
+      ["clubCrest", "pubCrest", "pendCrest", "bLogoPreview"].forEach(id => { const el = document.getElementById(id); if (logo) el.innerHTML = `<img src="${esc(logo)}" alt="${esc(name)}" />`; else el.textContent = crest; });
       const sImg = safeUrl(b.stadiumImg), hImg = safeUrl(b.heroImg);
       if (sImg) document.documentElement.style.setProperty("--stadium-img", `url('${sImg}')`);
       if (hImg) document.documentElement.style.setProperty("--hero-img", `url('${hImg}')`);
     }
     try { applyBranding(JSON.parse(localStorage.getItem("cricBrandCache") || "null")); } catch {}
 
-    // RECAPTCHA & GATE AUTH TABS
-    function initRecaptcha() {
-      if (recaptchaVerifier) { try { recaptchaVerifier.clear(); } catch {} recaptchaVerifier = null; }
-      document.getElementById("recaptcha-container").innerHTML = "";
-      recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", { size: "normal" });
-    }
-
+    // LOGIN TABS (PHONE+PASS vs ADMIN EMAIL)
     document.querySelectorAll(".auth-tab").forEach(tab => {
       tab.addEventListener("click", () => {
         document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".auth-pane").forEach(p => p.classList.remove("active"));
         tab.classList.add("active"); showErr("gateErr", "");
-        const pane = tab.dataset.pane;
-        if (pane === "emailLogin") {
-          document.getElementById("pane-phone").classList.remove("active");
-          document.getElementById("pane-email").classList.add("active");
-        } else {
-          phoneAuthMode = pane === "phoneSignup" ? "signup" : "login";
-          document.getElementById("pane-email").classList.remove("active");
-          document.getElementById("pane-phone").classList.add("active");
-          document.getElementById("signupNameGroup").style.display = phoneAuthMode === "signup" ? "flex" : "none";
-          document.getElementById("reqUserName").required = phoneAuthMode === "signup";
-          document.getElementById("otpModeHint").textContent = phoneAuthMode === "signup"
-            ? "Verify your Mobile Number with OTP to send an Account Request for Admin approval."
-            : "Sign in using your approved Mobile Number + OTP.";
-          initRecaptcha();
-        }
+        document.getElementById(`pane-${tab.dataset.pane}`).classList.add("active");
       });
     });
 
-    // MOBILE OTP FLOW
-    document.getElementById("phoneSendForm").onsubmit = async (e) => {
+    document.getElementById("phonePassForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("gateErr", "");
-      const fullPhone = document.getElementById("phoneCc").value + document.getElementById("phoneNum").value.replace(/\D/g, "");
-      const btn = document.getElementById("sendOtpBtn"); btn.disabled = true;
+      const fullPhone = document.getElementById("loginCc").value + document.getElementById("loginPhoneNum").value.replace(/\D/g, "");
+      const btn = document.getElementById("phoneLoginBtn"); btn.disabled = true;
       try {
-        if (!recaptchaVerifier) initRecaptcha();
-        confirmationResult = await signInWithPhoneNumber(auth, fullPhone, recaptchaVerifier);
-        document.getElementById("phoneSendForm").style.display = "none";
-        document.getElementById("phoneVerifyForm").style.display = "block";
-        showToast(`OTP sent to ${fullPhone}!`);
-      } catch (err) { showErr("gateErr", err.message); initRecaptcha(); } finally { btn.disabled = false; }
-    };
-
-    document.getElementById("phoneVerifyForm").onsubmit = async (e) => {
-      e.preventDefault(); showErr("gateErr", "");
-      const btn = document.getElementById("verifyOtpBtn"); btn.disabled = true;
-      try {
-        const cred = await confirmationResult.confirm(document.getElementById("otpCode").value.trim());
-        const uPhone = cred.user.phoneNumber;
-        if (phoneAuthMode === "signup") {
-          const name = document.getElementById("reqUserName").value.trim() || "New Member";
-          await setDoc(doc(db, "userRequests", uPhone), { name, phone: uPhone, note: "Mobile OTP User Registration", createdAt: Date.now() });
-          showToast("OTP Verified! Account request sent to Admin for approval.");
-        }
-        document.getElementById("phoneVerifyForm").reset();
-        document.getElementById("phoneVerifyForm").style.display = "none";
-        document.getElementById("phoneSendForm").style.display = "block";
-      } catch (err) { showErr("gateErr", "Invalid OTP: " + err.message); } finally { btn.disabled = false; }
-    };
-
-    document.getElementById("resetPhoneBtn").onclick = () => {
-      document.getElementById("phoneVerifyForm").style.display = "none";
-      document.getElementById("phoneSendForm").style.display = "block";
-      initRecaptcha();
+        await signInWithEmailAndPassword(auth, phoneToAuthEmail(fullPhone), document.getElementById("loginPhonePass").value);
+        e.target.reset();
+      } catch (err) {
+        showErr("gateErr", "Login failed: Check your Phone Number & Password from Admin. (" + err.code + ")");
+      } finally { btn.disabled = false; }
     };
 
     document.getElementById("gateAuthForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("gateErr", "");
+      const btn = document.getElementById("gateSubmitBtn"); btn.disabled = true;
       try { await signInWithEmailAndPassword(auth, document.getElementById("gateEmail").value.trim(), document.getElementById("gatePassword").value); e.target.reset(); }
-      catch (err) { showErr("gateErr", err.message); }
+      catch (err) { showErr("gateErr", err.message); } finally { btn.disabled = false; }
     };
 
     document.getElementById("logoutBtn").onclick = () => signOut(auth);
     document.getElementById("pendingLogoutBtn").onclick = () => signOut(auth);
 
-    // PENDING APPROVAL SCREEN FORM
-    document.getElementById("pendingRequestForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!currentUser?.phoneNumber) return;
-      await setDoc(doc(db, "userRequests", currentUser.phoneNumber), {
-        name: document.getElementById("pendName").value.trim(),
-        phone: currentUser.phoneNumber,
-        note: document.getElementById("pendNote").value.trim(),
-        createdAt: Date.now()
-      });
-      showToast("Approval request sent to Admin!");
-    };
-
     function getMyPlayer() {
       if (!currentUser) return null;
-      const uEmail = (currentUser.email || "").toLowerCase(), uPhone = currentUser.phoneNumber || "";
-      return players.find(p => (uEmail && (p.email || "").toLowerCase() === uEmail) || (uPhone && p.phone === uPhone)) || null;
+      const uEmail = (currentUser.email || "").toLowerCase();
+      return players.find(p => (p.authEmail || "").toLowerCase() === uEmail || (p.email || "").toLowerCase() === uEmail) || null;
     }
 
     function startApprovedDataListeners() {
@@ -987,17 +971,16 @@
     function startAdminListeners() {
       if (unsubAdmin.length) return;
       unsubAdmin.push(onSnapshot(query(requestsCol, orderBy("createdAt", "desc")), s => { joinRequests = s.docs.map(d => ({ id: d.id, ...d.data() })); renderRequests(); }));
-      unsubAdmin.push(onSnapshot(query(userReqCol, orderBy("createdAt", "desc")), s => { userRequests = s.docs.map(d => ({ id: d.id, ...d.data() })); renderRequests(); }));
       unsubAdmin.push(onSnapshot(approvedCol, s => { approvedUsers = s.docs.map(d => ({ id: d.id, ...d.data() })); renderRequests(); }));
     }
 
-    let userApprovedDocExists = false, userReqDocExists = false;
+    let userApprovedDocExists = false;
 
     function updateGateState() {
-      const uEmail = (currentUser?.email || "").toLowerCase(), uPhone = currentUser?.phoneNumber || "";
-      isPrimaryAdmin = Boolean(currentUser && ((uEmail && uEmail === PRIMARY_ADMIN_EMAIL.toLowerCase()) || (uPhone && uPhone === PRIMARY_ADMIN_PHONE)));
+      const uEmail = (currentUser?.email || "").toLowerCase();
+      isPrimaryAdmin = Boolean(currentUser && uEmail === PRIMARY_ADMIN_EMAIL.toLowerCase());
       const coIds = adminDocs.map(a => a.id.toLowerCase());
-      isAdmin = isPrimaryAdmin || Boolean(currentUser && ((uEmail && coIds.includes(uEmail)) || (uPhone && coIds.includes(uPhone.toLowerCase()))));
+      isAdmin = isPrimaryAdmin || Boolean(currentUser && coIds.includes(uEmail));
       isApproved = isAdmin || userApprovedDocExists;
 
       document.body.classList.toggle("state-approved", Boolean(currentUser && isApproved));
@@ -1009,15 +992,14 @@
         unsubsAuth.forEach(u => u()); unsubsAuth = [];
         unsubAdmin.forEach(u => u()); unsubAdmin = [];
       } else if (!isApproved) {
-        document.getElementById("pendingPhoneText").textContent = `Signed in as ${uPhone || uEmail}. Access requires Admin approval.`;
-        document.getElementById("pendingSubmittedBox").style.display = userReqDocExists ? "block" : "none";
-        document.getElementById("pendingRequestForm").style.display = (!userReqDocExists && uPhone) ? "block" : "none";
+        const displayId = uEmail.endsWith("@sfcc.app") ? "+" + uEmail.split("@")[0] : uEmail;
+        document.getElementById("pendingPhoneText").textContent = `Signed in as ${displayId}, but your access is pending or was revoked by the Admin.`;
       } else {
         startApprovedDataListeners();
         if (isAdmin) startAdminListeners();
         document.getElementById("roleDot").classList.toggle("admin", isAdmin);
-        const idText = uPhone || uEmail;
-        document.getElementById("roleText").textContent = isPrimaryAdmin ? `Primary Admin (${idText})` : isAdmin ? `Co-Admin (${idText})` : `User (${idText})`;
+        const displayId = uEmail.endsWith("@sfcc.app") ? "+" + uEmail.split("@")[0] : uEmail;
+        document.getElementById("roleText").textContent = isPrimaryAdmin ? `Primary Admin (${displayId})` : isAdmin ? `Co-Admin (${displayId})` : `User (${displayId})`;
         document.getElementById("accessBannerTag").textContent = isPrimaryAdmin ? "Primary Admin • Full Control" : isAdmin ? "Co-Admin • Management Access" : "Approved Team User";
         document.getElementById("myPhotoBtn").style.display = getMyPlayer() ? "inline-flex" : "none";
         renderAll();
@@ -1026,21 +1008,14 @@
 
     onAuthStateChanged(auth, (user) => {
       currentUser = user;
-      userApprovedDocExists = false; userReqDocExists = false;
-      if (unsubUserCheck) { unsubUserCheck.forEach(u => u()); unsubUserCheck = null; }
-
+      userApprovedDocExists = false;
+      unsubUserCheck.forEach(u => u()); unsubUserCheck = [];
       if (user) {
-        const key = user.phoneNumber || (user.email || "").toLowerCase();
-        unsubUserCheck = [
-          onSnapshot(adminsCol, s => { adminDocs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmins(); updateGateState(); }),
-          onSnapshot(doc(db, "approvedUsers", key), s => { userApprovedDocExists = s.exists(); updateGateState(); })
-        ];
-        if (user.phoneNumber) {
-          unsubUserCheck.push(onSnapshot(doc(db, "userRequests", user.phoneNumber), s => { userReqDocExists = s.exists(); updateGateState(); }));
-        }
+        const key = (user.email || "").toLowerCase();
+        unsubUserCheck.push(onSnapshot(adminsCol, s => { adminDocs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmins(); updateGateState(); }));
+        unsubUserCheck.push(onSnapshot(doc(db, "approvedUsers", key), s => { userApprovedDocExists = s.exists(); updateGateState(); }));
       } else {
         matches = []; funds = []; notices = []; equipment = []; adminDocs = [];
-        setTimeout(() => { if (!currentUser) initRecaptcha(); }, 200);
       }
       updateGateState();
     });
@@ -1050,8 +1025,7 @@
       if (!snap.exists()) return;
       const b = snap.data();
       localStorage.setItem("cricBrandCache", JSON.stringify(b));
-      applyBranding(b);
-      tempClubLogo = b.logo || "";
+      applyBranding(b); tempClubLogo = b.logo || "";
       document.getElementById("bName").value = b.name || ""; document.getElementById("bCrest").value = b.crest || "";
       document.getElementById("bTag").value = b.tag || ""; document.getElementById("bCurrency").value = currency;
       document.getElementById("bStadiumImg").value = b.stadiumImg || ""; document.getElementById("bHeroImg").value = b.heroImg || "";
@@ -1070,7 +1044,7 @@
     }
 
     // NAVIGATION
-    const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Approvals", admins: "Manage Co-Admins", branding: "Club Branding & HD BG" };
+    const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG" };
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
@@ -1078,7 +1052,6 @@
       document.getElementById(`tab-${tab}`).classList.add("active");
       document.getElementById("pageTitle").textContent = pageTitles[tab];
     }));
-
     document.querySelectorAll(".subtab-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".subtab-panel").forEach(p => p.classList.remove("active"));
@@ -1146,20 +1119,26 @@
     }
     ["searchInput", "roleFilter", "tierFilter", "statusFilter"].forEach(id => document.getElementById(id).addEventListener("input", renderSquad));
 
-    // QUICK PHOTO BUTTON DIRECTLY IN ROSTER TABLE
     const quickRowPhotoInput = document.getElementById("quickRowPhotoInput");
     window.triggerQuickPhoto = (id) => { quickPhotoTargetId = id; quickRowPhotoInput.value = ""; quickRowPhotoInput.click(); };
     quickRowPhotoInput.addEventListener("change", async (e) => {
       if (!e.target.files[0] || !quickPhotoTargetId) return;
       const photo = await compressImage(e.target.files[0]);
       await updateDoc(doc(db, "players", quickPhotoTargetId), { photo });
-      showToast("Player profile picture updated!");
+      showToast("Player photo updated!");
     });
 
     window.viewCard = (id) => {
       const p = players.find(x => x.id === id); if (!p) return;
+      const badges = [];
+      if ((p.hundreds || 0) > 0) badges.push("Century Maker");
+      if ((p.sixes || 0) >= 10) badges.push("Six Machine");
+      if ((p.fiveW || 0) > 0 || (p.wickets || 0) >= 15) badges.push("Strike Bowler");
+      if ((p.catches || 0) >= 10) badges.push("Safe Hands");
+      if ((p.potm || 0) > 0) badges.push(`POTM x${p.potm}`);
       document.getElementById("tradingCardBody").innerHTML = `
         <div class="tc-top"><div style="display:flex;align-items:center;">${avatarHtml(p, "avatar-lg")}<div><span class="badge ${roleClass(p.role)}">${esc(p.role)}</span>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}<h2 style="font-family:'Teko',sans-serif;font-size:36px;margin:4px 0 0;line-height:0.95;color:#fff;">${esc(p.name)}</h2><div style="font-size:12px;color:#38bdf8;margin-top:3px;">${esc(p.batStyle || "")} &bull; ${esc(p.bowlStyle || "None")}</div></div></div><div class="tc-jersey">#${esc(p.jersey)}</div></div>
+        ${badges.length ? `<div style="margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap;">${badges.map(b => `<span class="badge badge-cap">${esc(b)}</span>`).join("")}</div>` : ""}
         <div class="tc-stats">
           <div class="tc-stat"><small>Mat / Inn</small><strong>${p.matches || 0} / ${p.innings ?? p.matches ?? 0}</strong></div>
           <div class="tc-stat"><small>Runs</small><strong style="color:#4ade80;">${p.runs || 0}</strong></div>
@@ -1215,93 +1194,171 @@
       document.getElementById("fieldingBody").innerHTML = fielders.map((p, i) => `<tr><td><strong style="color:var(--emerald);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong></td><td>${p.catches || 0}</td><td>${p.stumpings || 0}</td><td>${p.runOuts || 0}</td><td><strong style="color:var(--gold);">${p.potm || 0}</strong></td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
     }
 
-    // RENDER REQUESTS & USER APPROVALS
+    // CREATE PHONE+PASSWORD ACCOUNT USING SECONDARY AUTH (KEEPS ADMIN LOGGED IN!)
+    async function createPhoneUserAccount(fullPhone, password, name) {
+      const authEmail = phoneToAuthEmail(fullPhone);
+      try {
+        await createUserWithEmailAndPassword(helperAuth, authEmail, password);
+        await signOut(helperAuth);
+      } catch (err) {
+        if (err.code !== "auth/email-already-in-use") throw err;
+      }
+      await setDoc(doc(db, "approvedUsers", authEmail), { name, phone: fullPhone, authEmail, approvedAt: Date.now() });
+      return authEmail;
+    }
+
+    function showCredsBanner(phone, pass, type) {
+      const box = document.getElementById("lastCreatedCredBox");
+      box.style.display = "block";
+      box.innerHTML = `<strong>Account Approved (${esc(type)})!</strong> Share these login details with the user:<br/>
+        Phone Login ID: <strong>${esc(phone)}</strong> &nbsp;|&nbsp; Password: <strong>${esc(pass)}</strong>`;
+    }
+
+    // REQUESTS & APPROVED USERS RENDER
     function renderRequests() {
-      document.getElementById("reqCountPill").textContent = userRequests.length + joinRequests.length;
-
-      document.getElementById("userRequestsList").innerHTML = userRequests.map(u => `
-        <div class="req-card">
-          <div>
-            <strong>${esc(u.name)}</strong> <span class="badge badge-fit">OTP Verified</span>
-            <div style="font-size:12px;color:var(--cyan);margin-top:4px;">${esc(u.phone)}</div>
-            ${u.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(u.note)}</div>` : ""}
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-emerald btn-sm" onclick="approveUser('${esc(u.id)}', false)">Approve User</button>
-            <button class="btn btn-cyan btn-sm" onclick="approveUser('${esc(u.id)}', true)">Approve + Add to Squad</button>
-            <button class="btn btn-danger btn-sm" onclick="rejectUserReq('${esc(u.id)}')">Reject</button>
-          </div>
-        </div>`).join("") || `<p style="color:var(--muted);">No pending OTP account requests.</p>`;
-
-      document.getElementById("approvedUsersList").innerHTML = approvedUsers.map(u => `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
-          <div><strong>${esc(u.name || u.id)}</strong><div style="font-size:11px;color:var(--muted);">${esc(u.id)}</div></div>
-          <button class="btn btn-danger btn-sm" onclick="revokeUser('${esc(u.id)}')">Revoke</button>
-        </div>`).join("") || `<p style="color:var(--muted);">No approved users yet.</p>`;
+      document.getElementById("reqCountPill").textContent = joinRequests.length;
+      document.getElementById("approvedCount").textContent = approvedUsers.length;
 
       document.getElementById("requestsList").innerHTML = joinRequests.map(r => `
         <div class="req-card">
-          <div style="display:flex;align-items:center;">${avatarHtml(r)}<div><div style="font-size:16px;font-weight:700;">#${esc(r.jersey)} ${esc(r.name)} <span class="badge ${roleClass(r.role)}" style="margin-left:6px;">${esc(r.role)}</span></div><div style="font-size:12.5px;color:var(--cyan);margin-top:4px;">${esc(r.batStyle)} &bull; ${esc(r.bowlStyle)} &bull; Phone: ${esc(r.phone)}</div></div></div>
-          <div style="display:flex;gap:8px;"><button class="btn btn-emerald btn-sm" onclick="approveRequest('${esc(r.id)}')">Approve to Team & User</button> <button class="btn btn-danger btn-sm" onclick="rejectRequest('${esc(r.id)}')">Reject</button></div>
-        </div>`).join("") || `<p style="color:var(--muted);">No pending team applications.</p>`;
+          <div style="display:flex;align-items:center;">
+            ${avatarHtml(r)}
+            <div>
+              <div style="font-size:16px;font-weight:700;">#${esc(r.jersey)} ${esc(r.name)} <span class="badge badge-upcoming" style="margin-left:6px;">${esc(r.accessType || "Player + User")}</span></div>
+              <div style="font-size:12.5px;color:var(--cyan);margin-top:4px;">${esc(r.role)} &bull; ${esc(r.batStyle)} &bull; Phone: ${esc(r.phone)}</div>
+              ${r.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">"${esc(r.note)}"</div>` : ""}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-emerald btn-sm" onclick="openApproveModal('${esc(r.id)}')">Approve...</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectRequest('${esc(r.id)}')">Reject</button>
+          </div>
+        </div>`).join("") || `<p style="color:var(--muted);">No pending requests.</p>`;
+
+      document.getElementById("approvedUsersList").innerHTML = approvedUsers.map(u => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div><strong>${esc(u.name || "User")}</strong> <span style="font-size:12px;color:var(--cyan);margin-left:6px;">${esc(u.phone || u.id)}</span></div>
+          <button class="btn btn-danger btn-sm" onclick="revokeUser('${esc(u.id)}')">Revoke Access</button>
+        </div>`).join("") || `<p style="color:var(--muted);">No approved users yet.</p>`;
     }
 
-    window.approveUser = async (phoneId, alsoAddPlayer) => {
-      const u = userRequests.find(x => x.id === phoneId); if (!u) return;
-      await setDoc(doc(db, "approvedUsers", phoneId), { name: u.name, approvedAt: Date.now() });
-      if (alsoAddPlayer && !players.some(p => p.phone === phoneId)) {
-        await addDoc(playersCol, {
-          name: u.name, jersey: players.length + 1, role: "All-Rounder", tier: "Main Squad", phone: phoneId, email: "", photo: "",
-          tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any",
-          ageGroup: "Open / Senior", status: "Fit", city: "", joined: new Date().toISOString().split("T")[0],
-          matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No", fours: 0, sixes: 0,
-          thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0",
-          threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
-        });
-      }
-      await deleteDoc(doc(db, "userRequests", phoneId));
-      showToast(`${u.name} is now an Approved User!`);
-    };
-    window.rejectUserReq = async (id) => { await deleteDoc(doc(db, "userRequests", id)); showToast("Request rejected."); };
-    window.revokeUser = async (id) => { if (confirm(`Revoke access for ${id}?`)) { await deleteDoc(doc(db, "approvedUsers", id)); showToast("Access revoked."); } };
+    // APPROVE MODAL
+    const approveModal = document.getElementById("approveModal"), apGrantType = document.getElementById("apGrantType"), apPassGroup = document.getElementById("apPassGroup");
+    apGrantType.addEventListener("change", () => {
+      const needsLogin = apGrantType.value !== "Player Only";
+      apPassGroup.style.display = needsLogin ? "flex" : "none";
+      document.getElementById("apPassword").required = needsLogin;
+    });
+    document.getElementById("closeApproveModal").onclick = () => approveModal.classList.remove("open");
 
-    window.approveRequest = async (id) => {
+    window.openApproveModal = (id) => {
       const r = joinRequests.find(x => x.id === id); if (!r) return;
-      await addDoc(playersCol, {
-        name: r.name, jersey: Number(r.jersey), role: r.role, tier: "Main Squad", email: (r.email || "").toLowerCase(), photo: r.photo || "",
-        tag: "", batStyle: r.batStyle || "Right-Hand Bat", bowlStyle: r.bowlStyle || "None", isWk: r.isWk || "No", batPos: "Middle Order (4-5)",
-        fieldPos: "Any / All-Round", ageGroup: "Open / Senior", status: "Fit", phone: r.phone || "", city: "", joined: new Date().toISOString().split("T")[0],
-        matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No", fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0,
-        overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
-      });
-      if (r.phone) await setDoc(doc(db, "approvedUsers", r.phone), { name: r.name, approvedAt: Date.now() });
-      await deleteDoc(doc(db, "joinRequests", id)); showToast(`${r.name} approved!`);
+      showErr("approveErr", "");
+      document.getElementById("apReqId").value = r.id;
+      document.getElementById("apName").textContent = r.name;
+      document.getElementById("apPhone").textContent = r.phone;
+      document.getElementById("apRequested").textContent = r.accessType || "Player + User";
+      apGrantType.value = r.accessType || "Player + User";
+      apGrantType.dispatchEvent(new Event("change"));
+      document.getElementById("apPassword").value = "";
+      approveModal.classList.add("open");
     };
-    window.rejectRequest = async (id) => { if (confirm("Reject application?")) { await deleteDoc(doc(db, "joinRequests", id)); showToast("Rejected."); } };
 
-    // CO-ADMINS
+    document.getElementById("approveForm").onsubmit = async (e) => {
+      e.preventDefault(); showErr("approveErr", "");
+      const id = document.getElementById("apReqId").value, r = joinRequests.find(x => x.id === id); if (!r) return;
+      const grantType = apGrantType.value, pass = document.getElementById("apPassword").value;
+      const btn = document.getElementById("apSubmitBtn"); btn.disabled = true;
+
+      try {
+        let authEmail = "";
+        if (grantType !== "Player Only") {
+          authEmail = await createPhoneUserAccount(r.phone, pass, r.name);
+          showCredsBanner(r.phone, pass, grantType);
+        }
+        if (grantType !== "User Only") {
+          await addDoc(playersCol, {
+            name: r.name, jersey: Number(r.jersey), role: r.role, tier: "Main Squad",
+            phone: r.phone || "", authEmail, email: "", photo: r.photo || "",
+            tag: "", batStyle: r.batStyle || "Right-Hand Bat", bowlStyle: r.bowlStyle || "None",
+            isWk: r.isWk || "No", batPos: "Middle Order (4-5)", fieldPos: "Any / All-Round",
+            ageGroup: "Open / Senior", status: "Fit", city: "", joined: new Date().toISOString().split("T")[0],
+            matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
+            fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0,
+            overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0,
+            catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
+          });
+        }
+        await deleteDoc(doc(db, "joinRequests", id));
+        approveModal.classList.remove("open");
+        showToast(`${r.name} approved (${grantType})!`);
+      } catch (err) { showErr("approveErr", err.message); } finally { btn.disabled = false; }
+    };
+
+    window.rejectRequest = async (id) => { if (confirm("Reject application?")) { await deleteDoc(doc(db, "joinRequests", id)); showToast("Rejected."); } };
+    window.revokeUser = async (id) => { if (confirm(`Revoke site access for ${id}?`)) { await deleteDoc(doc(db, "approvedUsers", id)); showToast("Access revoked."); } };
+
+    // DIRECT USER CREATION BY ADMIN
+    document.getElementById("directUserForm").onsubmit = async (e) => {
+      e.preventDefault(); showErr("directUserErr", "");
+      const name = document.getElementById("duName").value.trim();
+      const fullPhone = document.getElementById("duCc").value + document.getElementById("duPhone").value.replace(/\D/g, "");
+      const pass = document.getElementById("duPass").value;
+      const addPlayer = document.getElementById("duAddPlayer").value === "Yes";
+      const btn = document.getElementById("duSubmitBtn"); btn.disabled = true;
+
+      try {
+        const authEmail = await createPhoneUserAccount(fullPhone, pass, name);
+        if (addPlayer) {
+          await addDoc(playersCol, {
+            name, jersey: players.length + 1, role: "All-Rounder", tier: "Main Squad",
+            phone: fullPhone, authEmail, email: "", photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None",
+            isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any", ageGroup: "Open / Senior", status: "Fit", city: "",
+            joined: new Date().toISOString().split("T")[0], matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0,
+            highScore: 0, hsNotOut: "No", fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0,
+            overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
+          });
+        }
+        showCredsBanner(fullPhone, pass, addPlayer ? "Player + User" : "User Only");
+        e.target.reset(); showToast(`User ${name} created!`);
+      } catch (err) { showErr("directUserErr", err.message); } finally { btn.disabled = false; }
+    };
+
+    // CO-ADMINS (PRIMARY ADMIN ONLY)
     function renderAdmins() {
-      document.getElementById("adminsList").innerHTML = `<div style="padding:10px;border-bottom:1px solid var(--border);"><strong>${esc(PRIMARY_ADMIN_EMAIL)} / ${esc(PRIMARY_ADMIN_PHONE)}</strong> <span class="badge badge-cap">Primary Admin</span></div>` +
-        adminDocs.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border);"><div><strong>${esc(a.id)}</strong>${a.label ? ` <span style="color:var(--muted);font-size:12px;">(${esc(a.label)})</span>` : ""}</div><button class="btn btn-danger btn-sm" onclick="revokeCoAdmin('${esc(a.id)}')">Revoke</button></div>`).join("");
+      document.getElementById("adminsList").innerHTML = `<div style="padding:10px;border-bottom:1px solid var(--border);"><strong>${esc(PRIMARY_ADMIN_EMAIL)}</strong> <span class="badge badge-cap">Primary Admin</span></div>` +
+        adminDocs.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border);"><div><strong>${esc(a.display || a.id)}</strong>${a.label ? ` <span style="color:var(--muted);font-size:12px;">(${esc(a.label)})</span>` : ""}</div><button class="btn btn-danger btn-sm" onclick="revokeCoAdmin('${esc(a.id)}')">Revoke</button></div>`).join("");
     }
-    async function grantCoAdmin(keyId, label) {
+    async function grantCoAdmin(docId, display, label) {
       showErr("coAdminErr", "");
-      try { await setDoc(doc(db, "admins", keyId), { label: label || "", addedAt: Date.now() }); showToast(`${keyId} is now Co-Admin!`); }
+      try { await setDoc(doc(db, "admins", docId), { display, label: label || "", addedAt: Date.now() }); showToast(`${display} is now Co-Admin!`); }
       catch (err) { showErr("coAdminErr", err.message); }
     }
-    document.getElementById("adminPhoneForm").onsubmit = async (e) => { e.preventDefault(); await grantCoAdmin(document.getElementById("caCc").value + document.getElementById("caPhone").value.replace(/\D/g, ""), document.getElementById("caPhoneLabel").value.trim()); e.target.reset(); };
-    document.getElementById("adminEmailForm").onsubmit = async (e) => { e.preventDefault(); await grantCoAdmin(document.getElementById("caEmail").value.trim().toLowerCase(), "Email Co-Admin"); e.target.reset(); };
-    document.getElementById("promotePlayerForm").onsubmit = async (e) => { e.preventDefault(); const p = players.find(x => x.id === document.getElementById("promotePlayerSelect").value); if (p) await grantCoAdmin(p.phone || p.email.toLowerCase(), p.name); };
-    window.revokeCoAdmin = async (id) => { if (confirm(`Revoke ${id}?`)) { await deleteDoc(doc(db, "admins", id)); showToast("Revoked."); } };
+    document.getElementById("adminPhoneForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const fullPhone = document.getElementById("caCc").value + document.getElementById("caPhone").value.replace(/\D/g, "");
+      await grantCoAdmin(phoneToAuthEmail(fullPhone), fullPhone, document.getElementById("caPhoneLabel").value.trim());
+      e.target.reset();
+    };
+    document.getElementById("adminEmailForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const em = document.getElementById("caEmail").value.trim().toLowerCase();
+      await grantCoAdmin(em, em, "Email Co-Admin");
+      e.target.reset();
+    };
+    document.getElementById("promotePlayerForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const p = players.find(x => x.id === document.getElementById("promotePlayerSelect").value);
+      if (!p) return;
+      const docId = p.authEmail || (p.phone ? phoneToAuthEmail(p.phone) : (p.email || "").toLowerCase());
+      await grantCoAdmin(docId, p.phone || p.email, p.name);
+    };
+    window.revokeCoAdmin = async (id) => { if (confirm(`Revoke Co-Admin ${id}?`)) { await deleteDoc(doc(db, "admins", id)); showToast("Revoked."); } };
 
-    // TEAM LOGO & PHOTO UPLOADS
-    function updatePreview(elId, photoStr, fallback = "?") {
-      const el = document.getElementById(elId);
-      if (safePhoto(photoStr)) el.innerHTML = `<img src="${esc(photoStr)}" alt="preview" />`; else el.textContent = fallback;
-    }
+    // PHOTO UPLOADS
+    function updatePreview(elId, photoStr, fallback = "?") { const el = document.getElementById(elId); if (safePhoto(photoStr)) el.innerHTML = `<img src="${esc(photoStr)}" alt="preview" />`; else el.textContent = fallback; }
     document.getElementById("bLogoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempClubLogo = await compressImage(e.target.files[0], 200); updatePreview("bLogoPreview", tempClubLogo); });
     document.getElementById("bClearLogoBtn").onclick = () => { tempClubLogo = ""; document.getElementById("bLogoFile").value = ""; updatePreview("bLogoPreview", "", document.getElementById("bCrest").value || "SFC"); };
-
     document.getElementById("pPhotoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempPlayerPhoto = await compressImage(e.target.files[0]); updatePreview("pPhotoPreview", tempPlayerPhoto); });
     document.getElementById("pClearPhotoBtn").onclick = () => { tempPlayerPhoto = ""; document.getElementById("pPhotoFile").value = ""; updatePreview("pPhotoPreview", "", "?"); };
     document.getElementById("jPhotoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempJoinPhoto = await compressImage(e.target.files[0]); updatePreview("jPhotoPreview", tempJoinPhoto); });
@@ -1312,18 +1369,26 @@
     document.getElementById("myPhotoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempMyPhoto = await compressImage(e.target.files[0]); updatePreview("myPhotoPreview", tempMyPhoto); });
     document.getElementById("myPhotoForm").onsubmit = async (e) => { e.preventDefault(); const me = getMyPlayer(); if (!me) return; try { await updateDoc(doc(db, "players", me.id), { photo: tempMyPhoto }); myPhotoModal.classList.remove("open"); showToast("Photo updated!"); } catch (err) { showErr("myPhotoErr", err.message); } };
 
-    // JOIN MODAL, PLAYER MODAL, PERF, MATCHES, FUNDS, NOTICES, KIT, BRANDING, CSV
+    // JOIN MODAL
     const joinModal = document.getElementById("joinModal");
     document.getElementById("pubJoinBtn").onclick = () => { document.getElementById("joinForm").reset(); tempJoinPhoto = ""; updatePreview("jPhotoPreview", "", "?"); showErr("joinErr", ""); joinModal.classList.add("open"); };
     document.getElementById("closeJoinModal").onclick = () => joinModal.classList.remove("open");
     document.getElementById("joinForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("joinErr", ""); const btn = document.getElementById("joinSubmitBtn"); btn.disabled = true;
+      const fullPhone = document.getElementById("jCc").value + document.getElementById("jPhoneNum").value.replace(/\D/g, "");
       try {
-        await addDoc(requestsCol, { name: document.getElementById("jName").value.trim(), jersey: Number(document.getElementById("jJersey").value), email: document.getElementById("jEmail").value.trim().toLowerCase(), phone: document.getElementById("jPhone").value.trim(), role: document.getElementById("jRole").value, batStyle: document.getElementById("jBatStyle").value, bowlStyle: document.getElementById("jBowlStyle").value, isWk: document.getElementById("jWk").value, photo: tempJoinPhoto, note: document.getElementById("jNote").value.trim(), createdAt: Date.now() });
-        joinModal.classList.remove("open"); showToast("Request sent to Admin!");
+        await addDoc(requestsCol, {
+          accessType: document.getElementById("jAccessType").value,
+          name: document.getElementById("jName").value.trim(), jersey: Number(document.getElementById("jJersey").value),
+          phone: fullPhone, role: document.getElementById("jRole").value,
+          batStyle: document.getElementById("jBatStyle").value, bowlStyle: document.getElementById("jBowlStyle").value,
+          isWk: document.getElementById("jWk").value, photo: tempJoinPhoto, note: document.getElementById("jNote").value.trim(), createdAt: Date.now()
+        });
+        joinModal.classList.remove("open"); showToast("Request submitted! Admin will review & provide your password if User access was requested.");
       } catch (err) { showErr("joinErr", err.message); } finally { btn.disabled = false; }
     };
 
+    // ADMIN PLAYER, PERF, MATCHES, FUNDS, NOTICES, KIT, BRANDING, CSV
     const playerModal = document.getElementById("playerModal"), playerForm = document.getElementById("playerForm");
     function resetPlayerSubtab() { document.querySelectorAll(".subtab-btn").forEach((b, i) => b.classList.toggle("active", i === 0)); document.querySelectorAll(".subtab-panel").forEach((p, i) => p.classList.toggle("active", i === 0)); }
     const openAddPlayer = () => { playerForm.reset(); resetPlayerSubtab(); showErr("playerErr", ""); document.getElementById("editPlayerId").value = ""; tempPlayerPhoto = ""; updatePreview("pPhotoPreview", "", "?"); document.getElementById("pJoined").value = new Date().toISOString().split("T")[0]; playerModal.classList.add("open"); };
@@ -1351,13 +1416,14 @@
 
     playerForm.onsubmit = async (e) => {
       e.preventDefault(); showErr("playerErr", ""); const id = document.getElementById("editPlayerId").value;
+      const phone = document.getElementById("pPhone").value.trim(), em = document.getElementById("pEmail").value.trim().toLowerCase();
       const data = {
         name: document.getElementById("pName").value.trim(), jersey: Number(document.getElementById("pJersey").value), photo: tempPlayerPhoto,
         role: document.getElementById("pRole").value, tier: document.getElementById("pTier").value, batStyle: document.getElementById("pBatStyle").value,
         bowlStyle: document.getElementById("pBowlStyle").value, isWk: document.getElementById("pWk").value, batPos: document.getElementById("pBatPos").value,
         fieldPos: document.getElementById("pFieldPos").value, ageGroup: document.getElementById("pAgeGroup").value, tag: document.getElementById("pTag").value,
-        status: document.getElementById("pStatus").value, email: document.getElementById("pEmail").value.trim().toLowerCase(),
-        phone: document.getElementById("pPhone").value.trim(), city: document.getElementById("pCity").value.trim(), joined: document.getElementById("pJoined").value,
+        status: document.getElementById("pStatus").value, email: em, phone, authEmail: phone ? phoneToAuthEmail(phone) : em,
+        city: document.getElementById("pCity").value.trim(), joined: document.getElementById("pJoined").value,
         matches: Number(document.getElementById("pMatches").value), innings: Number(document.getElementById("pInnings").value), notOuts: Number(document.getElementById("pNotOuts").value),
         runs: Number(document.getElementById("pRuns").value), balls: Number(document.getElementById("pBalls").value), highScore: Number(document.getElementById("pHighScore").value),
         hsNotOut: document.getElementById("pHsNotOut").value, fours: Number(document.getElementById("pFours").value), sixes: Number(document.getElementById("pSixes").value),
@@ -1374,67 +1440,59 @@
 
     const perfModal = document.getElementById("perfModal"), perfForm = document.getElementById("perfForm");
     document.getElementById("closePerfModal").onclick = () => perfModal.classList.remove("open");
-    window.openPerfModal = (id) => { const p = players.find(x => x.id === id); if (!p) return; perfForm.reset(); document.getElementById("perfPlayerId").value = p.id; document.getElementById("perfTitle").textContent = `Log Perf: ${p.name}`; perfModal.classList.add("open"); };
+    window.openPerfModal = (id) => { const p = players.find(x => x.id === id); if (!p) return; perfForm.reset(); showErr("perfErr", ""); document.getElementById("perfPlayerId").value = p.id; document.getElementById("perfTitle").textContent = `Log Perf: ${p.name}`; perfModal.classList.add("open"); };
     perfForm.onsubmit = async (e) => {
-      e.preventDefault(); const id = document.getElementById("perfPlayerId").value, p = players.find(x => x.id === id); if (!p) return;
+      e.preventDefault(); showErr("perfErr", ""); const id = document.getElementById("perfPlayerId").value, p = players.find(x => x.id === id); if (!p) return;
       const batted = document.getElementById("pfBatted").value === "Yes", notOut = document.getElementById("pfNotOut").value === "Yes";
       const r = Number(document.getElementById("pfRuns").value), b = Number(document.getElementById("pfBalls").value), f4 = Number(document.getElementById("pfFours").value), s6 = Number(document.getElementById("pfSixes").value);
       const ov = Number(document.getElementById("pfOvers").value), md = Number(document.getElementById("pfMaidens").value), rc = Number(document.getElementById("pfConceded").value), wk = Number(document.getElementById("pfWickets").value);
       const ct = Number(document.getElementById("pfCatches").value), sr = Number(document.getElementById("pfStumpRun").value), potm = document.getElementById("pfPotm").value === "Yes" ? 1 : 0;
-      await updateDoc(doc(db, "players", id), {
-        matches: (p.matches || 0) + 1, innings: (p.innings ?? p.matches ?? 0) + (batted ? 1 : 0), notOuts: (p.notOuts || 0) + (batted && notOut ? 1 : 0),
-        runs: (p.runs || 0) + r, balls: (p.balls || 0) + b, highScore: batted && r > (p.highScore || 0) ? r : (p.highScore || 0), hsNotOut: batted && r > (p.highScore || 0) ? (notOut ? "Yes" : "No") : (p.hsNotOut || "No"),
-        fours: (p.fours || 0) + f4, sixes: (p.sixes || 0) + s6, thirties: (p.thirties || 0) + (batted && r >= 30 && r < 50 ? 1 : 0),
-        fifties: (p.fifties || 0) + (batted && r >= 50 && r < 100 ? 1 : 0), hundreds: (p.hundreds || 0) + (batted && r >= 100 ? 1 : 0), ducks: (p.ducks || 0) + (batted && !notOut && r === 0 ? 1 : 0),
-        overs: addOvers(p.overs || 0, ov), maidens: (p.maidens || 0) + md, conceded: (p.conceded || 0) + rc, wickets: (p.wickets || 0) + wk,
-        threeW: (p.threeW || 0) + (wk >= 3 && wk < 5 ? 1 : 0), fiveW: (p.fiveW || 0) + (wk >= 5 ? 1 : 0), catches: (p.catches || 0) + ct,
-        stumpings: (p.stumpings || 0) + (p.isWk === "Yes" ? sr : 0), runOuts: (p.runOuts || 0) + (p.isWk !== "Yes" ? sr : 0), potm: (p.potm || 0) + potm
-      });
-      perfModal.classList.remove("open"); showToast("Stats updated!");
+      try {
+        await updateDoc(doc(db, "players", id), {
+          matches: (p.matches || 0) + 1, innings: (p.innings ?? p.matches ?? 0) + (batted ? 1 : 0), notOuts: (p.notOuts || 0) + (batted && notOut ? 1 : 0),
+          runs: (p.runs || 0) + r, balls: (p.balls || 0) + b, highScore: batted && r > (p.highScore || 0) ? r : (p.highScore || 0), hsNotOut: batted && r > (p.highScore || 0) ? (notOut ? "Yes" : "No") : (p.hsNotOut || "No"),
+          fours: (p.fours || 0) + f4, sixes: (p.sixes || 0) + s6, thirties: (p.thirties || 0) + (batted && r >= 30 && r < 50 ? 1 : 0),
+          fifties: (p.fifties || 0) + (batted && r >= 50 && r < 100 ? 1 : 0), hundreds: (p.hundreds || 0) + (batted && r >= 100 ? 1 : 0), ducks: (p.ducks || 0) + (batted && !notOut && r === 0 ? 1 : 0),
+          overs: addOvers(p.overs || 0, ov), maidens: (p.maidens || 0) + md, conceded: (p.conceded || 0) + rc, wickets: (p.wickets || 0) + wk,
+          threeW: (p.threeW || 0) + (wk >= 3 && wk < 5 ? 1 : 0), fiveW: (p.fiveW || 0) + (wk >= 5 ? 1 : 0), catches: (p.catches || 0) + ct,
+          stumpings: (p.stumpings || 0) + (p.isWk === "Yes" ? sr : 0), runOuts: (p.runOuts || 0) + (p.isWk !== "Yes" ? sr : 0), potm: (p.potm || 0) + potm
+        });
+        perfModal.classList.remove("open"); showToast("Stats updated!");
+      } catch (err) { showErr("perfErr", err.message); }
     };
 
     const matchModal = document.getElementById("matchModal"), matchForm = document.getElementById("matchForm");
-    const openMatch = () => { matchForm.reset(); document.getElementById("editMatchId").value = ""; matchModal.classList.add("open"); };
+    const openMatch = () => { matchForm.reset(); showErr("matchErr", ""); document.getElementById("editMatchId").value = ""; matchModal.classList.add("open"); };
     document.getElementById("openAddMatchBtn").onclick = openMatch; document.getElementById("tabAddMatchBtn").onclick = openMatch; document.getElementById("closeMatchModal").onclick = () => matchModal.classList.remove("open");
-    window.editMatch = (id) => { const m = matches.find(x => x.id === id); if (!m) return; document.getElementById("editMatchId").value = m.id; document.getElementById("mOpponent").value = m.opponent || ""; document.getElementById("mDate").value = m.date || ""; document.getElementById("mFormat").value = m.format || "T20"; document.getElementById("mVenue").value = m.venue || ""; document.getElementById("mToss").value = m.toss || ""; document.getElementById("mResult").value = m.result || "Upcoming"; document.getElementById("mOurScore").value = m.ourScore || ""; document.getElementById("mOppScore").value = m.oppScore || ""; document.getElementById("mMargin").value = m.margin || ""; document.getElementById("mMotm").value = m.motm || ""; document.getElementById("mNotes").value = m.notes || ""; matchModal.classList.add("open"); };
-    matchForm.onsubmit = async (e) => { e.preventDefault(); const id = document.getElementById("editMatchId").value; const data = { opponent: document.getElementById("mOpponent").value.trim(), date: document.getElementById("mDate").value, format: document.getElementById("mFormat").value, venue: document.getElementById("mVenue").value.trim(), toss: document.getElementById("mToss").value.trim(), result: document.getElementById("mResult").value, ourScore: document.getElementById("mOurScore").value.trim(), oppScore: document.getElementById("mOppScore").value.trim(), margin: document.getElementById("mMargin").value.trim(), motm: document.getElementById("mMotm").value.trim(), notes: document.getElementById("mNotes").value.trim() }; if (id) await updateDoc(doc(db, "matches", id), data); else await addDoc(matchesCol, data); matchModal.classList.remove("open"); showToast("Match saved!"); };
+    window.editMatch = (id) => { const m = matches.find(x => x.id === id); if (!m) return; showErr("matchErr", ""); document.getElementById("editMatchId").value = m.id; document.getElementById("mOpponent").value = m.opponent || ""; document.getElementById("mDate").value = m.date || ""; document.getElementById("mFormat").value = m.format || "T20"; document.getElementById("mVenue").value = m.venue || ""; document.getElementById("mToss").value = m.toss || ""; document.getElementById("mResult").value = m.result || "Upcoming"; document.getElementById("mOurScore").value = m.ourScore || ""; document.getElementById("mOppScore").value = m.oppScore || ""; document.getElementById("mMargin").value = m.margin || ""; document.getElementById("mMotm").value = m.motm || ""; document.getElementById("mNotes").value = m.notes || ""; matchModal.classList.add("open"); };
+    matchForm.onsubmit = async (e) => { e.preventDefault(); showErr("matchErr", ""); const id = document.getElementById("editMatchId").value; const data = { opponent: document.getElementById("mOpponent").value.trim(), date: document.getElementById("mDate").value, format: document.getElementById("mFormat").value, venue: document.getElementById("mVenue").value.trim(), toss: document.getElementById("mToss").value.trim(), result: document.getElementById("mResult").value, ourScore: document.getElementById("mOurScore").value.trim(), oppScore: document.getElementById("mOppScore").value.trim(), margin: document.getElementById("mMargin").value.trim(), motm: document.getElementById("mMotm").value.trim(), notes: document.getElementById("mNotes").value.trim() }; try { if (id) await updateDoc(doc(db, "matches", id), data); else await addDoc(matchesCol, data); matchModal.classList.remove("open"); showToast("Match saved!"); } catch (err) { showErr("matchErr", err.message); } };
     window.removeMatch = async (id) => { if (confirm("Delete match?")) { await deleteDoc(doc(db, "matches", id)); showToast("Deleted."); } };
 
     const fundModal = document.getElementById("fundModal"), fundForm = document.getElementById("fundForm"), fPlayerSelect = document.getElementById("fPlayerSelect"), fCustomPartyGroup = document.getElementById("fCustomPartyGroup");
     fPlayerSelect.addEventListener("change", () => { fCustomPartyGroup.style.display = fPlayerSelect.value ? "none" : "flex"; });
-    const openFund = () => { fundForm.reset(); populateSelects(); fCustomPartyGroup.style.display = "flex"; document.getElementById("fDate").value = new Date().toISOString().split("T")[0]; fundModal.classList.add("open"); };
+    const openFund = () => { fundForm.reset(); showErr("fundErr", ""); populateSelects(); fCustomPartyGroup.style.display = "flex"; document.getElementById("fDate").value = new Date().toISOString().split("T")[0]; fundModal.classList.add("open"); };
     document.getElementById("openAddFundBtn").onclick = openFund; document.getElementById("tabAddFundBtn").onclick = openFund; document.getElementById("closeFundModal").onclick = () => fundModal.classList.remove("open");
-    fundForm.onsubmit = async (e) => { e.preventDefault(); const pid = fPlayerSelect.value, sp = players.find(p => p.id === pid); await addDoc(fundsCol, { type: document.getElementById("fType").value, amount: Number(document.getElementById("fAmount").value), category: document.getElementById("fCategory").value, mode: document.getElementById("fMode").value, playerId: pid || "", party: sp ? sp.name : (document.getElementById("fParty").value.trim() || "Club / External"), date: document.getElementById("fDate").value, title: document.getElementById("fTitle").value.trim() }); fundModal.classList.remove("open"); showToast("Fund saved!"); };
+    fundForm.onsubmit = async (e) => { e.preventDefault(); showErr("fundErr", ""); const pid = fPlayerSelect.value, sp = players.find(p => p.id === pid); try { await addDoc(fundsCol, { type: document.getElementById("fType").value, amount: Number(document.getElementById("fAmount").value), category: document.getElementById("fCategory").value, mode: document.getElementById("fMode").value, playerId: pid || "", party: sp ? sp.name : (document.getElementById("fParty").value.trim() || "Club / External"), date: document.getElementById("fDate").value, title: document.getElementById("fTitle").value.trim() }); fundModal.classList.remove("open"); showToast("Fund saved!"); } catch (err) { showErr("fundErr", err.message); } };
     window.removeFund = async (id) => { if (confirm("Delete fund?")) { await deleteDoc(doc(db, "funds", id)); showToast("Deleted."); } };
 
     const noticeModal = document.getElementById("noticeModal");
-    document.getElementById("tabAddNoticeBtn").onclick = () => { document.getElementById("noticeForm").reset(); noticeModal.classList.add("open"); };
+    document.getElementById("tabAddNoticeBtn").onclick = () => { document.getElementById("noticeForm").reset(); showErr("noticeErr", ""); noticeModal.classList.add("open"); };
     document.getElementById("closeNoticeModal").onclick = () => noticeModal.classList.remove("open");
-    document.getElementById("noticeForm").onsubmit = async (e) => { e.preventDefault(); await addDoc(noticesCol, { title: document.getElementById("nTitle").value.trim(), message: document.getElementById("nMessage").value.trim(), priority: document.getElementById("nPriority").value, createdAt: Date.now() }); noticeModal.classList.remove("open"); showToast("Notice posted!"); };
+    document.getElementById("noticeForm").onsubmit = async (e) => { e.preventDefault(); showErr("noticeErr", ""); try { await addDoc(noticesCol, { title: document.getElementById("nTitle").value.trim(), message: document.getElementById("nMessage").value.trim(), priority: document.getElementById("nPriority").value, createdAt: Date.now() }); noticeModal.classList.remove("open"); showToast("Notice posted!"); } catch (err) { showErr("noticeErr", err.message); } };
     window.removeNotice = async (id) => { await deleteDoc(doc(db, "notices", id)); showToast("Deleted."); };
 
     const equipModal = document.getElementById("equipModal"), equipForm = document.getElementById("equipForm");
-    document.getElementById("tabAddEquipBtn").onclick = () => { equipForm.reset(); populateSelects(); document.getElementById("editEquipId").value = ""; equipModal.classList.add("open"); };
+    document.getElementById("tabAddEquipBtn").onclick = () => { equipForm.reset(); showErr("equipErr", ""); populateSelects(); document.getElementById("editEquipId").value = ""; equipModal.classList.add("open"); };
     document.getElementById("closeEquipModal").onclick = () => equipModal.classList.remove("open");
-    window.editEquip = (id) => { const eq = equipment.find(x => x.id === id); if (!eq) return; populateSelects(); document.getElementById("editEquipId").value = eq.id; document.getElementById("eName").value = eq.name || ""; document.getElementById("eCategory").value = eq.category || "Balls"; document.getElementById("eQty").value = eq.qty ?? 1; document.getElementById("eCondition").value = eq.condition || "Good"; document.getElementById("eHolder").value = eq.holder || "Club Kit Bag"; equipModal.classList.add("open"); };
-    equipForm.onsubmit = async (e) => { e.preventDefault(); const id = document.getElementById("editEquipId").value; const data = { name: document.getElementById("eName").value.trim(), category: document.getElementById("eCategory").value, qty: Number(document.getElementById("eQty").value), condition: document.getElementById("eCondition").value, holder: document.getElementById("eHolder").value }; if (id) await updateDoc(doc(db, "equipment", id), data); else await addDoc(equipCol, data); equipModal.classList.remove("open"); showToast("Inventory saved!"); };
+    window.editEquip = (id) => { const eq = equipment.find(x => x.id === id); if (!eq) return; showErr("equipErr", ""); populateSelects(); document.getElementById("editEquipId").value = eq.id; document.getElementById("eName").value = eq.name || ""; document.getElementById("eCategory").value = eq.category || "Balls"; document.getElementById("eQty").value = eq.qty ?? 1; document.getElementById("eCondition").value = eq.condition || "Good"; document.getElementById("eHolder").value = eq.holder || "Club Kit Bag"; equipModal.classList.add("open"); };
+    equipForm.onsubmit = async (e) => { e.preventDefault(); showErr("equipErr", ""); const id = document.getElementById("editEquipId").value; const data = { name: document.getElementById("eName").value.trim(), category: document.getElementById("eCategory").value, qty: Number(document.getElementById("eQty").value), condition: document.getElementById("eCondition").value, holder: document.getElementById("eHolder").value }; try { if (id) await updateDoc(doc(db, "equipment", id), data); else await addDoc(equipCol, data); equipModal.classList.remove("open"); showToast("Inventory saved!"); } catch (err) { showErr("equipErr", err.message); } };
     window.adjustEquip = async (id, d) => { const item = equipment.find(x => x.id === id); if (item && !(item.qty <= 0 && d < 0)) await updateDoc(doc(db, "equipment", id), { qty: increment(d) }); };
     window.removeEquip = async (id) => { if (confirm("Remove item?")) { await deleteDoc(doc(db, "equipment", id)); showToast("Removed."); } };
 
     document.getElementById("brandingForm").onsubmit = async (e) => {
       e.preventDefault();
-      const sUrl = normalizeUrl(document.getElementById("bStadiumImg").value);
-      const hUrl = normalizeUrl(document.getElementById("bHeroImg").value);
-      await setDoc(brandingDoc, {
-        name: document.getElementById("bName").value.trim(),
-        crest: document.getElementById("bCrest").value.trim().toUpperCase(),
-        logo: tempClubLogo,
-        tag: document.getElementById("bTag").value.trim(),
-        currency: document.getElementById("bCurrency").value,
-        stadiumImg: sUrl,
-        heroImg: hUrl
-      }, { merge: true });
-      showToast("Branding, Logo & Backgrounds updated live!");
+      await setDoc(brandingDoc, { name: document.getElementById("bName").value.trim(), crest: document.getElementById("bCrest").value.trim().toUpperCase(), logo: tempClubLogo, tag: document.getElementById("bTag").value.trim(), currency: document.getElementById("bCurrency").value, stadiumImg: normalizeUrl(document.getElementById("bStadiumImg").value), heroImg: normalizeUrl(document.getElementById("bHeroImg").value) }, { merge: true });
+      showToast("Branding, Logo & Backgrounds updated!");
     };
 
     function downloadCsv(filename, headers, rows) { const csv = [headers.join(","), ...rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))].join("\n"); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = filename; a.click(); }
