@@ -75,18 +75,8 @@
     body.is-primary-admin .primary-admin-nav { display: flex !important; }
 
     /* EMOJI + COLOR-CODED SECTION BADGES */
-    .sec-ic {
-      width: 38px; height: 38px; border-radius: 11px;
-      display: inline-grid; place-items: center; flex-shrink: 0;
-      font-size: 20px; line-height: 1;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-    }
-    .nav-ic {
-      width: 30px; height: 30px; border-radius: 9px;
-      display: inline-grid; place-items: center; flex-shrink: 0;
-      font-size: 16px; line-height: 1;
-    }
-
+    .sec-ic { width: 38px; height: 38px; border-radius: 11px; display: inline-grid; place-items: center; flex-shrink: 0; font-size: 20px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+    .nav-ic { width: 30px; height: 30px; border-radius: 9px; display: inline-grid; place-items: center; flex-shrink: 0; font-size: 16px; line-height: 1; }
     .ic-emerald { background: linear-gradient(135deg, #10b981, #059669); }
     .ic-cyan    { background: linear-gradient(135deg, #06b6d4, #0284c7); }
     .ic-gold    { background: linear-gradient(135deg, #f59e0b, #d97706); }
@@ -107,15 +97,11 @@
     .pub-hero {
       border-radius: 20px; padding: 28px; margin-bottom: 22px;
       border: 1px solid var(--border); background: var(--hero-overlay), var(--hero-img);
-      background-size: cover; background-position: center;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.28); color: #fff;
+      background-size: cover; background-position: center; box-shadow: 0 16px 40px rgba(0,0,0,0.28); color: #fff;
     }
     .pub-hero h1 { font-family: 'Teko', sans-serif; font-size: 50px; margin: 8px 0 6px; line-height: 0.92; color: #fff; }
     .pub-roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 12px; }
-    .pub-player-card {
-      background: rgba(128,128,128,0.08); border: 1px solid var(--border);
-      border-radius: 14px; padding: 13px; display: flex; align-items: center; gap: 12px; transition: 0.2s;
-    }
+    .pub-player-card { background: rgba(128,128,128,0.08); border: 1px solid var(--border); border-radius: 14px; padding: 13px; display: flex; align-items: center; gap: 12px; transition: 0.2s; }
     .pub-player-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
 
     /* SIDEBAR */
@@ -144,18 +130,14 @@
     }
     .nav-btn-left { display: flex; align-items: center; gap: 10px; }
     .nav-btn:hover { background: rgba(128,128,128,0.12); color: var(--text); }
-    .nav-btn.active {
-      background: linear-gradient(90deg, rgba(0, 230, 118, 0.2), rgba(0, 229, 255, 0.12));
-      border-color: var(--emerald); color: var(--text); font-weight: 700;
-    }
+    .nav-btn.active { background: linear-gradient(90deg, rgba(0, 230, 118, 0.2), rgba(0, 229, 255, 0.12)); border-color: var(--emerald); color: var(--text); font-weight: 700; }
 
     .req-pill { background: var(--gold); color: #04101f; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
 
     /* TOP-RIGHT CORNER USER ID + SIGN OUT */
     .user-corner {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      padding: 6px 10px; border-radius: 11px;
-      background: rgba(128,128,128,0.10); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 11px; background: rgba(128,128,128,0.10); border: 1px solid var(--border);
     }
     .role-status { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); flex-shrink: 0; }
@@ -163,11 +145,7 @@
 
     /* MAIN */
     .main { margin-left: 266px; flex: 1; padding: 20px 28px; max-width: 1460px; width: 100%; }
-    .topbar {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
-      padding-bottom: 14px; border-bottom: 1px solid var(--border);
-    }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
     .topbar h1 { margin: 0; font-family: 'Teko', sans-serif; font-size: 36px; line-height: 1; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text); }
     .topbar-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-left: auto; }
     .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
@@ -190,8 +168,7 @@
     .hero-banner {
       border-radius: 18px; padding: 26px 28px; margin-bottom: 22px;
       border: 1px solid var(--border); background: var(--hero-overlay), var(--hero-img);
-      background-size: cover; background-position: center;
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; color: #fff;
+      background-size: cover; background-position: center; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; color: #fff;
     }
     .hero-tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(255, 202, 40, 0.22); border: 1px solid var(--gold); color: #fde68a; font-size: 11px; font-weight: 700; text-transform: uppercase; }
     .hero-banner h2 { font-family: 'Teko', sans-serif; font-size: 40px; margin: 6px 0 4px; line-height: 0.95; color: #fff; }
@@ -300,23 +277,13 @@
     .text-emerald { color: var(--emerald); font-weight: 700; }
     .text-coral { color: var(--coral); font-weight: 700; }
 
-    /* MOBILE-FIRST LAYOUT */
     @media (max-width: 960px) {
       .pub-grid { grid-template-columns: 1fr; }
       #appShell { flex-direction: column; }
-      .sidebar {
-        width: 100%; position: sticky; top: 0; bottom: auto;
-        padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border);
-      }
+      .sidebar { width: 100%; position: sticky; top: 0; bottom: auto; padding: 10px 12px; border-right: none; border-bottom: 1px solid var(--border); }
       .brand { padding: 0 0 10px; margin-bottom: 10px; }
-      .nav-list {
-        flex-direction: row; flex-wrap: nowrap; overflow-x: auto;
-        gap: 8px; padding-bottom: 4px; -webkit-overflow-scrolling: touch;
-      }
-      .nav-btn {
-        padding: 7px 12px; white-space: nowrap; font-size: 12.5px;
-        background: rgba(128,128,128,0.08); border-color: var(--border);
-      }
+      .nav-list { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+      .nav-btn { padding: 7px 12px; white-space: nowrap; font-size: 12.5px; background: rgba(128,128,128,0.08); border-color: var(--border); }
       .main { margin-left: 0; padding: 14px; }
       .topbar { padding-bottom: 12px; }
       .topbar h1 { font-size: 26px; }
@@ -325,9 +292,7 @@
       .kpi-value { font-size: 28px; }
       .grid-2, .form-grid, .subtab-panel.active { grid-template-columns: 1fr; }
     }
-    @media (max-width: 400px) {
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 400px) { .kpi-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -366,34 +331,19 @@
       <div class="pub-grid">
         <div class="card">
           <div class="card-header">
-            <div class="card-title-wrap">
-              <span class="sec-ic ic-cyan">🏏</span>
-              <h3 class="card-title">Official Team Players (<span id="pubPlayerCount">0</span>)</h3>
-            </div>
+            <div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h3 class="card-title">Official Team Players (<span id="pubPlayerCount">0</span>)</h3></div>
             <span class="badge badge-upcoming">Team Names Only</span>
           </div>
           <div class="pub-roster-grid" id="pubPlayerList"><p style="color:var(--muted);">Loading team roster...</p></div>
         </div>
 
         <div class="card" style="border-color:var(--cyan);">
-          <div class="card-header">
-            <div class="card-title-wrap">
-              <span class="sec-ic ic-emerald">🔐</span>
-              <h3 class="card-title">Member & Admin Login</h3>
-            </div>
-          </div>
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🔐</span><h3 class="card-title">Member & Admin Login</h3></div></div>
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Enter your <strong>10-digit Phone Number</strong> (e.g. <code>9876543210</code>) or <strong>Email</strong> and Password.</p>
           <div class="err-banner" id="gateErr"></div>
-
           <form id="unifiedLoginForm">
-            <div class="form-group" style="margin-bottom:12px;">
-              <label>Login ID (Phone Number or Email) *</label>
-              <input type="text" id="loginIdInput" placeholder="9876543210 or name@gmail.com" required />
-            </div>
-            <div class="form-group" style="margin-bottom:16px;">
-              <label>Password *</label>
-              <input type="password" id="loginPassInput" placeholder="Enter your password" required />
-            </div>
+            <div class="form-group" style="margin-bottom:12px;"><label>Login ID (Phone Number or Email) *</label><input type="text" id="loginIdInput" placeholder="9876543210 or name@gmail.com" required /></div>
+            <div class="form-group" style="margin-bottom:16px;"><label>Password *</label><input type="password" id="loginPassInput" placeholder="Enter your password" required /></div>
             <button type="submit" class="btn btn-emerald" id="loginSubmitBtn" style="width:100%;justify-content:center;">Sign In to Club Portal</button>
           </form>
         </div>
@@ -425,45 +375,22 @@
       </div>
 
       <div class="nav-list">
-        <button class="nav-btn active" data-tab="dashboard" data-ic="ic-emerald" data-emoji="🏟️">
-          <span class="nav-btn-left"><span class="nav-ic ic-emerald">🏟️</span>Home</span>
-        </button>
-        <button class="nav-btn" data-tab="squad" data-ic="ic-cyan" data-emoji="🏏">
-          <span class="nav-btn-left"><span class="nav-ic ic-cyan">🏏</span>Team & Stats</span>
-        </button>
-        <button class="nav-btn" data-tab="playingxi" data-ic="ic-gold" data-emoji="⭐">
-          <span class="nav-btn-left"><span class="nav-ic ic-gold">⭐</span>Playing XI</span>
-        </button>
-        <button class="nav-btn" data-tab="matches" data-ic="ic-coral" data-emoji="📅">
-          <span class="nav-btn-left"><span class="nav-ic ic-coral">📅</span>Matches</span>
-        </button>
-        <button class="nav-btn" data-tab="funds" data-ic="ic-mint" data-emoji="💰">
-          <span class="nav-btn-left"><span class="nav-ic ic-mint">💰</span>Team Funds</span>
-        </button>
-        <button class="nav-btn" data-tab="clubhub" data-ic="ic-sky" data-emoji="🎒">
-          <span class="nav-btn-left"><span class="nav-ic ic-sky">🎒</span>Notices & Kit</span>
-        </button>
-        <button class="nav-btn" data-tab="leaderboard" data-ic="ic-amber" data-emoji="🏆">
-          <span class="nav-btn-left"><span class="nav-ic ic-amber">🏆</span>Leaderboards</span>
-        </button>
-
-        <button class="nav-btn admin-nav" data-tab="requests" data-ic="ic-gold" data-emoji="📩">
-          <span class="nav-btn-left"><span class="nav-ic ic-gold">📩</span>Requests</span>
-          <span class="req-pill" id="reqCountPill">0</span>
-        </button>
-        <button class="nav-btn primary-admin-nav" data-tab="admins" data-ic="ic-violet" data-emoji="🛡️">
-          <span class="nav-btn-left"><span class="nav-ic ic-violet">🛡️</span>Co-Admins</span>
-        </button>
-        <button class="nav-btn admin-nav" data-tab="branding" data-ic="ic-pink" data-emoji="🎨">
-          <span class="nav-btn-left"><span class="nav-ic ic-pink">🎨</span>Branding</span>
-        </button>
+        <button class="nav-btn active" data-tab="dashboard" data-ic="ic-emerald" data-emoji="🏟️"><span class="nav-btn-left"><span class="nav-ic ic-emerald">🏟️</span>Home</span></button>
+        <button class="nav-btn" data-tab="squad" data-ic="ic-cyan" data-emoji="🏏"><span class="nav-btn-left"><span class="nav-ic ic-cyan">🏏</span>Team & Stats</span></button>
+        <button class="nav-btn" data-tab="playingxi" data-ic="ic-gold" data-emoji="⭐"><span class="nav-btn-left"><span class="nav-ic ic-gold">⭐</span>Playing XI</span></button>
+        <button class="nav-btn" data-tab="matches" data-ic="ic-coral" data-emoji="📅"><span class="nav-btn-left"><span class="nav-ic ic-coral">📅</span>Matches</span></button>
+        <button class="nav-btn" data-tab="funds" data-ic="ic-mint" data-emoji="💰"><span class="nav-btn-left"><span class="nav-ic ic-mint">💰</span>Team Funds</span></button>
+        <button class="nav-btn" data-tab="clubhub" data-ic="ic-sky" data-emoji="🎒"><span class="nav-btn-left"><span class="nav-ic ic-sky">🎒</span>Notices & Kit</span></button>
+        <button class="nav-btn" data-tab="leaderboard" data-ic="ic-amber" data-emoji="🏆"><span class="nav-btn-left"><span class="nav-ic ic-amber">🏆</span>Leaderboards</span></button>
+        <button class="nav-btn admin-nav" data-tab="requests" data-ic="ic-gold" data-emoji="📩"><span class="nav-btn-left"><span class="nav-ic ic-gold">📩</span>Requests</span><span class="req-pill" id="reqCountPill">0</span></button>
+        <button class="nav-btn primary-admin-nav" data-tab="admins" data-ic="ic-violet" data-emoji="🛡️"><span class="nav-btn-left"><span class="nav-ic ic-violet">🛡️</span>Co-Admins</span></button>
+        <button class="nav-btn admin-nav" data-tab="branding" data-ic="ic-pink" data-emoji="🎨"><span class="nav-btn-left"><span class="nav-ic ic-pink">🎨</span>Branding</span></button>
       </div>
     </aside>
 
     <main class="main">
       <div class="sys-alert" id="sysAlert"></div>
 
-      <!-- TOP BAR: SECTION TITLE ON LEFT + LOGGED IN ID & SIGN OUT IN TOP RIGHT CORNER -->
       <div class="topbar">
         <div class="title-wrap">
           <span class="sec-ic ic-emerald" id="pageTitleIcon">🏟️</span>
@@ -480,7 +407,6 @@
         </div>
       </div>
 
-      <!-- ADMIN QUICK ACTION BAR -->
       <div class="topbar-actions admin-only" style="width:100%;">
         <button class="btn btn-emerald btn-sm" id="openAddPlayerBtn">🏏 + Add Player</button>
         <button class="btn btn-cyan btn-sm" id="openAddMatchBtn">📅 + Log Match</button>
@@ -502,38 +428,17 @@
         </div>
 
         <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">Club Treasury</span><span class="nav-ic ic-mint">💰</span></div>
-            <div class="kpi-value" id="kpiBalance">0</div><div class="kpi-sub" id="kpiFundSub">In: 0 | Out: 0</div>
-          </div>
-          <div class="kpi-card cyan">
-            <div class="kpi-top"><span class="kpi-label">Team Members</span><span class="nav-ic ic-cyan">👥</span></div>
-            <div class="kpi-value" id="kpiSquad">0</div><div class="kpi-sub" id="kpiFit">0 Fit Players</div>
-          </div>
-          <div class="kpi-card gold">
-            <div class="kpi-top"><span class="kpi-label">Win Rate</span><span class="nav-ic ic-amber">🏆</span></div>
-            <div class="kpi-value" id="kpiWinRate">0%</div><div class="kpi-sub" id="kpiRecord">0W - 0L</div>
-          </div>
-          <div class="kpi-card coral">
-            <div class="kpi-top"><span class="kpi-label">Season Totals</span><span class="nav-ic ic-coral">🔥</span></div>
-            <div class="kpi-value" id="kpiRuns">0 Runs</div><div class="kpi-sub" id="kpiWickets">0 Wickets</div>
-          </div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Club Treasury</span><span class="nav-ic ic-mint">💰</span></div><div class="kpi-value" id="kpiBalance">0</div><div class="kpi-sub" id="kpiFundSub">In: 0 | Out: 0</div></div>
+          <div class="kpi-card cyan"><div class="kpi-top"><span class="kpi-label">Team Members</span><span class="nav-ic ic-cyan">👥</span></div><div class="kpi-value" id="kpiSquad">0</div><div class="kpi-sub" id="kpiFit">0 Fit Players</div></div>
+          <div class="kpi-card gold"><div class="kpi-top"><span class="kpi-label">Win Rate</span><span class="nav-ic ic-amber">🏆</span></div><div class="kpi-value" id="kpiWinRate">0%</div><div class="kpi-sub" id="kpiRecord">0W - 0L</div></div>
+          <div class="kpi-card coral"><div class="kpi-top"><span class="kpi-label">Season Totals</span><span class="nav-ic ic-coral">🔥</span></div><div class="kpi-value" id="kpiRuns">0 Runs</div><div class="kpi-sub" id="kpiWickets">0 Wickets</div></div>
         </div>
 
         <div class="grid-2">
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">📅</span><h3 class="card-title">Recent Match History</h3></div></div>
-            <div id="recentMatchesBox">No completed matches yet.</div>
-          </div>
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">📢</span><h3 class="card-title">Latest Team Notice</h3></div></div>
-            <div id="dashNoticeBox">No announcements posted yet.</div>
-          </div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">📅</span><h3 class="card-title">Recent Match History</h3></div></div><div id="recentMatchesBox">No completed matches yet.</div></div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">📢</span><h3 class="card-title">Latest Team Notice</h3></div></div><div id="dashNoticeBox">No announcements posted yet.</div></div>
         </div>
-        <div class="card">
-          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-mint">💰</span><h3 class="card-title">Recent Club Treasury Activity</h3></div></div>
-          <div id="recentFundsBox">No financial entries yet.</div>
-        </div>
+        <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-mint">💰</span><h3 class="card-title">Recent Club Treasury Activity</h3></div></div><div id="recentFundsBox">No financial entries yet.</div></div>
       </section>
 
       <!-- TAB 2: TEAM ROSTER -->
@@ -564,10 +469,7 @@
       <!-- TAB 3: PLAYING XI -->
       <section id="tab-playingxi" class="tab-section">
         <div class="card">
-          <div class="card-header">
-            <div class="card-title-wrap"><span class="sec-ic ic-gold">⭐</span><h3 class="card-title">Matchday Playing XI</h3></div>
-            <span class="badge badge-upcoming" id="xiCountBadge">0 / 11 Selected</span>
-          </div>
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-gold">⭐</span><h3 class="card-title">Matchday Playing XI</h3></div><span class="badge badge-upcoming" id="xiCountBadge">0 / 11 Selected</span></div>
           <div class="xi-summary" id="xiBreakdown"></div>
           <div class="xi-grid" id="xiGrid"></div>
         </div>
@@ -624,55 +526,33 @@
       <!-- TAB 6: NOTICES & KIT -->
       <section id="tab-clubhub" class="tab-section">
         <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title-wrap"><span class="sec-ic ic-amber">📢</span><h3 class="card-title">Team Notice Board</h3></div>
-              <button class="btn btn-emerald btn-sm admin-only" id="tabAddNoticeBtn">+ Post Notice</button>
-            </div>
-            <div id="noticesList"></div>
-          </div>
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title-wrap"><span class="sec-ic ic-sky">🎒</span><h3 class="card-title">Club Kit Bag & Inventory</h3></div>
-              <button class="btn btn-cyan btn-sm admin-only" id="tabAddEquipBtn">+ Add Inventory Item</button>
-            </div>
-            <div class="table-wrap"><table><thead><tr><th>Item & Category</th><th>Condition</th><th>Assigned To</th><th>Qty</th><th class="admin-only">Actions</th></tr></thead><tbody id="equipmentTableBody"></tbody></table></div>
-          </div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">📢</span><h3 class="card-title">Team Notice Board</h3></div><button class="btn btn-emerald btn-sm admin-only" id="tabAddNoticeBtn">+ Post Notice</button></div><div id="noticesList"></div></div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-sky">🎒</span><h3 class="card-title">Club Kit Bag & Inventory</h3></div><button class="btn btn-cyan btn-sm admin-only" id="tabAddEquipBtn">+ Add Inventory Item</button></div><div class="table-wrap"><table><thead><tr><th>Item & Category</th><th>Condition</th><th>Assigned To</th><th>Qty</th><th class="admin-only">Actions</th></tr></thead><tbody id="equipmentTableBody"></tbody></table></div></div>
         </div>
       </section>
 
       <!-- TAB 7: LEADERBOARDS -->
       <section id="tab-leaderboard" class="tab-section">
         <div class="grid-2">
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">🔥</span><h3 class="card-title" style="color:var(--gold);">Orange Cap — Runs</h3></div></div>
-            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th></tr></thead><tbody id="orangeCapBody"></tbody></table></div>
-          </div>
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h3 class="card-title" style="color:var(--violet);">Purple Cap — Wickets</h3></div></div>
-            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Wkts</th><th>BBI</th><th>Econ</th></tr></thead><tbody id="purpleCapBody"></tbody></table></div>
-          </div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">🔥</span><h3 class="card-title" style="color:var(--gold);">Orange Cap — Runs</h3></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th></tr></thead><tbody id="orangeCapBody"></tbody></table></div></div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h3 class="card-title" style="color:var(--violet);">Purple Cap — Wickets</h3></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>Wkts</th><th>BBI</th><th>Econ</th></tr></thead><tbody id="purpleCapBody"></tbody></table></div></div>
         </div>
         <div class="grid-2">
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">💥</span><h3 class="card-title" style="color:var(--cyan);">Sixes Machine</h3></div></div>
-            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>6s</th><th>4s</th><th>Runs</th></tr></thead><tbody id="sixesBody"></tbody></table></div>
-          </div>
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🧤</span><h3 class="card-title" style="color:var(--emerald);">Best Fielder & POTM</h3></div></div>
-            <div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Ct</th><th>St</th><th>RO</th><th>POTM</th></tr></thead><tbody id="fieldingBody"></tbody></table></div>
-          </div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">💥</span><h3 class="card-title" style="color:var(--cyan);">Sixes Machine</h3></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Mat</th><th>6s</th><th>4s</th><th>Runs</th></tr></thead><tbody id="sixesBody"></tbody></table></div></div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🧤</span><h3 class="card-title" style="color:var(--emerald);">Best Fielder & POTM</h3></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Ct</th><th>St</th><th>RO</th><th>POTM</th></tr></thead><tbody id="fieldingBody"></tbody></table></div></div>
         </div>
       </section>
 
-      <!-- TAB 8: REQUESTS & USERS -->
+      <!-- TAB 8: REQUESTS, EXISTING PLAYER ACCESS & APPROVED USERS -->
       <section id="tab-requests" class="tab-section">
         <div id="lastCreatedCredBox" class="cred-box" style="display:none;"></div>
+
         <div class="grid-2">
           <div class="card">
             <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-gold">📩</span><h3 class="card-title">Pending Requests</h3></div></div>
             <div id="requestsList">No pending requests.</div>
           </div>
+
           <div class="card">
             <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🔐</span><h3 class="card-title">Create User Login Directly</h3></div></div>
             <div class="err-banner" id="directUserErr"></div>
@@ -685,8 +565,23 @@
             </form>
           </div>
         </div>
+
+        <!-- EXISTING SQUAD PLAYERS ACCESS MANAGER -->
         <div class="card">
-          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">✅</span><h3 class="card-title">Approved Site Users (<span id="approvedCount">0</span>)</h3></div></div>
+          <div class="card-header">
+            <div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h3 class="card-title">Existing Squad Players — Give / Change Access (<span id="squadAccessCount">0</span>)</h3></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Player</th><th>Phone / Email ID</th><th>Current Access</th><th>Actions</th></tr></thead>
+              <tbody id="squadAccessBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- APPROVED SITE USERS (WITH CHANGE ACCESS + REVOKE) -->
+        <div class="card">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-mint">✅</span><h3 class="card-title">Approved Site Users (<span id="approvedCount">0</span>)</h3></div></div>
           <div id="approvedUsersList">No approved users yet.</div>
         </div>
       </section>
@@ -741,7 +636,41 @@
     </main>
   </div>
 
-  <!-- MODALS -->
+  <!-- MODAL: MANAGE / CHANGE ACCESS FOR EXISTING PLAYER OR APPROVED USER -->
+  <div class="modal-backdrop" id="accessModal">
+    <div class="modal" style="max-width:500px;">
+      <div class="modal-header"><h3>🔑 Give / Change Access Type</h3><button class="btn btn-glass btn-sm" id="closeAccessModal">Close</button></div>
+      <div class="err-banner" id="accessErr"></div>
+      <form id="accessForm">
+        <input type="hidden" id="amPlayerId" />
+        <input type="hidden" id="amOldAuthEmail" />
+        <div class="form-grid">
+          <div class="form-group"><label>Member Name *</label><input type="text" id="amName" required /></div>
+          <div class="form-group"><label>Jersey # (If in Squad)</label><input type="number" id="amJersey" min="0" max="999" value="1" /></div>
+          <div class="form-group full">
+            <label>New Access Type *</label>
+            <select id="amAccessType" required>
+              <option value="Player + User">Player + User Portal Access (In Squad + Site Login)</option>
+              <option value="Player Only">Player Only (In Squad Roster Only — No Site Login)</option>
+              <option value="User Only">User Portal Access Only (Site Login — Not in Squad)</option>
+              <option value="Co-Admin" id="amCoAdminOpt">Co-Admin (Full Management + Squad)</option>
+            </select>
+          </div>
+          <div class="form-group full" id="amLoginGroup">
+            <label>Login ID (Phone Number or Email) *</label>
+            <input type="text" id="amLoginId" placeholder="9876543210 or name@gmail.com" />
+          </div>
+          <div class="form-group full" id="amPassGroup">
+            <label>Set / Create Password (Min 6 chars — leave blank if already has login)</label>
+            <input type="text" id="amPassword" placeholder="e.g. Star@2026" />
+          </div>
+        </div>
+        <div class="modal-footer"><button type="submit" class="btn btn-emerald" id="amSubmitBtn">Save Access Changes</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- OTHER MODALS -->
   <div class="modal-backdrop" id="joinModal">
     <div class="modal" style="max-width:580px;">
       <div class="modal-header"><h3>🏏 Apply to Join / Request Access</h3><button class="btn btn-glass btn-sm" id="closeJoinModal">Close</button></div>
@@ -875,7 +804,11 @@
       if (digits.length === 10) digits = "91" + digits;
       return `${digits}@sfcc.app`;
     }
-    function formatDisplayId(authEmail) { return !authEmail ? "" : authEmail.endsWith("@sfcc.app") ? "+" + authEmail.split("@")[0] : authEmail; }
+    function formatDisplayId(authEmail) {
+      if (!authEmail) return "";
+      if (authEmail.endsWith("@sfcc.app")) return "+" + authEmail.split("@")[0];
+      return authEmail;
+    }
     function normalizeUrl(u = "") {
       u = u.trim();
       const gh = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
@@ -939,7 +872,7 @@
       const authEmail = resolveLoginId(document.getElementById("loginIdInput").value), pass = document.getElementById("loginPassInput").value;
       const btn = document.getElementById("loginSubmitBtn"); btn.disabled = true;
       try { await signInWithEmailAndPassword(auth, authEmail, pass); e.target.reset(); }
-      catch (err) { showErr("gateErr", "Login failed: Check your Phone/Email & Password (ask Admin if your login hasn't been created yet)."); }
+      catch (err) { showErr("gateErr", "Login failed: Check your Phone/Email & Password."); }
       finally { btn.disabled = false; }
     };
     document.getElementById("logoutBtn").onclick = () => signOut(auth);
@@ -998,7 +931,7 @@
       currentUser = user; userApprovedDocExists = false; unsubUserCheck.forEach(u => u()); unsubUserCheck = [];
       if (user) {
         const key = (user.email || "").toLowerCase();
-        unsubUserCheck.push(onSnapshot(adminsCol, s => { adminDocs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmins(); updateGateState(); }));
+        unsubUserCheck.push(onSnapshot(adminsCol, s => { adminDocs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmins(); renderRequests(); updateGateState(); }));
         unsubUserCheck.push(onSnapshot(doc(db, "approvedUsers", key), s => { userApprovedDocExists = s.exists(); updateGateState(); }));
       } else { matches = []; funds = []; notices = []; equipment = []; adminDocs = []; }
       updateGateState();
@@ -1021,7 +954,6 @@
       document.getElementById("pubPlayerList").innerHTML = players.map(p => `<div class="pub-player-card">${avatarHtml(p)}<div><strong style="font-size:14.5px;">${esc(p.name)}</strong>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}<div style="font-size:11.5px;color:var(--gold);font-weight:700;">#${esc(p.jersey)}</div></div></div>`).join("") || `<p style="color:var(--muted);">No players added yet.</p>`;
     }
 
-    // NAVIGATION + EMOJI BADGE SYNC
     const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG" };
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -1045,6 +977,7 @@
       if (!currentUser || !isApproved) return;
       populateSelects(); renderDashboard(); renderSquad(); renderPlayingXI();
       renderMatches(); renderFunds(); renderClubHub(); renderLeaderboards(); renderAdmins();
+      if (isAdmin) renderRequests();
     }
 
     function populateSelects() {
@@ -1186,6 +1119,173 @@
       return { authEmail, displayId };
     }
 
+    function getMemberAccessLabel(authEmail) {
+      if (!authEmail) return "Player Only";
+      const ae = authEmail.toLowerCase();
+      if (ae === PRIMARY_ADMIN_EMAIL.toLowerCase()) return "Primary Admin";
+      if (adminDocs.some(a => a.id.toLowerCase() === ae)) return "Co-Admin";
+      if (approvedUsers.some(u => u.id.toLowerCase() === ae)) return "Player + User";
+      return "Player Only";
+    }
+
+    // RENDER REQUESTS, EXISTING PLAYERS ACCESS & APPROVED USERS
+    function renderRequests() {
+      document.getElementById("reqCountPill").textContent = joinRequests.length;
+      document.getElementById("approvedCount").textContent = approvedUsers.length;
+      document.getElementById("squadAccessCount").textContent = players.length;
+
+      document.getElementById("requestsList").innerHTML = joinRequests.map(r => `<div class="req-card"><div style="display:flex;align-items:center;">${avatarHtml(r)}<div><div style="font-size:16px;font-weight:700;">#${esc(r.jersey)} ${esc(r.name)} <span class="badge badge-upcoming" style="margin-left:6px;">${esc(r.accessType || "Player + User")}</span></div><div style="font-size:12.5px;color:var(--cyan);margin-top:4px;">${esc(r.role)} &bull; ID: ${esc(r.phone)} ${r.hasAuth ? "• Password Set ✓" : ""}</div>${r.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">"${esc(r.note)}"</div>` : ""}</div></div><div style="display:flex;gap:8px;"><button class="btn btn-emerald btn-sm" onclick="openApproveModal('${esc(r.id)}')">Approve...</button> <button class="btn btn-danger btn-sm" onclick="rejectRequest('${esc(r.id)}')">Reject</button></div></div>`).join("") || `<p style="color:var(--muted);">No pending requests.</p>`;
+
+      document.getElementById("squadAccessBody").innerHTML = players.map(p => {
+        const ae = p.authEmail || (p.phone ? resolveLoginId(p.phone) : (p.email || "").toLowerCase());
+        const access = getMemberAccessLabel(ae);
+        const badgeCls = access === "Primary Admin" || access === "Co-Admin" ? "badge-cap" : access === "Player + User" ? "badge-fit" : "badge-rested";
+        return `<tr>
+          <td><strong style="color:var(--gold);">#${esc(p.jersey)}</strong></td>
+          <td><div class="player-cell">${avatarHtml(p)}<strong>${esc(p.name)}</strong></div></td>
+          <td>${esc(p.phone || p.email || formatDisplayId(ae) || "Not Set")}</td>
+          <td><span class="badge ${badgeCls}">${esc(access)}</span></td>
+          <td><button class="btn btn-cyan btn-sm" onclick="openAccessModalForPlayer('${esc(p.id)}')">🔑 Give / Change Access</button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="color:var(--muted);">No players in squad yet.</td></tr>`;
+
+      document.getElementById("approvedUsersList").innerHTML = approvedUsers.map(u => {
+        const ae = u.id.toLowerCase();
+        const linkedPlayer = players.find(p => (p.authEmail || "").toLowerCase() === ae || (p.email || "").toLowerCase() === ae);
+        const isCo = adminDocs.some(a => a.id.toLowerCase() === ae);
+        const label = isCo ? "Co-Admin" : linkedPlayer ? "Player + User" : "User Only";
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong>${esc(u.name || linkedPlayer?.name || "User")}</strong>
+            <span style="font-size:12px;color:var(--cyan);margin-left:6px;">${esc(formatDisplayId(u.displayId || u.id))}</span>
+            <span class="badge ${isCo ? "badge-cap" : linkedPlayer ? "badge-fit" : "badge-upcoming"}" style="margin-left:6px;">${esc(label)}</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-cyan btn-sm" onclick="openAccessModalForUser('${esc(u.id)}')">Change Access</button>
+            <button class="btn btn-danger btn-sm" onclick="revokeUser('${esc(u.id)}')">Revoke</button>
+          </div>
+        </div>`;
+      }).join("") || `<p style="color:var(--muted);">No approved users yet.</p>`;
+    }
+
+    // MANAGE / CHANGE ACCESS MODAL (FOR BOTH EXISTING PLAYERS & APPROVED USERS)
+    const accessModal = document.getElementById("accessModal"), amAccessType = document.getElementById("amAccessType");
+    const amLoginGroup = document.getElementById("amLoginGroup"), amPassGroup = document.getElementById("amPassGroup");
+    document.getElementById("closeAccessModal").onclick = () => accessModal.classList.remove("open");
+
+    amAccessType.addEventListener("change", () => {
+      const needsLogin = amAccessType.value !== "Player Only";
+      amLoginGroup.style.display = needsLogin ? "flex" : "none";
+      amPassGroup.style.display = needsLogin ? "flex" : "none";
+      document.getElementById("amLoginId").required = needsLogin;
+    });
+
+    window.openAccessModalForPlayer = (pid) => {
+      const p = players.find(x => x.id === pid); if (!p) return;
+      showErr("accessErr", "");
+      const ae = (p.authEmail || (p.phone ? resolveLoginId(p.phone) : (p.email || "").toLowerCase())).toLowerCase();
+      document.getElementById("amPlayerId").value = p.id;
+      document.getElementById("amOldAuthEmail").value = ae;
+      document.getElementById("amName").value = p.name || "";
+      document.getElementById("amJersey").value = p.jersey ?? 1;
+      document.getElementById("amLoginId").value = p.phone || p.email || (ae ? formatDisplayId(ae) : "");
+      document.getElementById("amPassword").value = "";
+      document.getElementById("amCoAdminOpt").style.display = isPrimaryAdmin ? "block" : "none";
+      const cur = getMemberAccessLabel(ae);
+      amAccessType.value = (cur === "Co-Admin" && isPrimaryAdmin) ? "Co-Admin" : (cur === "Player + User" ? "Player + User" : "Player Only");
+      amAccessType.dispatchEvent(new Event("change"));
+      accessModal.classList.add("open");
+    };
+
+    window.openAccessModalForUser = (userId) => {
+      const u = approvedUsers.find(x => x.id === userId); if (!u) return;
+      showErr("accessErr", "");
+      const ae = userId.toLowerCase();
+      const linkedP = players.find(p => (p.authEmail || "").toLowerCase() === ae || (p.email || "").toLowerCase() === ae);
+      const isCo = adminDocs.some(a => a.id.toLowerCase() === ae);
+      document.getElementById("amPlayerId").value = linkedP ? linkedP.id : "";
+      document.getElementById("amOldAuthEmail").value = ae;
+      document.getElementById("amName").value = u.name || linkedP?.name || "";
+      document.getElementById("amJersey").value = linkedP ? linkedP.jersey : (players.length + 1);
+      document.getElementById("amLoginId").value = formatDisplayId(u.displayId || userId);
+      document.getElementById("amPassword").value = "";
+      document.getElementById("amCoAdminOpt").style.display = isPrimaryAdmin ? "block" : "none";
+      amAccessType.value = (isCo && isPrimaryAdmin) ? "Co-Admin" : (linkedP ? "Player + User" : "User Only");
+      amAccessType.dispatchEvent(new Event("change"));
+      accessModal.classList.add("open");
+    };
+
+    document.getElementById("accessForm").onsubmit = async (e) => {
+      e.preventDefault(); showErr("accessErr", "");
+      const btn = document.getElementById("amSubmitBtn"); btn.disabled = true;
+      const pid = document.getElementById("amPlayerId").value;
+      const oldAe = document.getElementById("amOldAuthEmail").value.toLowerCase();
+      const name = document.getElementById("amName").value.trim();
+      const jersey = Number(document.getElementById("amJersey").value);
+      const newType = amAccessType.value;
+      const rawId = document.getElementById("amLoginId").value.trim();
+      const pass = document.getElementById("amPassword").value;
+
+      try {
+        let newAe = oldAe;
+        if (newType === "Player Only") {
+          if (oldAe) {
+            await deleteDoc(doc(db, "approvedUsers", oldAe));
+            if (isPrimaryAdmin) await deleteDoc(doc(db, "admins", oldAe));
+          }
+          if (!pid) {
+            await addDoc(playersCol, {
+              name, jersey, role: "All-Rounder", tier: "Main Squad", phone: rawId.includes("@") ? "" : rawId, email: rawId.includes("@") ? rawId.toLowerCase() : "", authEmail: "",
+              photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any", ageGroup: "Open / Senior",
+              status: "Fit", city: "", joined: new Date().toISOString().split("T")[0], matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
+              fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0,
+              catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
+            });
+          }
+        } else {
+          if (!rawId) throw new Error("Please enter a Phone Number or Email Login ID.");
+          if (pass && pass.length < 6) throw new Error("Password must be at least 6 characters.");
+          const res = await ensureUserAuthAndApprove(rawId, pass, name);
+          newAe = res.authEmail;
+          if (oldAe && oldAe !== newAe) {
+            await deleteDoc(doc(db, "approvedUsers", oldAe));
+            if (isPrimaryAdmin) await deleteDoc(doc(db, "admins", oldAe));
+          }
+          if (newType === "Co-Admin") {
+            if (!isPrimaryAdmin) throw new Error("Only Primary Admin can assign Co-Admin.");
+            await setDoc(doc(db, "admins", newAe), { display: rawId, label: name, addedAt: Date.now() });
+          } else if (isPrimaryAdmin) {
+            await deleteDoc(doc(db, "admins", newAe));
+          }
+
+          if (newType === "User Only" && pid) {
+            await deleteDoc(doc(db, "players", pid));
+          } else if (newType !== "User Only") {
+            if (pid) {
+              const upd = { name, jersey, authEmail: newAe };
+              if (rawId.includes("@")) upd.email = rawId.toLowerCase(); else upd.phone = rawId;
+              await updateDoc(doc(db, "players", pid), upd);
+            } else {
+              await addDoc(playersCol, {
+                name, jersey, role: "All-Rounder", tier: "Main Squad", phone: rawId.includes("@") ? "" : rawId, email: rawId.includes("@") ? rawId.toLowerCase() : "", authEmail: newAe,
+                photo: "", tag: "", batStyle: "Right-Hand Bat", bowlStyle: "None", isWk: "No", batPos: "Middle Order (4-5)", fieldPos: "Any", ageGroup: "Open / Senior",
+                status: "Fit", city: "", joined: new Date().toISOString().split("T")[0], matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
+                fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0,
+                catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false
+              });
+            }
+          }
+          if (pass) {
+            const box = document.getElementById("lastCreatedCredBox");
+            box.style.display = "block";
+            box.innerHTML = `<strong>Access Updated (${esc(newType)})!</strong> Login ID: <strong>${esc(rawId)}</strong> | Password: <strong>${esc(pass)}</strong>`;
+          }
+        }
+        accessModal.classList.remove("open");
+        showToast(`${name} updated to ${newType}!`);
+      } catch (err) { showErr("accessErr", err.message); } finally { btn.disabled = false; }
+    };
+
     const joinModal = document.getElementById("joinModal"), jAccessType = document.getElementById("jAccessType"), jPassGroup = document.getElementById("jPassGroup");
     jAccessType.addEventListener("change", () => { const needPass = jAccessType.value !== "Player Only"; jPassGroup.style.display = needPass ? "flex" : "none"; document.getElementById("jPass").required = needPass; });
     document.getElementById("pubJoinBtn").onclick = () => { document.getElementById("joinForm").reset(); tempJoinPhoto = ""; updatePreview("jPhotoPreview", "", "?"); jAccessType.dispatchEvent(new Event("change")); showErr("joinErr", ""); joinModal.classList.add("open"); };
@@ -1204,13 +1304,6 @@
         joinModal.classList.remove("open"); showToast(accessType === "Player Only" ? "Player request sent!" : "Request submitted! Sign in once Admin approves.");
       } catch (err) { showErr("joinErr", err.message); } finally { btn.disabled = false; }
     };
-
-    function renderRequests() {
-      document.getElementById("reqCountPill").textContent = joinRequests.length;
-      document.getElementById("approvedCount").textContent = approvedUsers.length;
-      document.getElementById("requestsList").innerHTML = joinRequests.map(r => `<div class="req-card"><div style="display:flex;align-items:center;">${avatarHtml(r)}<div><div style="font-size:16px;font-weight:700;">#${esc(r.jersey)} ${esc(r.name)} <span class="badge badge-upcoming" style="margin-left:6px;">${esc(r.accessType || "Player + User")}</span></div><div style="font-size:12.5px;color:var(--cyan);margin-top:4px;">${esc(r.role)} &bull; ID: ${esc(r.phone)} ${r.hasAuth ? "• Password Set ✓" : ""}</div>${r.note ? `<div style="font-size:12px;color:var(--muted);margin-top:2px;">"${esc(r.note)}"</div>` : ""}</div></div><div style="display:flex;gap:8px;"><button class="btn btn-emerald btn-sm" onclick="openApproveModal('${esc(r.id)}')">Approve...</button> <button class="btn btn-danger btn-sm" onclick="rejectRequest('${esc(r.id)}')">Reject</button></div></div>`).join("") || `<p style="color:var(--muted);">No pending requests.</p>`;
-      document.getElementById("approvedUsersList").innerHTML = approvedUsers.map(u => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);"><div><strong>${esc(u.name || "User")}</strong> <span style="font-size:12px;color:var(--cyan);margin-left:6px;">${esc(u.displayId || u.id)}</span></div><button class="btn btn-danger btn-sm" onclick="revokeUser('${esc(u.id)}')">Revoke</button></div>`).join("") || `<p style="color:var(--muted);">No approved users yet.</p>`;
-    }
 
     const approveModal = document.getElementById("approveModal"), apGrantType = document.getElementById("apGrantType"), apPassGroup = document.getElementById("apPassGroup");
     apGrantType.addEventListener("change", () => { apPassGroup.style.display = apGrantType.value !== "Player Only" ? "flex" : "none"; });
@@ -1248,7 +1341,7 @@
       } catch (err) { showErr("approveErr", err.message); } finally { btn.disabled = false; }
     };
     window.rejectRequest = async (id) => { if (confirm("Reject?")) { await deleteDoc(doc(db, "joinRequests", id)); showToast("Rejected."); } };
-    window.revokeUser = async (id) => { if (confirm(`Revoke access for ${id}?`)) { await deleteDoc(doc(db, "approvedUsers", id)); showToast("Revoked."); } };
+    window.revokeUser = async (id) => { if (confirm(`Revoke access for ${formatDisplayId(id)}?`)) { await deleteDoc(doc(db, "approvedUsers", id)); if (isPrimaryAdmin) await deleteDoc(doc(db, "admins", id)); showToast("Revoked."); } };
 
     document.getElementById("directUserForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("directUserErr", "");
@@ -1271,7 +1364,7 @@
 
     function renderAdmins() {
       document.getElementById("adminsList").innerHTML = `<div style="padding:10px;border-bottom:1px solid var(--border);"><strong>${esc(PRIMARY_ADMIN_EMAIL)}</strong> <span class="badge badge-cap">👑 Primary Admin</span></div>` +
-        adminDocs.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border);"><div><strong>${esc(a.display || a.id)}</strong>${a.label ? ` <span style="color:var(--muted);font-size:12px;">(${esc(a.label)})</span>` : ""}</div><button class="btn btn-danger btn-sm" onclick="revokeCoAdmin('${esc(a.id)}')">Revoke</button></div>`).join("");
+        adminDocs.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid var(--border);"><div><strong>${esc(a.display || formatDisplayId(a.id))}</strong>${a.label ? ` <span style="color:var(--muted);font-size:12px;">(${esc(a.label)})</span>` : ""}</div><button class="btn btn-danger btn-sm" onclick="revokeCoAdmin('${esc(a.id)}')">Revoke</button></div>`).join("");
     }
     async function grantCoAdminWithLogin(rawId, pass, label, playerId = "") {
       showErr("coAdminErr", "");
@@ -1288,7 +1381,7 @@
       try { await grantCoAdminWithLogin(rawId, pass, p?.name || rawId, pid); e.target.reset(); } catch (err) { showErr("coAdminErr", err.message); } finally { btn.disabled = false; }
     };
     document.getElementById("manualCoAdminForm").onsubmit = async (e) => { e.preventDefault(); try { await grantCoAdminWithLogin(document.getElementById("caManualId").value.trim(), document.getElementById("caManualPass").value, document.getElementById("caManualLabel").value.trim()); e.target.reset(); } catch (err) { showErr("coAdminErr", err.message); } };
-    window.revokeCoAdmin = async (id) => { if (confirm(`Revoke Co-Admin ${id}?`)) { await deleteDoc(doc(db, "admins", id)); showToast("Revoked."); } };
+    window.revokeCoAdmin = async (id) => { if (confirm(`Revoke Co-Admin ${formatDisplayId(id)}?`)) { await deleteDoc(doc(db, "admins", id)); showToast("Revoked."); } };
 
     function updatePreview(elId, photoStr, fallback = "?") { const el = document.getElementById(elId); if (safePhoto(photoStr)) el.innerHTML = `<img src="${esc(photoStr)}" alt="preview" />`; else el.textContent = fallback; }
     document.getElementById("bLogoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempClubLogo = await compressImage(e.target.files[0], 200); updatePreview("bLogoPreview", tempClubLogo); });
