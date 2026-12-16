@@ -134,18 +134,47 @@
 
     .req-pill { background: var(--gold); color: #04101f; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; }
 
-    /* TOP-RIGHT CORNER USER ID + SIGN OUT */
+    /* TOP-RIGHT CORNER PROFILE PILL + DROPDOWN */
+    .user-menu-wrap { position: relative; }
     .user-corner {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-      padding: 6px 10px; border-radius: 11px; background: rgba(128,128,128,0.10); border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 9px;
+      padding: 5px 12px 5px 6px; border-radius: 999px;
+      background: rgba(128,128,128,0.12); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer; transition: 0.2s;
     }
-    .role-status { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .user-corner:hover { border-color: var(--cyan); background: rgba(128,128,128,0.2); }
+    .user-corner-avatar {
+      width: 34px; height: 34px; margin-right: 0 !important;
+      border: 2px solid var(--emerald) !important; font-size: 12px;
+    }
+    .user-corner-name { font-size: 13px; font-weight: 700; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-caret { font-size: 11px; color: var(--muted); transition: transform 0.2s; }
+    .user-menu-wrap.open .user-caret { transform: rotate(180deg); }
+
+    .user-dropdown {
+      position: absolute; top: calc(100% + 10px); right: 0; width: 300px; max-width: calc(100vw - 24px);
+      background: var(--sidebar-bg); backdrop-filter: blur(20px);
+      border: 1px solid var(--cyan); border-radius: 16px; padding: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.48); z-index: 260; display: none;
+    }
+    .user-menu-wrap.open .user-dropdown { display: block; animation: fadeIn 0.16s ease; }
+
+    .ud-header { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .ud-head-info { min-width: 0; flex: 1; }
+    .ud-name { font-size: 15px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ud-role { font-size: 12px; font-weight: 700; color: var(--cyan); display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+    .ud-details { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; font-size: 12.5px; }
+    .ud-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(128,128,128,0.08); padding: 7px 10px; border-radius: 8px; }
+    .ud-lbl { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; flex-shrink: 0; }
+    .ud-val { color: var(--text); text-align: right; word-break: break-word; }
+    .ud-actions { display: flex; flex-direction: column; gap: 8px; }
+
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); flex-shrink: 0; }
     .dot.admin { background: var(--emerald); }
 
     /* MAIN */
     .main { margin-left: 266px; flex: 1; padding: 20px 28px; max-width: 1460px; width: 100%; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); position: relative; z-index: 90; }
     .topbar h1 { margin: 0; font-family: 'Teko', sans-serif; font-size: 36px; line-height: 1; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text); }
     .topbar-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-left: auto; }
     .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
@@ -213,6 +242,7 @@
       overflow: hidden; border: 2px solid var(--border);
     }
     .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar-md { width: 48px; height: 48px; font-size: 16px; margin-right: 0; border-color: var(--cyan); }
     .avatar-lg { width: 68px; height: 68px; font-size: 22px; margin-right: 14px; border-color: var(--gold); }
     .player-cell { display: flex; align-items: center; }
 
@@ -287,7 +317,7 @@
       .main { margin-left: 0; padding: 14px; }
       .topbar { padding-bottom: 12px; }
       .topbar h1 { font-size: 26px; }
-      .user-corner { width: 100%; justify-content: space-between; }
+      .topbar-right { width: 100%; justify-content: space-between; }
       .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
       .kpi-value { font-size: 28px; }
       .grid-2, .form-grid, .subtab-panel.active { grid-template-columns: 1fr; }
@@ -399,10 +429,34 @@
 
         <div class="topbar-right">
           <button class="btn btn-glass btn-sm theme-toggle-btn">☀️ Daylight</button>
-          <div class="user-corner">
-            <div class="role-status"><span class="dot" id="roleDot"></span><span id="roleText">User</span></div>
-            <button class="btn btn-glass btn-sm" id="myPhotoBtn" style="display:none;">📷 Photo</button>
-            <button class="btn btn-danger btn-sm" id="logoutBtn">Sign Out</button>
+
+          <!-- PROFILE CIRCLE + PLAYER NAME + DETAILS DROPDOWN -->
+          <div class="user-menu-wrap" id="userMenuWrap">
+            <button type="button" class="user-corner" id="userMenuBtn" aria-expanded="false">
+              <span class="avatar user-corner-avatar" id="userCornerAvatar">?</span>
+              <span class="user-corner-name" id="roleText">User</span>
+              <span class="user-caret">▾</span>
+            </button>
+
+            <div class="user-dropdown" id="userDropdown">
+              <div class="ud-header">
+                <span class="avatar avatar-md" id="udAvatar">?</span>
+                <div class="ud-head-info">
+                  <div class="ud-name" id="udName">User</div>
+                  <div class="ud-role"><span class="dot" id="roleDot"></span><span id="udStatusText">Approved User</span></div>
+                </div>
+              </div>
+              <div class="ud-details">
+                <div class="ud-row"><span class="ud-lbl">ID</span><strong class="ud-val" id="udId">—</strong></div>
+                <div class="ud-row"><span class="ud-lbl">Name</span><strong class="ud-val" id="udDetailName">—</strong></div>
+                <div class="ud-row"><span class="ud-lbl">Status</span><strong class="ud-val" id="udDetailStatus">—</strong></div>
+                <div class="ud-row" id="udPlayerRow" style="display:none;"><span class="ud-lbl">Details</span><strong class="ud-val" id="udPlayerInfo">—</strong></div>
+              </div>
+              <div class="ud-actions">
+                <button type="button" class="btn btn-glass btn-sm" id="myPhotoBtn" style="display:none;width:100%;justify-content:center;">📷 Update Profile Photo</button>
+                <button type="button" class="btn btn-danger btn-sm" id="logoutBtn" style="width:100%;justify-content:center;">Sign Out</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -791,6 +845,7 @@
     const brandingDoc = doc(db, "settings", "club");
 
     let currentUser = null, isAdmin = false, isPrimaryAdmin = false, isApproved = false;
+    let myApprovedDoc = null;
     let currency = "₹";
     let players = [], matches = [], funds = [], notices = [], equipment = [], joinRequests = [], approvedUsers = [], adminDocs = [];
     let unsubsAuth = [], unsubAdmin = [], unsubUserCheck = [];
@@ -867,6 +922,21 @@
     }
     try { applyBranding(JSON.parse(localStorage.getItem("cricBrandCache") || "null")); } catch {}
 
+    // PROFILE DROPDOWN TOGGLE
+    const userMenuWrap = document.getElementById("userMenuWrap");
+    const userMenuBtn = document.getElementById("userMenuBtn");
+    userMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const open = userMenuWrap.classList.toggle("open");
+      userMenuBtn.setAttribute("aria-expanded", String(open));
+    });
+    document.addEventListener("click", (e) => {
+      if (!userMenuWrap.contains(e.target)) {
+        userMenuWrap.classList.remove("open");
+        userMenuBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+
     document.getElementById("unifiedLoginForm").onsubmit = async (e) => {
       e.preventDefault(); showErr("gateErr", "");
       const authEmail = resolveLoginId(document.getElementById("loginIdInput").value), pass = document.getElementById("loginPassInput").value;
@@ -875,13 +945,17 @@
       catch (err) { showErr("gateErr", "Login failed: Check your Phone/Email & Password."); }
       finally { btn.disabled = false; }
     };
-    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+    document.getElementById("logoutBtn").onclick = () => { userMenuWrap.classList.remove("open"); signOut(auth); };
     document.getElementById("pendingLogoutBtn").onclick = () => signOut(auth);
 
     function getMyPlayer() {
       if (!currentUser) return null;
       const uEmail = (currentUser.email || "").toLowerCase();
-      return players.find(p => (p.authEmail || "").toLowerCase() === uEmail || (p.email || "").toLowerCase() === uEmail) || null;
+      return players.find(p =>
+        (p.authEmail || "").toLowerCase() === uEmail ||
+        (p.email || "").toLowerCase() === uEmail ||
+        (p.phone ? resolveLoginId(p.phone).toLowerCase() === uEmail : false)
+      ) || null;
     }
 
     function startApprovedDataListeners() {
@@ -912,27 +986,60 @@
       document.body.classList.toggle("is-primary-admin", isPrimaryAdmin);
 
       if (!currentUser) {
+        userMenuWrap.classList.remove("open");
         unsubsAuth.forEach(u => u()); unsubsAuth = []; unsubAdmin.forEach(u => u()); unsubAdmin = [];
       } else if (!isApproved) {
         document.getElementById("pendingPhoneText").textContent = `Signed in as ${formatDisplayId(uEmail)}, waiting for Admin approval.`;
       } else {
         startApprovedDataListeners();
         if (isAdmin) startAdminListeners();
-        document.getElementById("roleDot").classList.toggle("admin", isAdmin);
+
+        const me = getMyPlayer();
+        const coAdminDoc = adminDocs.find(a => a.id.toLowerCase() === uEmail);
         const displayId = formatDisplayId(uEmail);
-        document.getElementById("roleText").textContent = isPrimaryAdmin ? `Admin (${displayId})` : isAdmin ? `Co-Admin (${displayId})` : `User (${displayId})`;
+        const displayName = me?.name || myApprovedDoc?.name || coAdminDoc?.label || (isPrimaryAdmin ? "Head Admin" : displayId);
+        const roleStatus = isPrimaryAdmin ? "Primary Admin" : isAdmin ? "Co-Admin" : "Approved User";
+        const fullStatus = me ? `${roleStatus} • ${me.status || "Fit"}` : roleStatus;
+
+        // Top-right button shows circular profile picture + Player/User Name
+        document.getElementById("roleText").textContent = displayName;
+        const avatarPhoto = safePhoto(me?.photo || "");
+        ["userCornerAvatar", "udAvatar"].forEach(elId => {
+          const el = document.getElementById(elId);
+          if (avatarPhoto) el.innerHTML = `<img src="${esc(avatarPhoto)}" alt="${esc(displayName)}" />`;
+          else el.textContent = initials(displayName);
+        });
+
+        // Profile dropdown details inside it
+        document.getElementById("roleDot").classList.toggle("admin", isAdmin);
+        document.getElementById("udName").textContent = displayName;
+        document.getElementById("udStatusText").textContent = roleStatus;
+        document.getElementById("udId").textContent = displayId;
+        document.getElementById("udDetailName").textContent = displayName;
+        document.getElementById("udDetailStatus").textContent = fullStatus;
+
+        const udPlayerRow = document.getElementById("udPlayerRow");
+        if (me) {
+          udPlayerRow.style.display = "flex";
+          document.getElementById("udPlayerInfo").textContent = `#${me.jersey} • ${me.role}${me.tag ? ` (${me.tag})` : ""}`;
+          document.getElementById("myPhotoBtn").style.display = "inline-flex";
+        } else {
+          udPlayerRow.style.display = "none";
+          document.getElementById("myPhotoBtn").style.display = "none";
+        }
+
         document.getElementById("accessBannerTag").textContent = isPrimaryAdmin ? "👑 Primary Admin • Full Control" : isAdmin ? "🛡️ Co-Admin • Management Access" : "👤 Approved Team User";
-        document.getElementById("myPhotoBtn").style.display = getMyPlayer() ? "inline-flex" : "none";
         renderAll();
       }
     }
 
     onAuthStateChanged(auth, (user) => {
-      currentUser = user; userApprovedDocExists = false; unsubUserCheck.forEach(u => u()); unsubUserCheck = [];
+      currentUser = user; userApprovedDocExists = false; myApprovedDoc = null;
+      unsubUserCheck.forEach(u => u()); unsubUserCheck = [];
       if (user) {
         const key = (user.email || "").toLowerCase();
         unsubUserCheck.push(onSnapshot(adminsCol, s => { adminDocs = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAdmins(); renderRequests(); updateGateState(); }));
-        unsubUserCheck.push(onSnapshot(doc(db, "approvedUsers", key), s => { userApprovedDocExists = s.exists(); updateGateState(); }));
+        unsubUserCheck.push(onSnapshot(doc(db, "approvedUsers", key), s => { userApprovedDocExists = s.exists(); myApprovedDoc = s.exists() ? s.data() : null; updateGateState(); }));
       } else { matches = []; funds = []; notices = []; equipment = []; adminDocs = []; }
       updateGateState();
     });
@@ -1391,7 +1498,11 @@
     document.getElementById("jPhotoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempJoinPhoto = await compressImage(e.target.files[0]); updatePreview("jPhotoPreview", tempJoinPhoto); });
 
     const myPhotoModal = document.getElementById("myPhotoModal");
-    document.getElementById("myPhotoBtn").onclick = () => { const me = getMyPlayer(); tempMyPhoto = me?.photo || ""; updatePreview("myPhotoPreview", tempMyPhoto, initials(me?.name || "?")); document.getElementById("myPhotoFile").value = ""; showErr("myPhotoErr", ""); myPhotoModal.classList.add("open"); };
+    document.getElementById("myPhotoBtn").onclick = () => {
+      userMenuWrap.classList.remove("open");
+      userMenuBtn.setAttribute("aria-expanded", "false");
+      const me = getMyPlayer(); tempMyPhoto = me?.photo || ""; updatePreview("myPhotoPreview", tempMyPhoto, initials(me?.name || "?")); document.getElementById("myPhotoFile").value = ""; showErr("myPhotoErr", ""); myPhotoModal.classList.add("open");
+    };
     document.getElementById("closeMyPhotoModal").onclick = () => myPhotoModal.classList.remove("open");
     document.getElementById("myPhotoFile").addEventListener("change", async (e) => { if (!e.target.files[0]) return; tempMyPhoto = await compressImage(e.target.files[0]); updatePreview("myPhotoPreview", tempMyPhoto); });
     document.getElementById("myPhotoForm").onsubmit = async (e) => { e.preventDefault(); const me = getMyPlayer(); if (!me) return; try { await updateDoc(doc(db, "players", me.id), { photo: tempMyPhoto }); myPhotoModal.classList.remove("open"); showToast("Photo updated!"); } catch (err) { showErr("myPhotoErr", err.message); } };
