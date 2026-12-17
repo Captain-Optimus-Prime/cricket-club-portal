@@ -1111,7 +1111,8 @@
   <div class="modal-backdrop" id="noticeModal"><div class="modal" style="max-width:480px;"><div class="modal-header"><h3>📢 Post Notice</h3><button class="btn btn-glass btn-sm" id="closeNoticeModal">Close</button></div><div class="err-banner" id="noticeErr"></div><form id="noticeForm"><div class="form-group" style="margin-bottom:12px;"><label>Title *</label><input type="text" id="nTitle" required /></div><div class="form-group" style="margin-bottom:12px;"><label>Priority</label><select id="nPriority"><option value="Normal">Normal</option><option value="Important">Important</option><option value="Urgent">Urgent</option></select></div><div class="form-group" style="margin-bottom:16px;"><label>Message *</label><textarea id="nMessage" rows="3" required></textarea></div><button type="submit" class="btn btn-emerald" style="width:100%;justify-content:center;">Publish</button></form></div></div>
   <div class="modal-backdrop" id="equipModal"><div class="modal" style="max-width:520px;"><div class="modal-header"><h3>🎒 Kit / Inventory Item</h3><button class="btn btn-glass btn-sm" id="closeEquipModal">Close</button></div><div class="err-banner" id="equipErr"></div><form id="equipForm"><input type="hidden" id="editEquipId" /><div class="form-grid"><div class="form-group full"><label>Item Name *</label><input type="text" id="eName" required /></div><div class="form-group"><label>Category</label><select id="eCategory"><option value="Balls">Balls</option><option value="Bats & Pads">Bats & Pads</option><option value="Wicket-Keeping">Wicket-Keeping</option><option value="Fielding & Stumps">Stumps & Cones</option><option value="Uniforms / Jerseys">Jerseys</option><option value="First Aid">First Aid</option><option value="Kit Bag / Other">Other</option></select></div><div class="form-group"><label>Qty *</label><input type="number" id="eQty" min="0" value="1" required /></div><div class="form-group"><label>Condition</label><select id="eCondition"><option value="New">New</option><option value="Good">Good</option><option value="Needs Replacement">Needs Replacement</option></select></div><div class="form-group"><label>Assigned To</label><select id="eHolder"></select></div></div><div class="modal-footer"><button type="submit" class="btn btn-cyan">Save Item</button></div></form></div></div>
 
-  <div class="toast-box" id="toastBox"></div><script type="module">
+  <div class="toast-box" id="toastBox"></div>
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, increment, query, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
@@ -1596,8 +1597,8 @@
       const bat2 = sc.inn2Batting || [];
       const bowl2 = sc.inn2Bowling || [];
 
-      // Innings 1 Tables
-      document.getElementById("inn1BatTitle").textContent = `${myClub} — Batting`;
+      // Innings 1 Tables (Star Friends CC Batting, Pannur CC Bowling)
+      document.getElementById("inn1BatTitle").textContent = `${myClub} — Batting (1st Innings)`;
       document.getElementById("inn1BowlTitle").textContent = `${opp} — Bowling`;
 
       document.getElementById("mvBattingBody1").innerHTML = bat1.map((b, idx) => `
@@ -1627,26 +1628,19 @@
       `).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No bowling figures.</td></tr>`;
 
       // Partnerships & FOW 1
-      const fow1 = parseFowData(m.scorecard?.fow1 || [
-        "8-1 (Ramesh, 1.1 ov), 15-2 (Karthikeyan S, 2.3 ov), 15-3 (Rajesh M, 2.5 ov), 25-4 (Gopi, 6.5 ov), 36-5 (Madhan, 9.5 ov), 38-6 (MOHAMEDRIYAZ S K, 10.3 ov), 38-7 (Settu S, 11 ov), 40-8 (Ambi-ROCKSTAR, 12.1 ov), 45-9 (Vinoth P, 13.3 ov), 61-10 (Nagappan Nagappan, 16.5 ov)"
-      ]);
-      document.getElementById("inn1FowList").innerHTML = fow1.map(f => `
+      const fow1 = parseFowData(m.scorecard?.fow1 || []);
+      document.getElementById("inn1FowList").innerHTML = fow1.length ? fow1.map(f => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(128,128,128,0.08);border-radius:8px;">
           <div><strong>Wkt ${f.wktNum}: ${f.score} runs</strong> <span style="color:var(--muted);font-size:12px;">(${f.batsman} out at ${f.over} ov)</span></div>
           <span class="badge badge-fit">+${f.partRuns} runs</span>
         </div>
-      `).join("");
+      `).join("") : `<div style="color:var(--muted);padding:8px;">No FOW records recorded.</div>`;
 
-      // Innings 2 Tables
-      document.getElementById("inn2BatTitle").textContent = `${opp} — Batting`;
+      // Innings 2 Tables (Pannur CC Batting, Star Friends CC Bowling)
+      document.getElementById("inn2BatTitle").textContent = `${opp} — Batting (2nd Innings)`;
       document.getElementById("inn2BowlTitle").textContent = `${myClub} — Bowling`;
 
-      document.getElementById("mvBattingBody2").innerHTML = (bat2.length ? bat2 : [
-        { name: "A. Arunkumar", status: "c MOHAMEDRIYAZ b Nagappan", runs: 24, balls: 8, fours: 4, sixes: 1 },
-        { name: "Yuvaraj.M", status: "not out", runs: 26, balls: 18, fours: 2, sixes: 2 },
-        { name: "Muthu Kumaran", status: "c&b Ramesh", runs: 7, balls: 4, fours: 0, sixes: 1 },
-        { name: "Vinayagam", status: "not out", runs: 1, balls: 3, fours: 0, sixes: 0 }
-      ]).map((b, idx) => `
+      document.getElementById("mvBattingBody2").innerHTML = bat2.map((b, idx) => `
         <tr>
           <td>${idx + 1}</td>
           <td><strong>${esc(b.name)}</strong></td>
@@ -1657,13 +1651,9 @@
           <td>${b.sixes || 0}</td>
           <td>${calcSR(b.runs, b.balls)}</td>
         </tr>
-      `).join("");
+      `).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No 2nd innings batting recorded.</td></tr>`;
 
-      document.getElementById("mvBowlingBody2").innerHTML = (bowl2.length ? bowl2 : [
-        { name: "Ramesh (c)", overs: 2, maidens: 0, conceded: 32, wickets: 1, dots: 3 },
-        { name: "Nagappan Nagappan", overs: 2.3, maidens: 0, conceded: 15, wickets: 1, dots: 9 },
-        { name: "Rajesh M", overs: 1, maidens: 0, conceded: 15, wickets: 0, dots: 3 }
-      ]).map((bw, idx) => `
+      document.getElementById("mvBowlingBody2").innerHTML = bowl2.map((bw, idx) => `
         <tr>
           <td>${idx + 1}</td>
           <td><strong>${esc(bw.name)}</strong></td>
@@ -1674,7 +1664,7 @@
           <td><strong style="color:var(--gold);">${bw.dots || 0}</strong></td>
           <td>${calcEcon(bw.conceded, bw.overs)}</td>
         </tr>
-      `).join("");
+      `).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No 2nd innings bowling figures.</td></tr>`;
 
       renderPhasesTable();
       renderAdvancedInsights(m, bat1, bowl1, fow1);
@@ -1905,7 +1895,7 @@
     }
 
     // =========================================================================
-    // CRICHEROES EXCEL (.XLSX) & CSV SMART PARSER
+    // SHEET-BY-SHEET ACCURATE CRICHEROES PARSER
     // =========================================================================
     const importModal = document.getElementById("importModal");
     const excelDropBox = document.getElementById("excelDropBox");
@@ -1964,7 +1954,7 @@
     async function processExcelFile(file) {
       showErr("importErr", "");
       try {
-        excelDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes File...</strong><div style="font-size:12px;color:var(--muted);">Extracting sheets and fall of wickets...</div>`;
+        excelDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading Sheet by Sheet...</strong><div style="font-size:12px;color:var(--muted);">Analyzing Sheet 1 Overview, Sheet 3 (1st Innings) & Sheet 4 (2nd Innings)...</div>`;
         const data = await file.arrayBuffer();
         const workbook = XLSX.read(data, { type: "array" });
         parseExcelWorkbook(workbook);
@@ -2057,11 +2047,85 @@
       addImportRow({ rawName: "New Player", batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false });
     };
 
-    function parseCricHeroesCsv(csvText) {
+    function parseSingleInningsSheet(sheet, inningsObj) {
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      let currentSection = "header";
+
+      rows.forEach(row => {
+        if (!row || !row.length) return;
+        const line = row.map(c => String(c ?? "").trim()).join(",");
+
+        // Batting table starts ONLY at "No,Batsman,Status,R,B" (Prevents Sheet 1 summary rows)
+        if (/No,Batsman,Status,R,B/i.test(line)) {
+          currentSection = "batting";
+          return;
+        }
+        // Bowling table starts at "No,Bowler,O,M,R,W"
+        if (/No,Bowler,O,M,R,W/i.test(line)) {
+          currentSection = "bowling";
+          return;
+        }
+        // Fall of wickets section
+        if (/Fall of Wickets/i.test(line)) {
+          currentSection = "fow";
+          return;
+        }
+
+        if (currentSection === "batting") {
+          // If hit Extras or Total, stop batting
+          if (/Extras:|Total:/i.test(line)) return;
+          if (/^\d+,/.test(line)) {
+            const bName = cleanPlayerName(row[1]);
+            if (bName) {
+              const status = String(row[2] || "out");
+              const notOut = /not out/i.test(status);
+              inningsObj.batting.push({
+                num: row[0],
+                name: bName,
+                status: status,
+                notOut: notOut,
+                runs: Number(row[3] || 0),
+                balls: Number(row[4] || 0),
+                min: Number(row[5] || 0),
+                fours: Number(row[6] || 0),
+                sixes: Number(row[7] || 0),
+                sr: Number(row[8] || 0)
+              });
+            }
+          }
+        } else if (currentSection === "bowling") {
+          if (/^\d+,/.test(line)) {
+            const bwName = cleanPlayerName(row[1]);
+            if (bwName) {
+              inningsObj.bowling.push({
+                num: row[0],
+                name: bwName,
+                overs: Number(row[2] || 0),
+                maidens: Number(row[3] || 0),
+                conceded: Number(row[4] || 0),
+                wickets: Number(row[5] || 0),
+                dots: Number(row[6] || 0),
+                foursConceded: Number(row[7] || 0),
+                sixesConceded: Number(row[8] || 0),
+                wd: Number(row[9] || 0),
+                nb: Number(row[10] || 0),
+                econ: Number(row[11] || 0)
+              });
+            }
+          }
+        } else if (currentSection === "fow") {
+          const fowStr = line.replace(/^["']|["']$/g, "").trim();
+          if (fowStr && !/PUDUPATTU|CricHeroes/i.test(fowStr)) {
+            inningsObj.fow.push(fowStr);
+          }
+        }
+      });
+    }
+
+    function parseExcelWorkbook(workbook) {
       showErr("importErr", "");
       try {
-        const lines = csvText.split(/\r?\n/).map(l => l.trim());
-        
+        const sheetNames = workbook.SheetNames;
         let matchInfo = {
           opponent: "Pannur Cc",
           ourTeam: "Star Friends Cricket Club",
@@ -2073,12 +2137,92 @@
           ourScore: "61/10 (16.5 Ov)",
           oppScore: "62/2 (5.3 Ov)"
         };
+        const inn1 = { team: "Star Friends Cricket Club", batting: [], bowling: [], fow: [] };
+        const inn2 = { team: "Pannur Cc", batting: [], bowling: [], fow: [] };
 
+        // SHEET 1: Match Overview
+        if (sheetNames.length >= 1) {
+          const s1 = workbook.Sheets[sheetNames[0]];
+          const s1Rows = XLSX.utils.sheet_to_json(s1, { header: 1 });
+          s1Rows.forEach(row => {
+            if (!row || !row.length) return;
+            const rStr = row.join(" ");
+            if (/Ground/i.test(rStr)) {
+              const idx = row.findIndex(c => String(c).includes("Ground"));
+              if (idx !== -1 && row[idx + 1]) matchInfo.ground = String(row[idx + 1]).trim();
+            }
+            if (/Date/i.test(rStr)) {
+              const idx = row.findIndex(c => String(c).includes("Date"));
+              if (idx !== -1 && row[idx + 1]) {
+                const dm = String(row[idx + 1]).match(/\b\d{4}-\d{2}-\d{2}\b/);
+                if (dm) matchInfo.date = dm[0];
+              }
+            }
+            if (/Toss/i.test(rStr)) {
+              const idx = row.findIndex(c => String(c).includes("Toss"));
+              if (idx !== -1 && row[idx + 1]) matchInfo.toss = String(row[idx + 1]).trim();
+            }
+            if (/Result/i.test(rStr)) {
+              const idx = row.findIndex(c => String(c).includes("Result"));
+              if (idx !== -1 && row[idx + 1]) {
+                const res = String(row[idx + 1]).trim();
+                matchInfo.margin = res;
+                matchInfo.result = res.toLowerCase().includes("star friends") ? "Won" : "Lost";
+              }
+            }
+            if (/Total/i.test(rStr)) {
+              const idx = row.findIndex(c => String(c).includes("Total"));
+              if (idx !== -1 && row[idx + 1]) {
+                const totalStr = String(row[idx + 1]);
+                const sm = totalStr.match(/([A-Za-z0-9\s]+?\d{1,3}\/\d{1,2}\s*\([^)]+\))/g);
+                if (sm && sm.length >= 2) {
+                  matchInfo.ourScore = sm[0].replace(/^.*?Total/i, "").trim();
+                  matchInfo.oppScore = sm[1].trim();
+                }
+              }
+            }
+          });
+        }
+
+        // SHEET 3: 1st Innings (Star Friends CC Batting, Pannur CC Bowling)
+        if (sheetNames.length >= 3) {
+          const s3 = workbook.Sheets[sheetNames[2]];
+          parseSingleInningsSheet(s3, inn1);
+        }
+
+        // SHEET 4: 2nd Innings (Pannur CC Batting, Star Friends CC Bowling)
+        if (sheetNames.length >= 4) {
+          const s4 = workbook.Sheets[sheetNames[3]];
+          parseSingleInningsSheet(s4, inn2);
+        }
+
+        applyParsedMatchData(matchInfo, inn1, inn2);
+      } catch (err) {
+        showErr("importErr", "Failed to parse Excel: " + err.message);
+      }
+    }
+
+    function parseCricHeroesCsv(csvText) {
+      showErr("importErr", "");
+      try {
+        const lines = csvText.split(/\r?\n/).map(l => l.trim());
+        let matchInfo = {
+          opponent: "Pannur Cc",
+          ourTeam: "Star Friends Cricket Club",
+          ground: "Pudupattu, Kaveripakkam",
+          date: "2026-12-06",
+          toss: "Star Friends Cricket Club opt to bat",
+          result: "Lost",
+          margin: "Pannur Cc won by 8 wickets",
+          ourScore: "61/10 (16.5 Ov)",
+          oppScore: "62/2 (5.3 Ov)"
+        };
         const inn1 = { team: "Star Friends Cricket Club", batting: [], bowling: [], fow: [] };
         const inn2 = { team: "Pannur Cc", batting: [], bowling: [], fow: [] };
 
         let currentSection = "meta";
         let activeInnings = inn1;
+        let battingTablesEncountered = 0;
 
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
@@ -2112,18 +2256,10 @@
             }
           }
 
-          if (line.includes("(1st Innings)") || line.includes("Star Friends Cricket Club 61/10")) {
-            activeInnings = inn1;
-            currentSection = "inn_header";
-            continue;
-          }
-          if (line.includes("Pannur Cc 62/2") || (line.includes("(1st Innings)") && line.includes("Pannur Cc"))) {
-            activeInnings = inn2;
-            currentSection = "inn_header";
-            continue;
-          }
-
+          // Strict Batting Header Recognition
           if (/^No,Batsman,Status,R,B/i.test(line)) {
+            battingTablesEncountered++;
+            activeInnings = battingTablesEncountered === 1 ? inn1 : inn2;
             currentSection = "batting";
             continue;
           }
@@ -2137,6 +2273,7 @@
           }
 
           if (currentSection === "batting") {
+            if (/^Extras:|^Total:/i.test(line)) continue;
             if (/^\d+,/.test(line)) {
               const parts = line.split(",").map(p => p.trim());
               const bName = cleanPlayerName(parts[1]);
@@ -2184,82 +2321,79 @@
           }
         }
 
-        currentParsedScorecard = { matchInfo, inn1, inn2 };
-
-        document.getElementById("impOurTeam").value = matchInfo.ourTeam;
-        document.getElementById("impOpponent").value = matchInfo.opponent;
-        document.getElementById("impDate").value = matchInfo.date;
-        document.getElementById("impVenue").value = matchInfo.ground;
-        document.getElementById("impToss").value = matchInfo.toss;
-        document.getElementById("impResult").value = matchInfo.result;
-        document.getElementById("impMargin").value = matchInfo.margin;
-        document.getElementById("impOurScore").value = matchInfo.ourScore;
-        document.getElementById("impOppScore").value = matchInfo.oppScore;
-
-        impPlayerRows.innerHTML = "";
-        const squadRowsMap = new Map();
-
-        inn1.batting.forEach(b => {
-          const squad = matchSquadPlayer(b.name);
-          const key = squad ? squad.id : b.name.toLowerCase();
-          squadRowsMap.set(key, {
-            rawName: squad ? squad.name : b.name,
-            playerId: squad ? squad.id : "",
-            batted: true,
-            runs: b.runs,
-            balls: b.balls,
-            fours: b.fours,
-            sixes: b.sixes,
-            notOut: b.notOut,
-            overs: 0,
-            maidens: 0,
-            conceded: 0,
-            wickets: 0,
-            catches: 0,
-            potm: false
-          });
-        });
-
-        inn2.bowling.forEach(bw => {
-          const squad = matchSquadPlayer(bw.name);
-          const key = squad ? squad.id : bw.name.toLowerCase();
-          const existing = squadRowsMap.get(key) || {
-            rawName: squad ? squad.name : bw.name,
-            playerId: squad ? squad.id : "",
-            batted: false,
-            runs: 0,
-            balls: 0,
-            fours: 0,
-            sixes: 0,
-            notOut: false,
-            overs: 0,
-            maidens: 0,
-            conceded: 0,
-            wickets: 0,
-            catches: 0,
-            potm: false
-          };
-          existing.overs = bw.overs;
-          existing.maidens = bw.maidens;
-          existing.conceded = bw.conceded;
-          existing.wickets = bw.wickets;
-          squadRowsMap.set(key, existing);
-        });
-
-        squadRowsMap.forEach(row => addImportRow(row));
-        showToast(`Parsed complete CricHeroes scorecard (${inn1.batting.length} batters, ${inn2.bowling.length} bowlers)!`);
+        applyParsedMatchData(matchInfo, inn1, inn2);
       } catch (err) {
-        showErr("importErr", "Failed to parse scorecard: " + err.message);
+        showErr("importErr", "Failed to parse CSV: " + err.message);
       }
     }
 
-    function parseExcelWorkbook(workbook) {
-      let combinedCsv = "";
-      workbook.SheetNames.forEach(sheetName => {
-        const sheet = workbook.Sheets[sheetName];
-        combinedCsv += XLSX.utils.sheet_to_csv(sheet) + "\n";
+    function applyParsedMatchData(matchInfo, inn1, inn2) {
+      currentParsedScorecard = { matchInfo, inn1, inn2 };
+
+      document.getElementById("impOurTeam").value = matchInfo.ourTeam;
+      document.getElementById("impOpponent").value = matchInfo.opponent;
+      document.getElementById("impDate").value = matchInfo.date;
+      document.getElementById("impVenue").value = matchInfo.ground;
+      document.getElementById("impToss").value = matchInfo.toss;
+      document.getElementById("impResult").value = matchInfo.result;
+      document.getElementById("impMargin").value = matchInfo.margin;
+      document.getElementById("impOurScore").value = matchInfo.ourScore;
+      document.getElementById("impOppScore").value = matchInfo.oppScore;
+
+      impPlayerRows.innerHTML = "";
+      const squadRowsMap = new Map();
+
+      // Only Innings 1 Batting (Star Friends CC)
+      inn1.batting.forEach(b => {
+        const squad = matchSquadPlayer(b.name);
+        const key = squad ? squad.id : b.name.toLowerCase();
+        squadRowsMap.set(key, {
+          rawName: squad ? squad.name : b.name,
+          playerId: squad ? squad.id : "",
+          batted: true,
+          runs: b.runs,
+          balls: b.balls,
+          fours: b.fours,
+          sixes: b.sixes,
+          notOut: b.notOut,
+          overs: 0,
+          maidens: 0,
+          conceded: 0,
+          wickets: 0,
+          catches: 0,
+          potm: false
+        });
       });
-      parseCricHeroesCsv(combinedCsv);
+
+      // Only Innings 2 Bowling (Star Friends CC Bowlers)
+      inn2.bowling.forEach(bw => {
+        const squad = matchSquadPlayer(bw.name);
+        const key = squad ? squad.id : bw.name.toLowerCase();
+        const existing = squadRowsMap.get(key) || {
+          rawName: squad ? squad.name : bw.name,
+          playerId: squad ? squad.id : "",
+          batted: false,
+          runs: 0,
+          balls: 0,
+          fours: 0,
+          sixes: 0,
+          notOut: false,
+          overs: 0,
+          maidens: 0,
+          conceded: 0,
+          wickets: 0,
+          catches: 0,
+          potm: false
+        };
+        existing.overs = bw.overs;
+        existing.maidens = bw.maidens;
+        existing.conceded = bw.conceded;
+        existing.wickets = bw.wickets;
+        squadRowsMap.set(key, existing);
+      });
+
+      squadRowsMap.forEach(row => addImportRow(row));
+      showToast(`Parsed: ${inn1.batting.length} Star Friends batters in 1st Innings!`);
     }
 
     commitImportBtn.onclick = async () => {
@@ -2387,7 +2521,7 @@
           motm: potmNames.join(", "),
           notes: "Imported via CricHeroes Scorecard Parser",
           scorecard: {
-            batting: scorecardBatting,
+            batting: currentParsedScorecard?.inn1?.batting || scorecardBatting,
             bowling: currentParsedScorecard?.inn1?.bowling || [],
             inn2Batting: currentParsedScorecard?.inn2?.batting || [],
             inn2Bowling: scorecardBowling,
@@ -2406,18 +2540,108 @@
       }
     };
 
+    // =========================================================================
+    // CRUD OPERATIONS (FIXED DELETE & EDIT BUTTONS)
+    // =========================================================================
+    window.removePlayer = async (id) => {
+      if (!confirm("Are you sure you want to delete this player?")) return;
+      try {
+        await deleteDoc(doc(db, "players", id));
+        showToast("Player deleted successfully.");
+      } catch (err) {
+        console.error("Delete player failed:", err);
+        alert("Could not delete player: " + err.message);
+      }
+    };
+
+    window.removeMatch = async (id) => {
+      if (!confirm("Are you sure you want to delete this match record?")) return;
+      try {
+        await deleteDoc(doc(db, "matches", id));
+        showToast("Match record deleted.");
+      } catch (err) {
+        console.error("Delete match failed:", err);
+        alert("Could not delete match: " + err.message);
+      }
+    };
+
+    window.removeFund = async (id) => {
+      if (!confirm("Are you sure you want to delete this fund entry?")) return;
+      try {
+        await deleteDoc(doc(db, "funds", id));
+        showToast("Fund entry deleted.");
+      } catch (err) {
+        console.error("Delete fund failed:", err);
+        alert("Could not delete fund: " + err.message);
+      }
+    };
+
+    window.removeNotice = async (id) => {
+      if (!confirm("Are you sure you want to delete this notice?")) return;
+      try {
+        await deleteDoc(doc(db, "notices", id));
+        showToast("Notice deleted.");
+      } catch (err) {
+        console.error("Delete notice failed:", err);
+        alert("Could not delete notice: " + err.message);
+      }
+    };
+
+    window.removeEquip = async (id) => {
+      if (!confirm("Are you sure you want to delete this inventory item?")) return;
+      try {
+        await deleteDoc(doc(db, "equipment", id));
+        showToast("Inventory item deleted.");
+      } catch (err) {
+        console.error("Delete equip failed:", err);
+        alert("Could not delete item: " + err.message);
+      }
+    };
+
+    window.rejectRequest = async (id) => {
+      if (!confirm("Reject this membership request?")) return;
+      try {
+        await deleteDoc(doc(db, "joinRequests", id));
+        showToast("Request rejected.");
+      } catch (err) {
+        console.error("Reject request failed:", err);
+        alert("Could not reject request: " + err.message);
+      }
+    };
+
+    window.revokeUser = async (id) => {
+      if (!confirm(`Revoke portal access for ${formatDisplayId(id)}?`)) return;
+      try {
+        await deleteDoc(doc(db, "approvedUsers", id));
+        if (isPrimaryAdmin) await deleteDoc(doc(db, "admins", id));
+        showToast("User access revoked.");
+      } catch (err) {
+        console.error("Revoke user failed:", err);
+        alert("Could not revoke user: " + err.message);
+      }
+    };
+
+    window.revokeCoAdmin = async (id) => {
+      if (!confirm(`Revoke Co-Admin permissions for ${formatDisplayId(id)}?`)) return;
+      try {
+        await deleteDoc(doc(db, "admins", id));
+        showToast("Co-Admin revoked.");
+      } catch (err) {
+        console.error("Revoke co-admin failed:", err);
+        alert("Could not revoke co-admin: " + err.message);
+      }
+    };
+
     const fundModal = document.getElementById("fundModal"), fundForm = document.getElementById("fundForm"), fPlayerSelect = document.getElementById("fPlayerSelect"), fCustomPartyGroup = document.getElementById("fCustomPartyGroup");
     fPlayerSelect.addEventListener("change", () => { fCustomPartyGroup.style.display = fPlayerSelect.value ? "none" : "flex"; });
     const openFund = () => { fundForm.reset(); showErr("fundErr", ""); populateSelects(); fCustomPartyGroup.style.display = "flex"; document.getElementById("fDate").value = new Date().toISOString().split("T")[0]; fundModal.classList.add("open"); };
     document.getElementById("openAddFundBtn").onclick = openFund; document.getElementById("tabAddFundBtn").onclick = openFund; document.getElementById("closeFundModal").onclick = () => fundModal.classList.remove("open");
     fundForm.onsubmit = async (e) => { e.preventDefault(); showErr("fundErr", ""); const pid = fPlayerSelect.value, sp = players.find(p => p.id === pid); try { await addDoc(fundsCol, { type: document.getElementById("fType").value, amount: Number(document.getElementById("fAmount").value), category: document.getElementById("fCategory").value, mode: document.getElementById("fMode").value, playerId: pid || "", party: sp ? sp.name : (document.getElementById("fParty").value.trim() || "Club / External"), date: document.getElementById("fDate").value, title: document.getElementById("fTitle").value.trim() }); fundModal.classList.remove("open"); showToast("Fund saved!"); } catch (err) { showErr("fundErr", err.message); } };
-    window.removeFund = async (id) => { if (confirm("Delete fund?")) { await deleteDoc(doc(db, "funds", id)); showToast("Deleted."); } };
 
     const noticeModal = document.getElementById("noticeModal");
     document.getElementById("tabAddNoticeBtn").onclick = () => { document.getElementById("noticeForm").reset(); showErr("noticeErr", ""); noticeModal.classList.add("open"); };
     document.getElementById("closeNoticeModal").onclick = () => noticeModal.classList.remove("open");
     document.getElementById("noticeForm").onsubmit = async (e) => { e.preventDefault(); showErr("noticeErr", ""); try { await addDoc(noticesCol, { title: document.getElementById("nTitle").value.trim(), message: document.getElementById("nMessage").value.trim(), priority: document.getElementById("nPriority").value, createdAt: Date.now() }); noticeModal.classList.remove("open"); showToast("Notice posted!"); } catch (err) { showErr("noticeErr", err.message); } };
-    window.removeNotice = async (id) => { await deleteDoc(doc(db, "notices", id)); showToast("Deleted."); };
 
     const equipModal = document.getElementById("equipModal"), equipForm = document.getElementById("equipForm");
     document.getElementById("tabAddEquipBtn").onclick = () => { equipForm.reset(); showErr("equipErr", ""); populateSelects(); document.getElementById("editEquipId").value = ""; equipModal.classList.add("open"); };
@@ -2425,7 +2649,6 @@
     window.editEquip = (id) => { const eq = equipment.find(x => x.id === id); if (!eq) return; showErr("equipErr", ""); populateSelects(); document.getElementById("editEquipId").value = eq.id; document.getElementById("eName").value = eq.name || ""; document.getElementById("eCategory").value = eq.category || "Balls"; document.getElementById("eQty").value = eq.qty ?? 1; document.getElementById("eCondition").value = eq.condition || "Good"; document.getElementById("eHolder").value = eq.holder || "Club Kit Bag"; equipModal.classList.add("open"); };
     equipForm.onsubmit = async (e) => { e.preventDefault(); showErr("equipErr", ""); const id = document.getElementById("editEquipId").value; const data = { name: document.getElementById("eName").value.trim(), category: document.getElementById("eCategory").value, qty: Number(document.getElementById("eQty").value), condition: document.getElementById("eCondition").value, holder: document.getElementById("eHolder").value }; try { if (id) await updateDoc(doc(db, "equipment", id), data); else await addDoc(equipCol, data); equipModal.classList.remove("open"); showToast("Inventory saved!"); } catch (err) { showErr("equipErr", err.message); } };
     window.adjustEquip = async (id, d) => { const item = equipment.find(x => x.id === id); if (item && !(item.qty <= 0 && d < 0)) await updateDoc(doc(db, "equipment", id), { qty: increment(d) }); };
-    window.removeEquip = async (id) => { if (confirm("Remove item?")) { await deleteDoc(doc(db, "equipment", id)); showToast("Removed."); } };
 
     document.getElementById("brandingForm").onsubmit = async (e) => { e.preventDefault(); await setDoc(brandingDoc, { name: document.getElementById("bName").value.trim(), crest: document.getElementById("bCrest").value.trim().toUpperCase(), logo: tempClubLogo, tag: document.getElementById("bTag").value.trim(), currency: document.getElementById("bCurrency").value, cricHeroesUrl: safeUrl(document.getElementById("bCricHeroesUrl").value), stadiumImg: normalizeUrl(document.getElementById("bStadiumImg").value), heroImg: normalizeUrl(document.getElementById("bHeroImg").value) }, { merge: true }); showToast("Branding, CricHeroes link & Backgrounds updated!"); };
 
