@@ -1644,10 +1644,6 @@
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, increment, query, orderBy, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // CORE DOM HELPERS (FIXES ALL UNRESPONSIVE BUTTONS)
-    const $ = (id) => document.getElementById(id);
-    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
-
     const firebaseConfig = {
       apiKey: "AIzaSyAk35GM-sO6MCAPltpzedhZE7S2reWxR-w",
       authDomain: "sfcc-11.firebaseapp.com",
@@ -1911,7 +1907,7 @@
       document.getElementById("pubPlayerList").innerHTML = mainList.map(p => `<div class="pub-player-card">${avatarHtml(p)}<div><strong style="font-size:14.5px;">${esc(p.name)}</strong>${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}<div style="font-size:11.5px;color:var(--gold);font-weight:700;">#${esc(p.jersey)}</div></div></div>`).join("") || `<p style="color:var(--muted);">No main squad players added yet.</p>`;
     }
 
-    const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", livescorer: "Live Match Scorer", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG", pdfconverter: "CricHeroes PDF to Excel Converter", oppanalysis: "Opponent Analysis", oppteams: "Saved Opponent Teams" };
+    const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG", pdfconverter: "CricHeroes PDF to Excel Converter" };
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
@@ -4607,100 +4603,48 @@
     $("lsBackTo1Btn").onclick = () => setLsStep(1);
     $("lsBackTo2Btn").onclick = () => setLsStep(2);
 
-    // --- POPULATE DROPDOWNS ON ENTERING STEP 3 ---
     $("lsToStep3Btn").onclick = () => {
-      const t1 = $("lsTeam1").value.trim() || "Team 1";
-      const t2 = $("lsTeam2").value.trim() || "Team 2";
-      const tw = $("lsTossWinner").value === "team1" ? t1 : t2;
-      const td = $("lsTossDecision").value;
+      const t1 = $("lsTeam1").value.trim(), t2 = $("lsTeam2").value.trim();
+      const tw = $("lsTossWinner").value === "team1" ? t1 : t2, td = $("lsTossDecision").value;
       const batFirst = (tw === t1 && td === "bat") || (tw === t2 && td === "bowl") ? t1 : t2;
       const bowlFirst = batFirst === t1 ? t2 : t1;
-
-      $("lsBatHdr").textContent = `🏏 Batting Openers — ${batFirst}`;
-      $("lsBowlHdr").textContent = `🎯 Opening Bowler — ${bowlFirst}`;
-
-      // Assemble Batting squad list
-      let batList = [];
-      if (isOurTeamName(batFirst) || batFirst === t1) {
-        batList = lsPickedSq1.size ? Array.from(lsPickedSq1) : players.map(p => p.name);
-      } else {
-        batList = $("lsSq2Input").value.split(",").map(s => s.trim()).filter(Boolean);
-      }
-
-      // Assemble Bowling squad list
-      let bowlList = [];
-      if (isOurTeamName(bowlFirst) || bowlFirst === t1) {
-        bowlList = lsPickedSq1.size ? Array.from(lsPickedSq1) : players.map(p => p.name);
-      } else {
-        bowlList = $("lsSq2Input").value.split(",").map(s => s.trim()).filter(Boolean);
-      }
-
-      // Add all team squad members as fallback option
-      const clubNames = players.map(p => p.name);
-
-      const makeOptions = (squadList, defaultLabel) => {
-        let h = `<option value="">-- ${defaultLabel} --</option>`;
-        if (squadList.length) {
-          h += `<optgroup label="Squad Players">` + squadList.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("") + `</optgroup>`;
-        }
-        if (clubNames.length) {
-          h += `<optgroup label="SFCC Players">` + clubNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("") + `</optgroup>`;
-        }
-        h += `<option value="__CUSTOM__">✍️ Enter Custom Name...</option>`;
-        return h;
-      };
-
-      const selStr = $("lsSelectStriker");
-      const selNon = $("lsSelectNonStriker");
-      const selBwl = $("lsSelectBowler");
-
-      selStr.innerHTML = makeOptions(batList, "Choose Striker");
-      selNon.innerHTML = makeOptions(batList, "Choose Non-Striker");
-      selBwl.innerHTML = makeOptions(bowlList, "Choose Bowler");
-
-      // Auto-preselect first 2 distinct batters and 1st bowler if available
-      if (batList[0]) selStr.value = batList[0];
-      if (batList[1]) selNon.value = batList[1];
-      if (bowlList[0]) selBwl.value = bowlList[0];
-
-      // Hook toggle for custom input fields if user picks "Enter Custom Name"
-      const bindCustomToggle = (sel, input) => {
-        sel.onchange = () => {
-          if (sel.value === "__CUSTOM__") {
-            input.style.display = "block";
-            input.focus();
-          } else {
-            input.style.display = "none";
-          }
-        };
-      };
-      bindCustomToggle(selStr, $("lsCustomStriker"));
-      bindCustomToggle(selNon, $("lsCustomNonStriker"));
-      bindCustomToggle(selBwl, $("lsCustomBowler"));
-
+      $("lsBatHdr").textContent = `🏏 Batting — ${batFirst}`;
+      $("lsBowlHdr").textContent = `🎯 Bowling — ${bowlFirst}`;
       setLsStep(3);
     };
 
-    // --- LAUNCH MATCH USING VALUES FROM THE DROPDOWNS ---
+    window.pickInitPlayer = (role) => {
+      const label = role === "striker" ? "Opening Striker" : role === "nonStriker" ? "Non-Striker" : "Opening Bowler";
+      const val = prompt(`Enter ${label} Name:`, lsInitPicks[role] || "");
+      if (val && val.trim()) {
+        lsInitPicks[role] = val.trim();
+        const cap = role === "striker" ? "Striker" : role === "nonStriker" ? "NonStriker" : "Bowler";
+        $(`lbl${cap}`).textContent = val.trim();
+        $(`av${cap}`).textContent = initials(val.trim());
+        $(`card${cap}`).classList.add("filled");
+      }
+    };
+
+    // SCHEDULE MATCH FOR LATER (SAVES AS UPCOMING IN MATCHES TAB)
+    $("lsScheduleOnlyBtn").onclick = async () => {
+      showErr("liveSetupErr", "");
+      const t2 = $("lsTeam2").value.trim(), v = $("lsVenue").value.trim(), d = $("lsDate").value;
+      if (!t2 || !v || !d) return showErr("liveSetupErr", "Enter Opponent, Venue, and Date to schedule.");
+      try {
+        await addDoc(matchesCol, {
+          opponent: t2, date: d, venue: v, format: `${lsMatchType} (${$("lsOvers").value} Ov)`,
+          result: "Upcoming", toss: "TBD", notes: `Ball: ${lsBallType}, Pitch: ${$("lsPitchType").value}`
+        });
+        showToast(`Scheduled vs ${t2} in Matches!`);
+      } catch (e) { showErr("liveSetupErr", e.message); }
+    };
+
+    // LAUNCH LIVE MATCH & PERSIST TO LOCALSTORAGE + FIRESTORE
     $("lsLaunchMatchBtn").onclick = async () => {
       showErr("liveSetupErr", "");
-
-      const getFinalName = (selId, customId) => {
-        const val = $(selId).value;
-        return val === "__CUSTOM__" ? $(customId).value.trim() : val.trim();
-      };
-
-      const striker = getFinalName("lsSelectStriker", "lsCustomStriker");
-      const nonStriker = getFinalName("lsSelectNonStriker", "lsCustomNonStriker");
-      const bowler = getFinalName("lsSelectBowler", "lsCustomBowler");
-
-      if (!striker || !nonStriker || !bowler) {
-        return showErr("liveSetupErr", "Please choose Striker, Non-Striker, and Opening Bowler from the dropdowns.");
+      if (!lsInitPicks.striker || !lsInitPicks.nonStriker || !lsInitPicks.bowler) {
+        return showErr("liveSetupErr", "Tap the 3 player cards above to set Striker, Non-Striker, and Bowler.");
       }
-      if (striker === nonStriker) {
-        return showErr("liveSetupErr", "Striker and Non-Striker cannot be the same player.");
-      }
-
       const t1 = $("lsTeam1").value.trim(), t2 = $("lsTeam2").value.trim(), overs = Number($("lsOvers").value || 20);
       const tw = $("lsTossWinner").value === "team1" ? t1 : t2, td = $("lsTossDecision").value;
       const batFirst = (tw === t1 && td === "bat") || (tw === t2 && td === "bowl") ? t1 : t2;
@@ -4719,9 +4663,9 @@
         toss: `${tw} opt to ${td}`, createdAt: Date.now(), undoStack: [],
         inn1: {
           teamName: batFirst, bowlTeamName: bowlFirst, runs: 0, wickets: 0, overs: 0, extras: { wd: 0, nb: 0, b: 0, lb: 0 },
-          striker, nonStriker, currentBowler: bowler, currentOverBalls: [],
-          batting: [mkBat(striker), mkBat(nonStriker)], bowling: [mkBowl(bowler)], fow: [],
-          commentary: [`0.0: Match started! ${batFirst} batting vs ${bowlFirst}.`]
+          striker: lsInitPicks.striker, nonStriker: lsInitPicks.nonStriker, currentBowler: lsInitPicks.bowler, currentOverBalls: [],
+          batting: [mkBat(lsInitPicks.striker), mkBat(lsInitPicks.nonStriker)], bowling: [mkBowl(lsInitPicks.bowler)], fow: [],
+          commentary: [`0.0: Match started! ${batFirst} batting vs ${bowlFirst} (${lsBallType}, ${$("lsPitchType").value} pitch).`]
         },
         inn2: {
           teamName: bowlFirst, bowlTeamName: batFirst, runs: 0, wickets: 0, overs: 0, extras: { wd: 0, nb: 0, b: 0, lb: 0 },
