@@ -1,22 +1,3 @@
-
-Here is the complete, upgraded code. 
-
-### What was added & upgraded:
-1. **Excel Engine Integration (`xlsx.full.min.js`)**:
-   - Replaced PDF upload with **Excel (`.xlsx`, `.xls`, `.csv`) import**.
-   - Added a **"📥 Download Excel Template"** button right inside the import modal so you or any scorer can easily download a pre-formatted Excel template with separate sheets for Match Info, Batting, and Bowling.
-   - Smart sheet and tabular scanner that auto-detects batter names, runs, balls, 4s, 6s, dismissal, and bowling stats (overs, maidens, runs conceded, wickets, economy) and matches them to your squad (auto-adding any missing players).
-2. **Interactive Graphs & Charts (via Chart.js)**:
-   - **Chart 1: Runs Contribution Breakdown** (Donut / Pie of top batters).
-   - **Chart 2: Bowling Economy & Strike Rate** (Dual-axis bar/line chart of wickets and economy).
-   - **Chart 3: Boundary vs Running Between Wickets** (4s & 6s vs 1s, 2s & 3s).
-   - **Chart 4: Over-by-Over Cumulative Worm / Run Rate Curve** comparing both teams.
-3. **Automated Match Insights & Key Turning Points**:
-   - Algorithmic analysis determining momentum shifts, crucial wickets, scoring surges in death overs, and bowling spells that changed the game.
-4. **Pros & Cons Analysis for Both Teams**:
-   - Side-by-side **Strengths (Pros)** and **Areas to Improve (Cons)** generated dynamically for both **Star FCC** and the **Opponent**.
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
