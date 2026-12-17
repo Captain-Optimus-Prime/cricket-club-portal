@@ -1331,9 +1331,13 @@
     const calcEcon = (c, ov) => { const b = oversToBalls(ov); return b > 0 ? (c / (b / 6)).toFixed(2) : "0.00"; };
 
     function isOurTeamName(name = "") {
-      const n = String(name || "").toLowerCase().trim();
-      const club = clubDisplayName.toLowerCase().trim();
-      return n.includes("star") || n.includes("friends") || n.includes("sfcc") || (club && n.includes(club));
+      const n = String(name || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+      const club = String(clubDisplayName || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+      if (!n) return false;
+      if (club && (n === club || n.includes(club))) return true;
+      if (/\bstar\s+friends\b/i.test(n)) return true;
+      if (/\bsfcc\b/i.test(n)) return true;
+      return false;
     }
 
     function compressImage(file, maxSize = 240) {
@@ -1714,13 +1718,14 @@
       const credits = new Map();
       const summaryLines = [];
 
-      const addCredit = (rawName, field) => {
+      const addCredit = (rawName, field, addWicket = false) => {
         const clean = cleanPlayerName(rawName).trim();
         if (!clean || clean.length < 2) return;
         const squad = matchSquadPlayer(clean);
         const key = squad ? squad.id : clean.toLowerCase();
-        const cur = credits.get(key) || { rawName: squad ? squad.name : clean, playerId: squad ? squad.id : "", catches: 0, stumpings: 0, runOuts: 0 };
-        cur[field] += 1;
+        const cur = credits.get(key) || { rawName: squad ? squad.name : clean, playerId: squad ? squad.id : "", catches: 0, stumpings: 0, runOuts: 0, wicketBonus: 0 };
+        if (field) cur[field] += 1;
+        if (addWicket) cur.wicketBonus += 1;
         credits.set(key, cur);
       };
 
@@ -1728,44 +1733,51 @@
         let st = String(b.status || "").replace(/^\((?:RHB|LHB)\)\s*/i, "").trim();
         if (!st || /not out|retired/i.test(st)) return;
 
-        // 1. Run Out: "run out Rice Mill / Madhan" or "run out (A/B)"
+        // 1. Run Out: "run out Rice Mill / Madhan" -> BOTH players get +1 Wicket AND +1 RO!
         if (/^run\s*out/i.test(st)) {
           let namesPart = st.replace(/^run\s*out\s*/i, "").replace(/[()]/g, "").trim();
-          const fielders = namesPart.split(/\s*[\/,&]\s*/).map(n => cleanPlayerName(n)).filter(n => n.length >= 2);
-          fielders.forEach(n => addCredit(n, "runOuts"));
+          const fielders = namesPart.split(/\s*(?:\/|,|&|\band\b)\s*/i).map(n => cleanPlayerName(n)).filter(n => n.length >= 2);
+          fielders.forEach(n => addCredit(n, "runOuts", true));
           if (fielders.length) {
-            summaryLines.push(`<span class="badge badge-fit" style="margin:2px;">🏃 Run Out (${esc(b.name)}): <strong>${fielders.map(esc).join(" & ")}</strong> (+1 RO each)</span>`);
+            summaryLines.push(`<span class="badge badge-fit" style="margin:2px;">🏃 Run Out (${esc(b.name)}): <strong>${fielders.map(esc).join(" & ")}</strong> (+1 W, +1 RO each)</span>`);
           }
           return;
         }
 
-        // 2. Stumping: "st Vignesh b Madhan" or "st A / B"
+        // 2. Stumping: "st Vignesh b Madhan" or "st A / B" -> Stumper(s) get +1 Wicket AND +1 St!
         if (/^st\b/i.test(st)) {
           let part = st.replace(/^st\s+/i, "");
-          if (/\bb\s+/i.test(part)) part = part.split(/\s+b\s+/i)[0];
-          const stumpers = part.replace(/[()]/g, "").split(/\s*[\/,&]\s*/).map(n => cleanPlayerName(n)).filter(n => n.length >= 2);
-          stumpers.forEach(n => addCredit(n, "stumpings"));
+          let bowlerPart = "";
+          if (/\bb\s+/i.test(part)) {
+            const split = part.split(/\s+b\s+/i);
+            part = split[0];
+            bowlerPart = split[1] || "";
+          }
+          const stumpers = part.replace(/[()]/g, "").split(/\s*(?:\/|,|&|\band\b)\s*/i).map(n => cleanPlayerName(n)).filter(n => n.length >= 2);
+          stumpers.forEach(n => addCredit(n, "stumpings", true));
           if (stumpers.length) {
-            summaryLines.push(`<span class="badge badge-wk" style="margin:2px;">🧤 Stumped (${esc(b.name)}): <strong>${stumpers.map(esc).join(" & ")}</strong> (+1 St)</span>`);
+            const bClean = cleanPlayerName(bowlerPart);
+            const bothText = bClean ? `${stumpers.map(esc).join(" & ")} & ${esc(bClean)}` : stumpers.map(esc).join(" & ");
+            summaryLines.push(`<span class="badge badge-wk" style="margin:2px;">🧤 Stumped (${esc(b.name)}): <strong>${bothText}</strong> (+1 W, +1 St)</span>`);
           }
           return;
         }
 
-        // 3. Caught & Bowled: "c&b Ramesh"
+        // 3. Caught & Bowled
         if (/^c\s*&\s*b\b/i.test(st)) {
           let catcher = cleanPlayerName(st.replace(/^c\s*&\s*b\s+/i, "").trim());
           if (catcher) {
-            addCredit(catcher, "catches");
+            addCredit(catcher, "catches", false);
             summaryLines.push(`<span class="badge badge-bat" style="margin:2px;">🙌 C&B (${esc(b.name)}): <strong>${esc(catcher)}</strong> (+1 Ct)</span>`);
           }
           return;
         }
 
-        // 4. Caught: "c MOHAMEDRIYAZ S K b Nagappan Nagappan"
+        // 4. Caught
         if (/^c\s+/i.test(st)) {
           let part = st.replace(/^c\s+/i, "").split(/\s+b\s+/i)[0];
-          const catchers = part.replace(/[()]/g, "").split(/\s*[\/,&]\s*/).map(n => cleanPlayerName(n)).filter(n => n.length >= 2);
-          catchers.forEach(n => addCredit(n, "catches"));
+          const catchers = part.replace(/[()]/g, "").split(/\s*(?:\/|,|&|\band\b)\s*/i).map(n => cleanPlayerName(n)).filter(n => n.length >= 2);
+          catchers.forEach(n => addCredit(n, "catches", false));
           if (catchers.length) {
             summaryLines.push(`<span class="badge badge-bat" style="margin:2px;">🙌 Caught (${esc(b.name)}): <strong>${catchers.map(esc).join(" & ")}</strong> (+1 Ct)</span>`);
           }
@@ -1774,7 +1786,6 @@
 
       return { credits, summaryLines };
     }
-
     // =========================================================================
     // DYNAMIC ANALYTICS, SEPARATE CHARTS & PLAYER PARTNERSHIP ENGINE
     // =========================================================================
@@ -2747,6 +2758,7 @@
         cur.catches += c.catches;
         cur.stumpings += c.stumpings;
         cur.runOuts += c.runOuts;
+        cur.wickets += c.wicketBonus;
         squadRowsMap.set(key, cur);
       });
 
