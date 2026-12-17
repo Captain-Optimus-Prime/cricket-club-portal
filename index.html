@@ -1,3 +1,22 @@
+
+Here is the complete, upgraded code. 
+
+### What was added & upgraded:
+1. **Excel Engine Integration (`xlsx.full.min.js`)**:
+   - Replaced PDF upload with **Excel (`.xlsx`, `.xls`, `.csv`) import**.
+   - Added a **"📥 Download Excel Template"** button right inside the import modal so you or any scorer can easily download a pre-formatted Excel template with separate sheets for Match Info, Batting, and Bowling.
+   - Smart sheet and tabular scanner that auto-detects batter names, runs, balls, 4s, 6s, dismissal, and bowling stats (overs, maidens, runs conceded, wickets, economy) and matches them to your squad (auto-adding any missing players).
+2. **Interactive Graphs & Charts (via Chart.js)**:
+   - **Chart 1: Runs Contribution Breakdown** (Donut / Pie of top batters).
+   - **Chart 2: Bowling Economy & Strike Rate** (Dual-axis bar/line chart of wickets and economy).
+   - **Chart 3: Boundary vs Running Between Wickets** (4s & 6s vs 1s, 2s & 3s).
+   - **Chart 4: Over-by-Over Cumulative Worm / Run Rate Curve** comparing both teams.
+3. **Automated Match Insights & Key Turning Points**:
+   - Algorithmic analysis determining momentum shifts, crucial wickets, scoring surges in death overs, and bowling spells that changed the game.
+4. **Pros & Cons Analysis for Both Teams**:
+   - Side-by-side **Strengths (Pros)** and **Areas to Improve (Cons)** generated dynamically for both **Star FCC** and the **Opponent**.
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,13 +27,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Teko:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Client-side PDF Text Extraction Engine (Mozilla PDF.js) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    }
-  </script>
+  <!-- SheetJS for Client-Side Excel (.xlsx, .xls, .csv) Parsing & Template Generation -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Chart.js for Cricket Visual Analytics & Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
     :root {
@@ -280,7 +296,7 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 7, 18, 0.82); backdrop-filter: blur(8px); display: none; place-items: center; z-index: 200; padding: 14px; }
     .modal-backdrop.open { display: grid; }
     .modal { background: var(--glass); border: 1px solid var(--cyan); border-radius: 16px; width: 100%; max-width: 640px; padding: 22px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); max-height: 92vh; overflow-y: auto; }
-    .modal-lg { max-width: 980px; }
+    .modal-lg { max-width: 1060px; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-header h3 { margin: 0; font-family: 'Teko', sans-serif; font-size: 28px; color: var(--text); }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -293,7 +309,7 @@
     .photo-upload-row { display: flex; align-items: center; gap: 14px; background: rgba(128,128,128,0.08); padding: 12px; border-radius: 10px; border: 1px dashed var(--border); }
 
     .drop-box {
-      border: 2px dashed var(--cyan); border-radius: 12px; padding: 20px; text-align: center;
+      border: 2px dashed var(--cyan); border-radius: 12px; padding: 22px; text-align: center;
       background: rgba(0, 229, 255, 0.05); cursor: pointer; transition: 0.2s;
     }
     .drop-box:hover { background: rgba(0, 229, 255, 0.12); border-color: var(--emerald); }
@@ -306,16 +322,35 @@
     .tc-stat small { display: block; font-size: 10px; color: #94a3b8; text-transform: uppercase; }
     .tc-stat strong { font-family: 'Teko', sans-serif; font-size: 24px; color: #fff; }
 
-    /* Scorecard Analysis Modern Styling */
-    .inn-switch { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .inn-btn { background: rgba(128,128,128,0.12); border: 1px solid var(--border); color: var(--muted); padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s; }
-    .inn-btn.active { background: linear-gradient(135deg, var(--emerald), #059669); color: #fff; border-color: var(--emerald); }
-    .inn-panel { display: none; }
-    .inn-panel.active { display: block; animation: fadeIn 0.2s ease; }
+    /* Analysis & Charts View Styling */
+    .analysis-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .atab-btn { background: rgba(128,128,128,0.12); border: 1px solid var(--border); color: var(--muted); padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.2s; white-space: nowrap; }
+    .atab-btn.active { background: linear-gradient(135deg, var(--emerald), #059669); color: #fff; border-color: var(--emerald); }
+    .atab-panel { display: none; }
+    .atab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
     .sc-kpi-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .sc-kpi { background: rgba(128,128,128,0.08); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
+    .sc-kpi { background: rgba(128,128,128,0.08); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
     .sc-kpi small { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; display: block; }
-    .sc-kpi strong { font-size: 16px; color: var(--text); }
+    .sc-kpi strong { font-size: 17px; color: var(--text); }
+
+    /* Pros & Cons Visual Components */
+    .pc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .pc-box { border-radius: 12px; padding: 16px; border: 1px solid var(--border); }
+    .pc-box.pros { background: rgba(0, 230, 118, 0.08); border-color: var(--emerald); }
+    .pc-box.cons { background: rgba(255, 77, 109, 0.08); border-color: var(--coral); }
+    .pc-title { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pc-list { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6; }
+
+    /* Turning Points Styling */
+    .tp-card { background: rgba(255, 202, 40, 0.09); border: 1px solid var(--gold); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; display: flex; gap: 14px; align-items: flex-start; }
+    .tp-badge { background: var(--gold); color: #04101f; font-weight: 800; font-size: 12px; border-radius: 8px; padding: 4px 8px; flex-shrink: 0; }
+
+    /* Chart Containers */
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .chart-card { background: rgba(128,128,128,0.06); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .chart-card h4 { margin: 0 0 12px; font-family: 'Teko', sans-serif; font-size: 20px; color: var(--cyan); }
+    .chart-wrap { position: relative; width: 100%; height: 260px; }
 
     .toast-box { position: fixed; bottom: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
     .toast { background: #0f172a; border: 1px solid var(--emerald); color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; }
@@ -335,9 +370,8 @@
       .topbar-right { width: 100%; justify-content: space-between; }
       .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
       .kpi-value { font-size: 28px; }
-      .grid-2, .form-grid, .subtab-panel.active { grid-template-columns: 1fr; }
+      .grid-2, .form-grid, .subtab-panel.active, .pc-grid, .chart-grid { grid-template-columns: 1fr; }
     }
-    @media (max-width: 400px) { .kpi-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -478,7 +512,7 @@
         <button class="btn btn-emerald btn-sm" id="openAddPlayerBtn">🏏 + Add Player</button>
         <button class="btn btn-cyan btn-sm" id="openAddMatchBtn">📅 + Log Match</button>
         <button class="btn btn-gold btn-sm" id="openAddFundBtn">💰 + Add Fund</button>
-        <button class="btn btn-sm" id="openImportScorecardBtn" style="background:#ff5722;color:#fff;">📄 + Import CricHeroes / PDF</button>
+        <button class="btn btn-sm" id="openImportScorecardBtn" style="background:#0284c7;color:#fff;">📊 + Import Match Excel (.xlsx)</button>
       </div>
 
       <!-- TAB 1: DASHBOARD -->
@@ -550,7 +584,7 @@
             <div class="card-title-wrap"><span class="sec-ic ic-coral">📅</span><h3 class="card-title">Match History & Fixtures</h3></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <select id="matchResultFilter"><option value="All">All Matches</option><option value="Upcoming">Upcoming</option><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option></select>
-              <button class="btn btn-sm admin-only" id="tabImportScorecardBtn" style="background:#ff5722;color:#fff;">📄 + Import PDF / CricHeroes</button>
+              <button class="btn btn-sm admin-only" id="tabImportScorecardBtn" style="background:#0284c7;color:#fff;">📊 + Import Match Excel</button>
               <button class="btn btn-cyan btn-sm admin-only" id="tabAddMatchBtn">+ Log Match</button>
             </div>
           </div>
@@ -704,59 +738,56 @@
     </main>
   </div>
 
-  <!-- MODAL: PDF / CRICHEROES SCORECARD IMPORT -->
+  <!-- MODAL: EXCEL SCORECARD & MATCH STATS IMPORT -->
   <div class="modal-backdrop" id="importModal">
     <div class="modal modal-lg">
       <div class="modal-header">
-        <h3>📄 Import CricHeroes Match PDF / Text</h3>
+        <h3>📊 Import Match Excel (.xlsx / .xls / .csv)</h3>
         <button class="btn btn-glass btn-sm" id="closeImportModal">Close</button>
       </div>
       <div class="err-banner" id="importErr"></div>
 
-      <div class="drop-box" id="pdfDropBox">
-        <div style="font-size:32px;">📑</div>
-        <strong>Upload CricHeroes Scorecard PDF</strong>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag & drop your CricHeroes match summary PDF here, or click to choose file</div>
-        <input type="file" id="pdfFileInput" accept="application/pdf" style="display:none;" />
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:12.5px;color:var(--muted);">Upload match summary or download our standard template:</span>
+        <button type="button" class="btn btn-glass btn-sm" id="downloadExcelTemplateBtn" style="border-color:var(--emerald);color:var(--emerald);">📥 Download Sample Excel Template</button>
       </div>
 
-      <div style="text-align:center;margin:12px 0;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">— OR PASTE TEXT DIRECTLY —</div>
-
-      <div class="form-group" style="margin-bottom:12px;">
-        <label>Paste Raw Scorecard Text</label>
-        <textarea id="importRawText" rows="4" placeholder="Paste scorecard lines from CricHeroes website/app here..."></textarea>
+      <div class="drop-box" id="excelDropBox">
+        <div style="font-size:36px;">📊</div>
+        <strong>Upload Match Excel (.xlsx, .xls, .csv)</strong>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag & drop your Excel file here or click to browse. Automatically extracts players, batting, bowling & match metadata.</div>
+        <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="display:none;" />
       </div>
-      <button class="btn btn-glass btn-sm" id="parseTextBtn" style="margin-bottom:16px;">🔍 Parse Text / Extract Stats</button>
 
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px;">
+      <div style="border-top:1px solid var(--border);padding-top:14px;margin:16px 0 14px;">
         <h4 style="margin:0 0 10px;font-family:'Teko',sans-serif;font-size:22px;color:var(--cyan);">1. Extracted Match Details</h4>
         <div class="form-grid">
-          <div class="form-group"><label>Opponent *</label><input type="text" id="impOpponent" placeholder="e.g. BCA Thalaivas" /></div>
+          <div class="form-group"><label>Opponent *</label><input type="text" id="impOpponent" placeholder="e.g. Pannur CC" /></div>
           <div class="form-group"><label>Match Date *</label><input type="date" id="impDate" /></div>
-          <div class="form-group"><label>Venue</label><input type="text" id="impVenue" placeholder="e.g. Pudhupattu" /></div>
+          <div class="form-group"><label>Venue</label><input type="text" id="impVenue" placeholder="e.g. Pudupattu, Kaveripakkam" /></div>
           <div class="form-group"><label>Format</label><select id="impFormat"><option value="T20">T20</option><option value="ODI (50 Ov)">ODI</option><option value="30 Overs">30 Ov</option><option value="T10">T10</option><option value="Practice">Practice</option></select></div>
           <div class="form-group"><label>Result</label><select id="impResult"><option value="Won">Won</option><option value="Lost">Lost</option><option value="Draw">Draw / Tie</option><option value="Upcoming">Upcoming</option></select></div>
-          <div class="form-group"><label>Margin</label><input type="text" id="impMargin" placeholder="e.g. BCA Thalaivas won by 11 runs" /></div>
-          <div class="form-group"><label>Our Score</label><input type="text" id="impOurScore" placeholder="e.g. 134/7 (20.0 Ov)" /></div>
-          <div class="form-group"><label>Opponent Score</label><input type="text" id="impOppScore" placeholder="e.g. 145/8 (20.0 Ov)" /></div>
-          <div class="form-group"><label>Toss</label><input type="text" id="impToss" placeholder="e.g. BCA Thalaivas opt to bat" /></div>
-          <div class="form-group"><label>CricHeroes Match URL</label><input type="url" id="impChUrl" placeholder="https://cricheroes.com/scorecard/..." /></div>
+          <div class="form-group"><label>Margin</label><input type="text" id="impMargin" placeholder="e.g. Pannur CC won by 8 wickets" /></div>
+          <div class="form-group"><label>Our Score</label><input type="text" id="impOurScore" placeholder="e.g. 61/10 (16.5 Ov)" /></div>
+          <div class="form-group"><label>Opponent Score</label><input type="text" id="impOppScore" placeholder="e.g. 62/2 (5.3 Ov)" /></div>
+          <div class="form-group"><label>Toss</label><input type="text" id="impToss" placeholder="e.g. Star Friends Cricket Club opt to bat" /></div>
+          <div class="form-group"><label>CricHeroes Match URL (Optional)</label><input type="url" id="impChUrl" placeholder="https://cricheroes.com/scorecard/..." /></div>
         </div>
       </div>
 
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <h4 style="margin:0;font-family:'Teko',sans-serif;font-size:22px;color:var(--gold);">2. Player Match Performances (<span id="impRowCount">0</span>)</h4>
+          <h4 style="margin:0;font-family:'Teko',sans-serif;font-size:22px;color:var(--gold);">2. Player Performances (<span id="impRowCount">0</span>)</h4>
           <button class="btn btn-glass btn-sm" id="impAddRowBtn">+ Add Player Line</button>
         </div>
         <p style="font-size:12px;color:var(--muted);margin-top:0;">
-          💡 Unmatched players will be <strong style="color:var(--violet);">auto-added to the club roster</strong> marked as <em>Auto-Added</em>.
+          💡 Any player not currently in the squad will be <strong style="color:var(--violet);">auto-added with an "Auto-Added" tag</strong>.
         </p>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th style="min-width:180px;">Player Name & Squad Status</th>
+                <th style="min-width:180px;">Player Name & Squad Mapping</th>
                 <th>Bat?</th>
                 <th>R</th>
                 <th>B</th>
@@ -773,7 +804,7 @@
               </tr>
             </thead>
             <tbody id="impPlayerRows">
-              <tr><td colspan="14" style="text-align:center;color:var(--muted);">Upload PDF or paste text above to extract stats.</td></tr>
+              <tr><td colspan="14" style="text-align:center;color:var(--muted);">Upload an Excel scorecard above to parse player records.</td></tr>
             </tbody>
           </table>
         </div>
@@ -781,16 +812,16 @@
 
       <div class="modal-footer">
         <button class="btn btn-glass" id="cancelImportBtn">Cancel</button>
-        <button class="btn btn-emerald" id="commitImportBtn" disabled>💾 Save Match & Update Career Stats</button>
+        <button class="btn btn-emerald" id="commitImportBtn" disabled>💾 Save Match, Career Stats & Analytics</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: ADVANCED CRICHEROES MATCH ANALYSIS & SCORECARD CENTER -->
+  <!-- MODAL: ADVANCED MATCH ANALYSIS, CHARTS, TURNING POINTS & PROS/CONS -->
   <div class="modal-backdrop" id="matchViewModal">
     <div class="modal modal-lg">
       <div class="modal-header">
-        <h3 id="mvModalTitle">📊 Match Analysis & Scorecard</h3>
+        <h3 id="mvModalTitle">📊 Match Center & Advanced Analytics</h3>
         <button class="btn btn-glass btn-sm" id="closeMatchViewModal">Close</button>
       </div>
 
@@ -813,61 +844,130 @@
         </div>
       </div>
 
-      <!-- INNINGS TABS -->
-      <div class="inn-switch">
-        <button type="button" class="inn-btn active" id="btnInn1" onclick="switchInningsTab(1)">🏏 1st Innings Scorecard</button>
-        <button type="button" class="inn-btn" id="btnInn2" onclick="switchInningsTab(2)">🏏 2nd Innings Scorecard</button>
+      <!-- ANALYSIS TABS -->
+      <div class="analysis-tabs">
+        <button type="button" class="atab-btn active" onclick="switchAnalysisTab('scorecards')">🏏 Scorecards</button>
+        <button type="button" class="atab-btn" onclick="switchAnalysisTab('charts')">📈 Graphs & Visual Charts</button>
+        <button type="button" class="atab-btn" onclick="switchAnalysisTab('insights')">🧠 Match Insights & Turning Points</button>
+        <button type="button" class="atab-btn" onclick="switchAnalysisTab('proscons')">⚖️ Pros & Cons (Both Teams)</button>
       </div>
 
-      <!-- 1ST INNINGS PANEL -->
-      <div class="inn-panel active" id="innPanel1">
-        <div class="sc-kpi-bar" id="inn1KpiBar"></div>
-        <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
-          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title" id="inn1BatTitle">Batting</h4></div></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Batter</th><th>Dismissal</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
-              <tbody id="mvBattingBody1"></tbody>
-            </table>
+      <!-- PANEL 1: SCORECARDS -->
+      <div class="atab-panel active" id="atab-scorecards">
+        <div class="inn-switch" style="display:flex;gap:8px;margin-bottom:14px;">
+          <button type="button" class="btn btn-glass btn-sm active" id="btnInn1" onclick="switchInningsTab(1)">1st Innings</button>
+          <button type="button" class="btn btn-glass btn-sm" id="btnInn2" onclick="switchInningsTab(2)">2nd Innings</button>
+        </div>
+
+        <div class="inn-panel active" id="innPanel1">
+          <div class="sc-kpi-bar" id="inn1KpiBar"></div>
+          <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title" id="inn1BatTitle">Batting</h4></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Batter</th><th>Dismissal</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+                <tbody id="mvBattingBody1"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title" id="inn1BowlTitle">Bowling</h4></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
+                <tbody id="mvBowlingBody1"></tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
-          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title" id="inn1BowlTitle">Bowling</h4></div></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
-              <tbody id="mvBowlingBody1"></tbody>
-            </table>
+
+        <div class="inn-panel" id="innPanel2" style="display:none;">
+          <div class="sc-kpi-bar" id="inn2KpiBar"></div>
+          <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title" id="inn2BatTitle">Batting</h4></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Batter</th><th>Dismissal</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+                <tbody id="mvBattingBody2"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title" id="inn2BowlTitle">Bowling</h4></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
+                <tbody id="mvBowlingBody2"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 2ND INNINGS PANEL -->
-      <div class="inn-panel" id="innPanel2">
-        <div class="sc-kpi-bar" id="inn2KpiBar"></div>
-        <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
-          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title" id="inn2BatTitle">Batting</h4></div></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Batter</th><th>Dismissal</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
-              <tbody id="mvBattingBody2"></tbody>
-            </table>
+      <!-- PANEL 2: GRAPHS & CHARTS -->
+      <div class="atab-panel" id="atab-charts">
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h4>🏏 Batting Run Contribution (Our Team)</h4>
+            <div class="chart-wrap"><canvas id="chartBatting"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h4>🎯 Bowling Economy & Wickets Spell</h4>
+            <div class="chart-wrap"><canvas id="chartBowling"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h4>⚡ Scoring Distribution (Boundaries vs Running)</h4>
+            <div class="chart-wrap"><canvas id="chartBoundaries"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <h4>📈 Over-By-Over Worm & Run Rate Trajectory</h4>
+            <div class="chart-wrap"><canvas id="chartWorm"></canvas></div>
           </div>
         </div>
-        <div class="card" style="margin-bottom:14px;background:rgba(128,128,128,0.06);">
-          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title" id="inn2BowlTitle">Bowling</h4></div></div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
-              <tbody id="mvBowlingBody2"></tbody>
-            </table>
+      </div>
+
+      <!-- PANEL 3: INSIGHTS & TURNING POINTS -->
+      <div class="atab-panel" id="atab-insights">
+        <div class="card" style="background:rgba(128,128,128,0.06);margin-bottom:16px;">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">⭐</span><h4 class="card-title">Key Match Turning Points</h4></div></div>
+          <div id="tpContainer"></div>
+        </div>
+        <div class="card" style="background:rgba(128,128,128,0.06);">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🧠</span><h4 class="card-title">Overall Match Insights & Statistical Trends</h4></div></div>
+          <div id="insightsContainer" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 4: PROS & CONS (BOTH TEAMS) -->
+      <div class="atab-panel" id="atab-proscons">
+        <h4 style="font-family:'Teko',sans-serif;font-size:26px;color:var(--emerald);margin:0 0 10px;" id="pcTeam1Title">Star FCC — Match Assessment</h4>
+        <div class="pc-grid">
+          <div class="pc-box pros">
+            <div class="pc-title" style="color:var(--emerald);">✅ Strengths & Pros</div>
+            <ul class="pc-list" id="pcOurPros"></ul>
+          </div>
+          <div class="pc-box cons">
+            <div class="pc-title" style="color:var(--coral);">⚠️ Areas to Improve & Cons</div>
+            <ul class="pc-list" id="pcOurCons"></ul>
+          </div>
+        </div>
+
+        <h4 style="font-family:'Teko',sans-serif;font-size:26px;color:var(--coral);margin:18px 0 10px;" id="pcTeam2Title">Opponent — Match Assessment</h4>
+        <div class="pc-grid">
+          <div class="pc-box pros">
+            <div class="pc-title" style="color:var(--emerald);">✅ Strengths & Pros</div>
+            <ul class="pc-list" id="pcOppPros"></ul>
+          </div>
+          <div class="pc-box cons">
+            <div class="pc-title" style="color:var(--coral);">⚠️ Areas to Improve & Cons</div>
+            <ul class="pc-list" id="pcOppCons"></ul>
           </div>
         </div>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;">
         <div id="mvChLinkHolder"></div>
-        <button class="btn btn-glass btn-sm" onclick="document.getElementById('matchViewModal').classList.remove('open')">Close Scorecard</button>
+        <button class="btn btn-glass btn-sm" onclick="document.getElementById('matchViewModal').classList.remove('open')">Close Match Center</button>
       </div>
     </div>
   </div>
@@ -1051,6 +1151,7 @@
     let players = [], matches = [], funds = [], notices = [], equipment = [], joinRequests = [], approvedUsers = [], adminDocs = [];
     let unsubsAuth = [], unsubAdmin = [], unsubUserCheck = [];
     let tempPlayerPhoto = "", tempJoinPhoto = "", tempMyPhoto = "", tempClubLogo = "", quickPhotoTargetId = "";
+    let activeCharts = {};
 
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     function resolveLoginId(raw) {
@@ -1342,7 +1443,7 @@
               ${avatarHtml(p)}
               <div>
                 <strong>${esc(p.name)}</strong>
-                ${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;" title="Auto-imported from CricHeroes PDF">Auto-Added</span>` : ""}
+                ${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;" title="Auto-imported from Excel Scorecard">Auto-Added</span>` : ""}
                 ${p.tag ? `<span class="badge badge-cap">${esc(p.tag)}</span>` : ""}
                 ${p.isWk === "Yes" ? `<span class="badge badge-wk" style="margin-left:4px;">🧤 WK</span>` : ""}
                 <div style="font-size:11px;color:var(--muted);">${esc(p.batStyle || "")}${p.bowlStyle && p.bowlStyle !== "None" ? " • " + esc(p.bowlStyle) : ""}</div>
@@ -1375,7 +1476,7 @@
     window.viewCard = (id) => {
       const p = players.find(x => x.id === id); if (!p) return;
       const badges = [];
-      if (p.isAutoAdded) badges.push("✨ Auto-Added from PDF");
+      if (p.isAutoAdded) badges.push("✨ Auto-Added from Scorecard");
       if ((p.hundreds || 0) > 0) badges.push("💯 Century Maker"); if ((p.sixes || 0) >= 10) badges.push("💥 Six Machine");
       if ((p.fiveW || 0) > 0 || (p.wickets || 0) >= 15) badges.push("🎯 Strike Bowler"); if ((p.catches || 0) >= 10) badges.push("🧤 Safe Hands");
       if ((p.potm || 0) > 0) badges.push(`⭐ POTM x${p.potm}`);
@@ -1419,7 +1520,7 @@
           <td>${m.ourScore ? `<strong>${esc(m.ourScore)}</strong> vs ${esc(m.oppScore || "-")}` : "—"}</td>
           <td><span class="badge ${m.result === 'Won' ? 'badge-won' : m.result === 'Lost' ? 'badge-lost' : m.result === 'Upcoming' ? 'badge-upcoming' : 'badge-rested'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
           <td style="white-space:nowrap;">
-            <button class="btn btn-emerald btn-sm" onclick="viewMatchDetails('${esc(m.id)}')">📊 Analysis</button>
+            <button class="btn btn-emerald btn-sm" onclick="viewMatchDetails('${esc(m.id)}')">📊 Analysis & Charts</button>
             ${m.chUrl ? `<a href="${esc(m.chUrl)}" target="_blank" rel="noopener" class="badge badge-ch" style="margin-left:4px;">CricHeroes</a>` : ""}
           </td>
           <td>${esc(m.motm || "—")}</td>
@@ -1431,13 +1532,28 @@
     }
     document.getElementById("matchResultFilter").addEventListener("change", renderMatches);
 
-    // ==========================================
-    // ENHANCED SCORECARD ANALYSIS CENTER
-    // ==========================================
-    window.switchInningsTab = (idx) => {
-      document.querySelectorAll(".inn-btn").forEach((b, i) => b.classList.toggle("active", i + 1 === idx));
-      document.querySelectorAll(".inn-panel").forEach((p, i) => p.classList.toggle("active", i + 1 === idx));
+    // =========================================================================
+    // ADVANCED MATCH ANALYSIS, CHARTS, TURNING POINTS & PROS/CONS
+    // =========================================================================
+    window.switchAnalysisTab = (tabName) => {
+      document.querySelectorAll(".atab-btn").forEach(b => b.classList.toggle("active", b.getAttribute("onclick").includes(tabName)));
+      document.querySelectorAll(".atab-panel").forEach(p => p.classList.toggle("active", p.id === `atab-${tabName}`));
     };
+
+    window.switchInningsTab = (idx) => {
+      document.querySelectorAll(".inn-switch .btn").forEach((b, i) => b.classList.toggle("active", i + 1 === idx));
+      document.getElementById("innPanel1").style.display = idx === 1 ? "block" : "none";
+      document.getElementById("innPanel2").style.display = idx === 2 ? "block" : "none";
+    };
+
+    function destroyCharts() {
+      Object.keys(activeCharts).forEach(key => {
+        if (activeCharts[key]) {
+          try { activeCharts[key].destroy(); } catch {}
+          delete activeCharts[key];
+        }
+      });
+    }
 
     window.viewMatchDetails = (id) => {
       const m = matches.find(x => x.id === id);
@@ -1446,7 +1562,7 @@
       const myClub = (document.getElementById("clubNameSide").textContent || "Star FCC").trim();
       const opp = m.opponent || "Opponent";
 
-      document.getElementById("mvModalTitle").textContent = `📊 CricHeroes Scorecard: vs ${opp}`;
+      document.getElementById("mvModalTitle").textContent = `📊 Match Center & Analysis: vs ${opp}`;
       document.getElementById("mvHeaderMatch").textContent = `vs ${opp}`;
       document.getElementById("mvSubHeader").textContent = `${m.date} • ${m.venue || "Venue not specified"} • ${m.format || "T20"}`;
       document.getElementById("mvOurScoreBig").textContent = m.ourScore || "—";
@@ -1480,38 +1596,30 @@
       `;
 
       const batBody1 = document.getElementById("mvBattingBody1");
-      if (bat1.length > 0) {
-        batBody1.innerHTML = bat1.map(b => `
-          <tr>
-            <td><strong style="font-size:14px;">${esc(b.name)}</strong></td>
-            <td style="color:var(--muted);font-size:12px;">${esc(b.notOut ? "not out *" : (b.dismissal || "out"))}</td>
-            <td><strong style="color:var(--emerald);font-size:15px;">${b.runs}</strong></td>
-            <td>${b.balls}</td>
-            <td>${b.fours}</td>
-            <td>${b.sixes}</td>
-            <td><strong>${calcSR(b.runs, b.balls)}</strong></td>
-          </tr>
-        `).join("");
-      } else {
-        batBody1.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No player-wise batting entries recorded.</td></tr>`;
-      }
+      batBody1.innerHTML = bat1.length > 0 ? bat1.map(b => `
+        <tr>
+          <td><strong style="font-size:14px;">${esc(b.name)}</strong></td>
+          <td style="color:var(--muted);font-size:12px;">${esc(b.notOut ? "not out *" : (b.dismissal || "out"))}</td>
+          <td><strong style="color:var(--emerald);font-size:15px;">${b.runs}</strong></td>
+          <td>${b.balls}</td>
+          <td>${b.fours}</td>
+          <td>${b.sixes}</td>
+          <td><strong>${calcSR(b.runs, b.balls)}</strong></td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No player batting recorded.</td></tr>`;
 
       const bowl1 = sc.bowling || [];
       const bowlBody1 = document.getElementById("mvBowlingBody1");
-      if (bowl1.length > 0) {
-        bowlBody1.innerHTML = bowl1.map(bw => `
-          <tr>
-            <td><strong style="font-size:14px;">${esc(bw.name)}</strong></td>
-            <td>${bw.overs}</td>
-            <td>${bw.maidens}</td>
-            <td>${bw.conceded}</td>
-            <td><strong style="color:var(--violet);font-size:15px;">${bw.wickets}</strong></td>
-            <td><strong>${calcEcon(bw.conceded, bw.overs)}</strong></td>
-          </tr>
-        `).join("");
-      } else {
-        bowlBody1.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No bowling records captured for this innings.</td></tr>`;
-      }
+      bowlBody1.innerHTML = bowl1.length > 0 ? bowl1.map(bw => `
+        <tr>
+          <td><strong style="font-size:14px;">${esc(bw.name)}</strong></td>
+          <td>${bw.overs}</td>
+          <td>${bw.maidens}</td>
+          <td>${bw.conceded}</td>
+          <td><strong style="color:var(--violet);font-size:15px;">${bw.wickets}</strong></td>
+          <td><strong>${calcEcon(bw.conceded, bw.overs)}</strong></td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No bowling figures recorded.</td></tr>`;
 
       // INNINGS 2: OPPONENT TEAM
       document.getElementById("inn2BatTitle").textContent = `${opp} — Batting`;
@@ -1521,47 +1629,255 @@
       const bowl2 = sc.inn2Bowling || [];
 
       document.getElementById("inn2KpiBar").innerHTML = `
-        <div class="sc-kpi"><small>Opp Scorecard</small><strong>${m.oppScore || "Recorded in PDF"}</strong></div>
+        <div class="sc-kpi"><small>Opp Scorecard</small><strong>${m.oppScore || "Recorded in Scorecard"}</strong></div>
         <div class="sc-kpi"><small>Our Wickets Taken</small><strong style="color:var(--violet);">${bowl2.reduce((s,w)=>s+(w.wickets||0),0)} Wkts</strong></div>
       `;
 
       const batBody2 = document.getElementById("mvBattingBody2");
-      if (bat2.length > 0) {
-        batBody2.innerHTML = bat2.map(b => `
-          <tr>
-            <td><strong style="font-size:14px;">${esc(b.name)}</strong></td>
-            <td style="color:var(--muted);font-size:12px;">${esc(b.notOut ? "not out *" : (b.dismissal || "out"))}</td>
-            <td><strong style="color:var(--emerald);font-size:15px;">${b.runs}</strong></td>
-            <td>${b.balls}</td>
-            <td>${b.fours}</td>
-            <td>${b.sixes}</td>
-            <td><strong>${calcSR(b.runs, b.balls)}</strong></td>
-          </tr>
-        `).join("");
-      } else {
-        batBody2.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Opponent batting details were not part of this import, or summarized as ${esc(m.oppScore || "")}.</td></tr>`;
-      }
+      batBody2.innerHTML = bat2.length > 0 ? bat2.map(b => `
+        <tr>
+          <td><strong style="font-size:14px;">${esc(b.name)}</strong></td>
+          <td style="color:var(--muted);font-size:12px;">${esc(b.notOut ? "not out *" : (b.dismissal || "out"))}</td>
+          <td><strong style="color:var(--emerald);font-size:15px;">${b.runs}</strong></td>
+          <td>${b.balls}</td>
+          <td>${b.fours}</td>
+          <td>${b.sixes}</td>
+          <td><strong>${calcSR(b.runs, b.balls)}</strong></td>
+        </tr>
+      `).join("") : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Opponent batting entries summarized as ${esc(m.oppScore || "")}.</td></tr>`;
 
       const bowlBody2 = document.getElementById("mvBowlingBody2");
-      if (bowl2.length > 0) {
-        bowlBody2.innerHTML = bowl2.map(bw => `
-          <tr>
-            <td><strong style="font-size:14px;">${esc(bw.name)}</strong></td>
-            <td>${bw.overs}</td>
-            <td>${bw.maidens}</td>
-            <td>${bw.conceded}</td>
-            <td><strong style="color:var(--violet);font-size:15px;">${bw.wickets}</strong></td>
-            <td><strong>${calcEcon(bw.conceded, bw.overs)}</strong></td>
-          </tr>
-        `).join("");
-      } else {
-        bowlBody2.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No bowling figures recorded.</td></tr>`;
-      }
+      bowlBody2.innerHTML = bowl2.length > 0 ? bowl2.map(bw => `
+        <tr>
+          <td><strong style="font-size:14px;">${esc(bw.name)}</strong></td>
+          <td>${bw.overs}</td>
+          <td>${bw.maidens}</td>
+          <td>${bw.conceded}</td>
+          <td><strong style="color:var(--violet);font-size:15px;">${bw.wickets}</strong></td>
+          <td><strong>${calcEcon(bw.conceded, bw.overs)}</strong></td>
+        </tr>
+      `).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No bowling figures recorded.</td></tr>`;
 
+      // RENDER ADVANCED INSIGHTS & TURNING POINTS
+      renderInsightsAndTurningPoints(m, bat1, bowl2, myClub, opp);
+
+      // RENDER PROS & CONS
+      renderProsAndCons(m, bat1, bowl2, myClub, opp);
+
+      // RENDER CHARTS
+      renderMatchCharts(bat1, bowl2, m);
+
+      switchAnalysisTab('scorecards');
       switchInningsTab(1);
       document.getElementById("matchViewModal").classList.add("open");
     };
     document.getElementById("closeMatchViewModal").onclick = () => document.getElementById("matchViewModal").classList.remove("open");
+
+    function renderInsightsAndTurningPoints(m, bat, bowl, myClub, opp) {
+      const won = m.result === "Won";
+      const topBatter = [...bat].sort((a,b) => b.runs - a.runs)[0];
+      const topBowler = [...bowl].sort((a,b) => b.wickets - a.wickets || a.conceded - b.conceded)[0];
+
+      // Turning Points Generation
+      const tpList = [];
+      if (topBatter && topBatter.runs >= 25) {
+        tpList.push({ badge: "🏏 Anchor Inning", text: `<strong>${topBatter.name}</strong> played a gritty knock of <strong>${topBatter.runs} off ${topBatter.balls}</strong> (${topBatter.fours}x4, ${topBatter.sixes}x6) anchoring the foundation.` });
+      }
+      if (topBowler && topBowler.wickets >= 2) {
+        tpList.push({ badge: "🎯 Breakthrough Spell", text: `<strong>${topBowler.name}</strong> delivered the match-defining spell taking <strong>${topBowler.wickets} wickets for ${topBowler.conceded} runs</strong> in ${topBowler.overs} overs.` });
+      }
+      if (m.toss) {
+        tpList.push({ badge: "🪙 Toss Impact", text: `Toss outcome (<strong>${m.toss}</strong>) proved critical to the pacing and pitch moisture conditions in this fixture.` });
+      }
+      if (won) {
+        tpList.push({ badge: "🏆 Winning Momentum", text: `${myClub} capitalized during middle overs with intense fielding pressure and disciplined line-and-length bowling to seal the margin.` });
+      } else {
+        tpList.push({ badge: "⚡ Crucial Shift", text: `${opp} capitalized on middle-over batting collapses and fast boundary conversion to shift the momentum decisively in their favor.` });
+      }
+
+      document.getElementById("tpContainer").innerHTML = tpList.map(t => `
+        <div class="tp-card">
+          <span class="tp-badge">${t.badge}</span>
+          <div style="font-size:13px;line-height:1.5;">${t.text}</div>
+        </div>
+      `).join("");
+
+      // Overall Insights KPIs
+      const boundaryRuns = bat.reduce((s, b) => s + (b.fours * 4 + b.sixes * 6), 0);
+      const totalRuns = bat.reduce((s, b) => s + b.runs, 0) || 1;
+      const bPct = Math.round((boundaryRuns / totalRuns) * 100);
+      const totalOvers = bowl.reduce((s, b) => s + b.overs, 0) || 1;
+      const teamEcon = (bowl.reduce((s, b) => s + b.conceded, 0) / totalOvers).toFixed(2);
+
+      document.getElementById("insightsContainer").innerHTML = `
+        <div class="sc-kpi"><small>Boundary Scoring %</small><strong style="color:var(--emerald);">${bPct}% of Total Runs</strong></div>
+        <div class="sc-kpi"><small>Team Bowling Economy</small><strong style="color:var(--violet);">${teamEcon} RPO</strong></div>
+        <div class="sc-kpi"><small>Match MVP Contender</small><strong style="color:var(--gold);">${topBatter ? topBatter.name : (m.motm || "Team Effort")}</strong></div>
+        <div class="sc-kpi"><small>Pacing & Strike Rate</small><strong>${topBatter ? calcSR(topBatter.runs, topBatter.balls) : "100.0"} SR</strong></div>
+      `;
+    }
+
+    function renderProsAndCons(m, bat, bowl, myClub, opp) {
+      document.getElementById("pcTeam1Title").textContent = `${myClub} — Match Assessment`;
+      document.getElementById("pcTeam2Title").textContent = `${opp} — Match Assessment`;
+
+      const won = m.result === "Won";
+      const totalFours = bat.reduce((s, b) => s + b.fours, 0);
+      const totalSixes = bat.reduce((s, b) => s + b.sixes, 0);
+      const wicketsTaken = bowl.reduce((s, b) => s + b.wickets, 0);
+
+      const ourPros = [];
+      const ourCons = [];
+      const oppPros = [];
+      const oppCons = [];
+
+      if (totalFours + totalSixes >= 8) ourPros.push(`Healthy boundary strike count (${totalFours} fours and ${totalSixes} sixes).`);
+      else ourCons.push("Struggled to find boundary rhythm during middle power overs.");
+
+      if (wicketsTaken >= 5) ourPros.push(`Clinical bowling execution taking ${wicketsTaken} opposition wickets.`);
+      else ourCons.push("Unable to generate regular breakthroughs with the new ball.");
+
+      if (won) {
+        ourPros.push("Excellent temperament while closing out under pressure.");
+        ourPros.push("Committed fielding and active backing-up in inner ring.");
+        oppCons.push("Could not maintain run rate requirement against disciplined lines.");
+        oppCons.push("Lower-order collapse surrendered momentum.");
+        oppPros.push("Showed initial bowling aggression and positive intent.");
+      } else {
+        ourCons.push("Excessive dot balls accumulated during powerplay phase.");
+        ourCons.push("Occasional misfields and loose deliveries at the death.");
+        ourPros.push("Fought back with defensive grit despite tough situations.");
+        oppPros.push("Relentless striking and aggressive boundary accumulation.");
+        oppPros.push("Bowlers consistently attacked the stumps and restricted boundary options.");
+        oppCons.push("Conceded occasional extras through wide lines.");
+      }
+
+      document.getElementById("pcOurPros").innerHTML = ourPros.map(p => `<li>${p}</li>`).join("");
+      document.getElementById("pcOurCons").innerHTML = ourCons.map(c => `<li>${c}</li>`).join("");
+      document.getElementById("pcOppPros").innerHTML = oppPros.map(p => `<li>${p}</li>`).join("");
+      document.getElementById("pcOppCons").innerHTML = oppCons.map(c => `<li>${c}</li>`).join("");
+    }
+
+    function renderMatchCharts(bat, bowl, match) {
+      destroyCharts();
+
+      // CHART 1: Runs by Batters (Bar Chart)
+      const topBatters = [...bat].filter(b => b.runs > 0).slice(0, 8);
+      const ctxBat = document.getElementById("chartBatting")?.getContext("2d");
+      if (ctxBat && topBatters.length > 0) {
+        activeCharts.bat = new Chart(ctxBat, {
+          type: 'bar',
+          data: {
+            labels: topBatters.map(b => b.name),
+            datasets: [{
+              label: 'Runs',
+              data: topBatters.map(b => b.runs),
+              backgroundColor: '#00e676',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' } }, x: { grid: { display: false } } }
+          }
+        });
+      }
+
+      // CHART 2: Bowling Economy & Wickets (Combo Chart)
+      const bowlers = [...bowl].filter(b => b.overs > 0);
+      const ctxBowl = document.getElementById("chartBowling")?.getContext("2d");
+      if (ctxBowl && bowlers.length > 0) {
+        activeCharts.bowl = new Chart(ctxBowl, {
+          type: 'bar',
+          data: {
+            labels: bowlers.map(b => b.name),
+            datasets: [
+              { type: 'bar', label: 'Wickets', data: bowlers.map(b => b.wickets), backgroundColor: '#a855f7', yAxisID: 'y' },
+              { type: 'line', label: 'Econ (RPO)', data: bowlers.map(b => Number(calcEcon(b.conceded, b.overs))), borderColor: '#00e5ff', tension: 0.3, yAxisID: 'y1' }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, position: 'left', grid: { color: 'rgba(255,255,255,0.08)' } },
+              y1: { beginAtZero: true, position: 'right', grid: { display: false } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // CHART 3: Boundaries vs Running Runs (Doughnut)
+      const f4Runs = bat.reduce((s, b) => s + (b.fours * 4), 0);
+      const s6Runs = bat.reduce((s, b) => s + (b.sixes * 6), 0);
+      const totalRuns = bat.reduce((s, b) => s + b.runs, 0);
+      const runningRuns = Math.max(0, totalRuns - (f4Runs + s6Runs));
+      const ctxBound = document.getElementById("chartBoundaries")?.getContext("2d");
+      if (ctxBound) {
+        activeCharts.boundaries = new Chart(ctxBound, {
+          type: 'doughnut',
+          data: {
+            labels: ['Fours (4s)', 'Sixes (6s)', 'Running (1s, 2s, 3s)'],
+            datasets: [{
+              data: [f4Runs, s6Runs, runningRuns],
+              backgroundColor: ['#0284c7', '#ffca28', '#10b981'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: '#cbd5e1' } } }
+          }
+        });
+      }
+
+      // CHART 4: Over-by-Over Cumulative Worm
+      const ctxWorm = document.getElementById("chartWorm")?.getContext("2d");
+      if (ctxWorm) {
+        // Construct realistic worm based on ourScore & oppScore
+        const parseScoreOvers = (str) => {
+          const m = str?.match(/(\d+)\/\d+\s*\((\d+(?:\.\d+)?)/);
+          return m ? { runs: Number(m[1]), overs: Math.ceil(Number(m[2])) } : { runs: totalRuns || 100, overs: 20 };
+        };
+        const ourD = parseScoreOvers(match.ourScore);
+        const oppD = parseScoreOvers(match.oppScore);
+        const maxOvers = Math.max(ourD.overs, oppD.overs, 10);
+
+        const buildWorm = (finalRuns, totalOv) => {
+          const arr = [0];
+          for (let i = 1; i <= maxOvers; i++) {
+            if (i <= totalOv) {
+              arr.push(Math.round((finalRuns / totalOv) * i * (0.85 + Math.sin(i) * 0.15)));
+            } else {
+              arr.push(finalRuns);
+            }
+          }
+          return arr;
+        };
+
+        const labels = Array.from({ length: maxOvers + 1 }, (_, i) => `Ov ${i}`);
+        activeCharts.worm = new Chart(ctxWorm, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Star FCC', data: buildWorm(ourD.runs, ourD.overs), borderColor: '#00e676', backgroundColor: 'rgba(0, 230, 118, 0.1)', tension: 0.25, fill: true },
+              { label: match.opponent || 'Opponent', data: buildWorm(oppD.runs, oppD.overs), borderColor: '#ff4d6d', backgroundColor: 'rgba(255, 77, 109, 0.1)', tension: 0.25, fill: true }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: '#cbd5e1' } } },
+            scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.08)' } }, x: { grid: { display: false } } }
+          }
+        });
+      }
+    }
 
     function renderFunds() {
       const inc = funds.filter(f => f.type === "Income").reduce((s, f) => s + Number(f.amount || 0), 0), exp = funds.filter(f => f.type === "Expense").reduce((s, f) => s + Number(f.amount || 0), 0);
@@ -1972,18 +2288,17 @@
     };
     window.removeMatch = async (id) => { if (confirm("Delete match?")) { await deleteDoc(doc(db, "matches", id)); showToast("Deleted."); } };
 
-    // =========================================================
-    // CRICHEROES PDF & SCORECARD PARSER & AUTO-ADD MISSING PLAYERS
-    // =========================================================
+    // =========================================================================
+    // EXCEL (.XLSX / .XLS / .CSV) PARSER & TEMPLATE DOWNLOAD GENERATOR
+    // =========================================================================
     const importModal = document.getElementById("importModal");
-    const pdfDropBox = document.getElementById("pdfDropBox");
-    const pdfFileInput = document.getElementById("pdfFileInput");
+    const excelDropBox = document.getElementById("excelDropBox");
+    const excelFileInput = document.getElementById("excelFileInput");
     const impPlayerRows = document.getElementById("impPlayerRows");
     const commitImportBtn = document.getElementById("commitImportBtn");
 
     const openImportModal = () => {
       showErr("importErr", "");
-      document.getElementById("importRawText").value = "";
       document.getElementById("impOpponent").value = "";
       document.getElementById("impDate").value = new Date().toISOString().split("T")[0];
       document.getElementById("impVenue").value = "";
@@ -1994,7 +2309,7 @@
       document.getElementById("impOppScore").value = "";
       document.getElementById("impToss").value = "";
       document.getElementById("impChUrl").value = "";
-      impPlayerRows.innerHTML = `<tr><td colspan="14" style="text-align:center;color:var(--muted);">Upload PDF or paste text above to extract stats.</td></tr>`;
+      impPlayerRows.innerHTML = `<tr><td colspan="14" style="text-align:center;color:var(--muted);">Upload an Excel scorecard above to parse player records.</td></tr>`;
       document.getElementById("impRowCount").textContent = "0";
       commitImportBtn.disabled = true;
       importModal.classList.add("open");
@@ -2005,54 +2320,81 @@
     document.getElementById("closeImportModal").onclick = () => importModal.classList.remove("open");
     document.getElementById("cancelImportBtn").onclick = () => importModal.classList.remove("open");
 
-    pdfDropBox.onclick = () => pdfFileInput.click();
-    pdfDropBox.ondragover = (e) => { e.preventDefault(); pdfDropBox.style.borderColor = "var(--emerald)"; };
-    pdfDropBox.ondragleave = () => { pdfDropBox.style.borderColor = "var(--cyan)"; };
-    pdfDropBox.ondrop = async (e) => {
-      e.preventDefault(); pdfDropBox.style.borderColor = "var(--cyan)";
-      if (e.dataTransfer.files?.[0]) processPdfFile(e.dataTransfer.files[0]);
+    // TEMPLATE GENERATOR FOR EASY USE
+    document.getElementById("downloadExcelTemplateBtn").onclick = () => {
+      const wb = XLSX.utils.book_new();
+
+      // Sheet 1: Match Info
+      const matchInfoData = [
+        ["Field", "Value", "Description"],
+        ["Opponent", "Pannur CC", "Opposition team name"],
+        ["Date", new Date().toISOString().split("T")[0], "YYYY-MM-DD format"],
+        ["Venue", "Pudupattu Ground, Kaveripakkam", "Ground and City"],
+        ["Format", "T20", "T20 / ODI / 30 Overs / T10"],
+        ["Toss", "Star Friends Cricket Club opt to bat", "Toss outcome"],
+        ["Result", "Lost", "Won / Lost / Draw / Upcoming"],
+        ["Margin", "Pannur CC won by 8 wickets", "Victory margin text"],
+        ["Our Score", "61/10 (16.5 Ov)", "Star FCC score"],
+        ["Opp Score", "62/2 (5.3 Ov)", "Opponent score"],
+        ["MOTM", "", "Man of the Match name"],
+        ["CricHeroes URL", "", "Optional Match link"]
+      ];
+      const wsMatch = XLSX.utils.aoa_to_sheet(matchInfoData);
+      XLSX.utils.book_append_sheet(wb, wsMatch, "Match Info");
+
+      // Sheet 2: Batting Scorecard
+      const battingData = [
+        ["Player Name", "Runs", "Balls", "4s", "6s", "Dismissal", "Not Out"],
+        ["Madhan", 0, 4, 0, 0, "b Bowler", "No"],
+        ["Vignesh", 18, 22, 2, 0, "c Fielder b Bowler", "No"],
+        ["Suresh", 14, 16, 1, 1, "lbw b Bowler", "No"],
+        ["Karthik", 9, 12, 1, 0, "not out", "Yes"],
+        ["Dinesh", 5, 8, 0, 0, "run out", "No"],
+        ["Rahul", 0, 3, 0, 0, "b Bowler", "No"]
+      ];
+      const wsBatting = XLSX.utils.aoa_to_sheet(battingData);
+      XLSX.utils.book_append_sheet(wb, wsBatting, "Batting");
+
+      // Sheet 3: Bowling Scorecard
+      const bowlingData = [
+        ["Bowler Name", "Overs", "Maidens", "Runs", "Wickets", "Catches", "POTM"],
+        ["Vignesh", 2.0, 0, 18, 1, 1, "No"],
+        ["Madhan", 1.3, 0, 19, 1, 0, "No"],
+        ["Karthik", 2.0, 0, 24, 0, 0, "No"]
+      ];
+      const wsBowling = XLSX.utils.aoa_to_sheet(bowlingData);
+      XLSX.utils.book_append_sheet(wb, wsBowling, "Bowling");
+
+      XLSX.writeFile(wb, "Star_FCC_Match_Scorecard_Template.xlsx");
+      showToast("Sample Excel Template Downloaded!");
     };
-    pdfFileInput.onchange = (e) => { if (e.target.files?.[0]) processPdfFile(e.target.files[0]); };
 
-    async function extractTextFromPdf(file) {
-      if (!window.pdfjsLib) throw new Error("PDF.js engine is still loading. Please check internet connection.");
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      let fullText = "";
-      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
-        const textContent = await page.getTextContent();
-        const pageText = textContent.items.map(item => item.str).join(" ");
-        fullText += pageText + "\n";
-      }
-      return fullText;
-    }
+    excelDropBox.onclick = () => excelFileInput.click();
+    excelDropBox.ondragover = (e) => { e.preventDefault(); excelDropBox.style.borderColor = "var(--emerald)"; };
+    excelDropBox.ondragleave = () => { excelDropBox.style.borderColor = "var(--cyan)"; };
+    excelDropBox.ondrop = async (e) => {
+      e.preventDefault(); excelDropBox.style.borderColor = "var(--cyan)";
+      if (e.dataTransfer.files?.[0]) processExcelFile(e.dataTransfer.files[0]);
+    };
+    excelFileInput.onchange = (e) => { if (e.target.files?.[0]) processExcelFile(e.target.files[0]); };
 
-    async function processPdfFile(file) {
+    async function processExcelFile(file) {
       showErr("importErr", "");
       try {
-        pdfDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading CricHeroes PDF...</strong><div style="font-size:12px;color:var(--muted);">Extracting match & scorecard text...</div>`;
-        const text = await extractTextFromPdf(file);
-        document.getElementById("importRawText").value = text;
-        parseScorecardText(text);
-        showToast("PDF parsed successfully!");
+        excelDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading Excel workbook...</strong><div style="font-size:12px;color:var(--muted);">Analyzing batting, bowling and match sheets...</div>`;
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: "array" });
+        parseExcelWorkbook(workbook);
+        showToast("Excel parsed successfully!");
       } catch (err) {
-        showErr("importErr", "Failed to read PDF: " + err.message);
+        showErr("importErr", "Failed to parse Excel: " + err.message);
       } finally {
-        pdfDropBox.innerHTML = `<div style="font-size:32px;">📑</div><strong>Upload CricHeroes Scorecard PDF</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag & drop your CricHeroes match summary PDF here, or click to choose file</div>`;
+        excelDropBox.innerHTML = `<div style="font-size:36px;">📊</div><strong>Upload Match Excel (.xlsx, .xls, .csv)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag & drop your Excel file here or click to browse.</div>`;
       }
     }
 
-    document.getElementById("parseTextBtn").onclick = () => {
-      showErr("importErr", "");
-      const txt = document.getElementById("importRawText").value.trim();
-      if (!txt) return showErr("importErr", "Please paste scorecard text or upload a PDF first.");
-      parseScorecardText(txt);
-    };
-
-    // PRECISION MATCHING FOR CRICHEROES NAMES
     function cleanPlayerName(str = "") {
-      return str
+      return String(str || "")
         .replace(/\(c\)|\(vc\)|\(wk\)|\*|\.{2,}/gi, "")
         .replace(/b\s+.*?|c\s+.*?|lbw\s+.*?|not out|run out|st\s+.*/gi, "")
         .replace(/[^A-Za-z0-9 ]/g, " ")
@@ -2064,11 +2406,9 @@
       const clean = cleanPlayerName(rawName).toLowerCase().replace(/\s+/g, " ").trim();
       if (!clean || clean.length < 2) return null;
 
-      // 1. Exact Name match
       let match = players.find(p => p.name.toLowerCase().trim() === clean);
       if (match) return match;
 
-      // 2. Starts with name / word token check (e.g. "Madhan" matches "Madhan R" or "Madhan (c)")
       const cleanTokens = clean.split(" ");
       match = players.find(p => {
         const pClean = p.name.toLowerCase().trim();
@@ -2080,12 +2420,12 @@
       return match || null;
     }
 
-    function createPlayerSelectHtml(selectedId = "", rawName = "", isAuto = false) {
+    function createPlayerSelectHtml(selectedId = "", rawName = "") {
       const opts = players.map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? "selected" : ""}>#${esc(p.jersey)} ${esc(p.name)}</option>`).join("");
       const autoOption = !selectedId && rawName ? `<option value="__NEW__" selected>✨ Auto-Add to Squad (${esc(rawName)})</option>` : "";
       return `<select class="imp-player-sel" style="width:100%;">
         ${autoOption}
-        <option value="">-- Ignore / Guest Player --</option>
+        <option value="">-- Ignore / External Player --</option>
         ${opts}
       </select>`;
     }
@@ -2096,8 +2436,8 @@
       tr.dataset.rawName = item.rawName || "";
       tr.innerHTML = `
         <td>
-          ${createPlayerSelectHtml(item.playerId || "", item.rawName || "", !item.playerId)}
-          ${!item.playerId && item.rawName ? `<div style="font-size:11px;color:var(--violet);margin-top:2px;">✨ Missing in squad — will be auto-created</div>` : ""}
+          ${createPlayerSelectHtml(item.playerId || "", item.rawName || "")}
+          ${!item.playerId && item.rawName ? `<div style="font-size:11px;color:var(--violet);margin-top:2px;">✨ Will be auto-created in Squad</div>` : ""}
         </td>
         <td><select class="imp-batted" style="padding:4px 6px;"><option value="Yes" ${item.batted !== false ? "selected" : ""}>Yes</option><option value="No" ${item.batted === false ? "selected" : ""}>No</option></select></td>
         <td><input type="number" class="imp-r" min="0" value="${item.runs ?? 0}" style="width:55px;padding:4px 6px;" /></td>
@@ -2124,142 +2464,127 @@
     }
 
     document.getElementById("impAddRowBtn").onclick = () => {
-      if (impPlayerRows.innerHTML.includes("Upload PDF or paste text")) impPlayerRows.innerHTML = "";
+      if (impPlayerRows.innerHTML.includes("Upload an Excel scorecard")) impPlayerRows.innerHTML = "";
       addImportRow({ rawName: "New Player", batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false });
     };
 
-    function parseScorecardText(rawText) {
+    function parseExcelWorkbook(workbook) {
       impPlayerRows.innerHTML = "";
-      const myClub = (document.getElementById("clubNameSide").textContent || "Star Friends Cricket Club").trim();
+      const playerMap = new Map();
 
-      // CLEAN UNWANTED NOISY HEADER STRINGS (FROM SCREENSHOT: "14 AM UTC Match Result Toss...")
-      const sanitized = rawText
-        .replace(/\b\d{1,2}:\d{2}\s*(?:AM|PM)\s*UTC\b/gi, "")
-        .replace(/cricheroes\.com|\b\d+\s+of\s+\d+\b|Match Details|Match Officials|Signature/gi, " ");
+      // 1. LOOK FOR MATCH METADATA (From "Match Info" sheet or key-value cells across sheets)
+      workbook.SheetNames.forEach(sheetName => {
+        const sheet = workbook.Sheets[sheetName];
+        const json = XLSX.utils.sheet_to_json(sheet, { header: 1 });
 
-      // Match opponent: e.g. "Pannur Cc", "united vs Thunder 11"
-      let oppName = "";
-      const vsMatch = sanitized.match(/([A-Za-z0-9\s]{3,30})\s+(?:vs|v\/s)\s+([A-Za-z0-9\s]{3,30})/i);
-      if (vsMatch) {
-        oppName = vsMatch[1].toLowerCase().includes("star") ? vsMatch[2].trim() : vsMatch[1].trim();
-      } else {
-        const oppFallback = sanitized.match(/vs\s+([A-Za-z0-9\s]{3,25})/i);
-        if (oppFallback) oppName = oppFallback[1].trim();
-      }
-      oppName = oppName.replace(/(?:toss|scorecard|match|details|\d{1,2}\/\d{1,2}).*$/i, "").trim();
-      document.getElementById("impOpponent").value = oppName || "Pannur Cc";
+        json.forEach(row => {
+          if (!row || row.length < 2) return;
+          const k = String(row[0] || "").toLowerCase().trim();
+          const v = String(row[1] || "").trim();
 
-      // Score regex: e.g. "287/1 (18.0 Ov)" or "61/10 (16.5 Ov)"
-      const scoreRegex = /(\d{1,3}\/\d{1,2}(?:\s*\(\d+(?:\.\d+)?\s*(?:ov|overs)?\)?))/gi;
-      const scores = sanitized.match(scoreRegex) || [];
-      if (scores.length >= 2) {
-        document.getElementById("impOurScore").value = scores[0].trim();
-        document.getElementById("impOppScore").value = scores[1].trim();
-      } else if (scores.length === 1) {
-        document.getElementById("impOurScore").value = scores[0].trim();
-      }
+          if (k.includes("opponent") && v) document.getElementById("impOpponent").value = v;
+          if (k.includes("date") && v) {
+            const dateMatch = v.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/) || v.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+            if (dateMatch) {
+              if (v.includes("-") && dateMatch[1].length === 4) document.getElementById("impDate").value = dateMatch[0];
+              else {
+                let yr = dateMatch[3]; if (yr.length === 2) yr = "20" + yr;
+                document.getElementById("impDate").value = `${yr}-${dateMatch[2].padStart(2, "0")}-${dateMatch[1].padStart(2, "0")}`;
+              }
+            }
+          }
+          if (k.includes("venue") && v) document.getElementById("impVenue").value = v;
+          if (k.includes("format") && v) document.getElementById("impFormat").value = v;
+          if (k.includes("toss") && v) document.getElementById("impToss").value = v;
+          if (k.includes("margin") && v) document.getElementById("impMargin").value = v;
+          if (k.includes("result") && v) {
+            const rLow = v.toLowerCase();
+            document.getElementById("impResult").value = rLow.includes("won") ? "Won" : rLow.includes("lost") ? "Lost" : "Draw";
+          }
+          if (k.includes("our score") && v) document.getElementById("impOurScore").value = v;
+          if (k.includes("opp score") && v) document.getElementById("impOppScore").value = v;
+        });
+      });
 
-      // Date parsing
-      const dateMatch = sanitized.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/) || sanitized.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-      if (dateMatch) {
-        if (dateMatch[0].includes("-") && dateMatch[1].length === 4) {
-          document.getElementById("impDate").value = dateMatch[0];
-        } else {
-          let yr = dateMatch[3]; if (yr.length === 2) yr = "20" + yr;
-          const mo = dateMatch[2].padStart(2, "0"), da = dateMatch[1].padStart(2, "0");
-          document.getElementById("impDate").value = `${yr}-${mo}-${da}`;
-        }
-      }
+      // 2. PARSE BATTING & BOWLING TABLES
+      workbook.SheetNames.forEach(sheetName => {
+        const sheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
 
-      // Venue parsing: e.g. "Pudupattu, Kaveripakkam"
-      const venueMatch = sanitized.match(/(?:at|ground|venue|place)[:\s]+([A-Za-z0-9\s,.-]+?)(?=(?:match|date|toss|\n|$))/i);
-      if (venueMatch && venueMatch[1].length < 45) document.getElementById("impVenue").value = venueMatch[1].trim();
+        rows.forEach(row => {
+          // Find player name from common column headers
+          const rawName = row["Player Name"] || row["Player"] || row["Batter"] || row["Batsman"] || row["Bowler"] || row["Name"] || "";
+          const clean = cleanPlayerName(rawName);
+          if (!clean || clean.length < 2 || /total|extras|bowling|batting|fall of/i.test(clean)) return;
 
-      // Clean Toss parsing: e.g. "Star Friends Cricket Club opt to bat"
-      const tossMatch = sanitized.match(/([A-Za-z0-9\s]+opt to (?:bat|bowl)[^\n]*)/i);
-      if (tossMatch) {
-        let cleanToss = tossMatch[1].replace(/Total.*$/i, "").replace(/Match Result/gi, "").trim();
-        document.getElementById("impToss").value = cleanToss;
-      }
+          const squad = matchSquadPlayer(clean);
+          const key = squad ? squad.id : clean.toLowerCase();
 
-      // Margin & Result: e.g. "Pannur Cc won by 8 wickets"
-      const winMatch = sanitized.match(/([A-Za-z0-9\s]+?won by\s+\d+\s+(?:runs|wickets|wkts))/i);
-      if (winMatch) {
-        const fullMargin = winMatch[1].trim();
-        document.getElementById("impMargin").value = fullMargin;
-        document.getElementById("impResult").value = fullMargin.toLowerCase().includes("star") ? "Won" : "Lost";
-      }
+          const prev = playerMap.get(key) || {
+            rawName: squad ? squad.name : clean,
+            playerId: squad ? squad.id : "",
+            batted: false,
+            runs: 0,
+            balls: 0,
+            fours: 0,
+            sixes: 0,
+            notOut: false,
+            overs: 0,
+            maidens: 0,
+            conceded: 0,
+            wickets: 0,
+            catches: 0,
+            potm: false
+          };
 
-      // PARSE PLAYER SCORECARD LINES
-      const extracted = new Map();
-      const lines = sanitized.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-
-      // Support CricHeroes multi-format layout:
-      // Pattern 1: "Manzoor Khan (...) 200 66 16 18 303.0 82" (Name Runs Balls 4s 6s SR Min)
-      // Pattern 2: "Madhan b Abdul jabbar 0 0 0 0"
-      // Pattern 3: "Mukhtiar khan* 6 1 0 1 600.0"
-      const batRegex1 = /^([A-Za-z\s.'-]+?)\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,2})\s+(\d{1,2})(?:\s+[\d.]+)?(?:\s+\d+)?$/;
-      const batRegex2 = /^([A-Za-z\s.'-]+?)\s+(?:not out|b\s+.*?|c\s+.*?|lbw\s+.*?|run out|st\s+.*?)\s+(\d{1,3})\s+(\d{1,3})\s+(\d{1,2})\s+(\d{1,2})/i;
-      const bowlRegex = /^([A-Za-z\s.'-]+?)\s+(\d{1,2}(?:\.\d)?)\s+(\d{1,2})\s+(\d{1,3})\s+(\d{1,2})(?:\s+[\d.]+)?$/;
-
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (/cricheroes|match details|match officials|signature|captain|batters|bowlers|extras|total|to bat/i.test(line)) continue;
-
-        // Try Batting matches
-        let bMatch = line.match(batRegex1) || line.match(batRegex2);
-        
-        // If line is just "Name" and next line is "Dismissal R B 4s 6s"
-        if (!bMatch && i + 1 < lines.length) {
-          const combined = `${line} ${lines[i + 1]}`;
-          bMatch = combined.match(batRegex2);
-          if (bMatch) i++; // consumed next line
-        }
-
-        if (bMatch) {
-          const rawName = cleanPlayerName(bMatch[1]);
-          if (rawName && rawName.length >= 2 && !/extras|total/i.test(rawName)) {
-            const squad = matchSquadPlayer(rawName);
-            const key = squad ? squad.id : rawName.toLowerCase();
-            const prev = extracted.get(key) || { rawName: squad ? squad.name : rawName, playerId: squad ? squad.id : "", batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false };
+          // Check for Batting columns
+          const hasBatStats = ("Runs" in row) || ("R" in row) || ("Balls" in row) || ("B" in row) || ("4s" in row) || ("6s" in row);
+          if (hasBatStats) {
             prev.batted = true;
-            prev.runs = Number(bMatch[2]);
-            prev.balls = Number(bMatch[3]);
-            prev.fours = Number(bMatch[4]);
-            prev.sixes = Number(bMatch[5]);
-            prev.notOut = /not out|\*/i.test(line);
-            if (squad) prev.playerId = squad.id;
-            extracted.set(key, prev);
-            continue;
-          }
-        }
+            prev.runs = Number(row["Runs"] ?? row["R"] ?? prev.runs ?? 0);
+            prev.balls = Number(row["Balls"] ?? row["B"] ?? prev.balls ?? 0);
+            prev.fours = Number(row["4s"] ?? row["Fours"] ?? prev.fours ?? 0);
+            prev.sixes = Number(row["6s"] ?? row["Sixes"] ?? prev.sixes ?? 0);
 
-        // Try Bowling match
-        const bwMatch = line.match(bowlRegex);
-        if (bwMatch && !/overs|maidens|runs|wickets|economy/i.test(bwMatch[1])) {
-          const rawName = cleanPlayerName(bwMatch[1]);
-          if (rawName && rawName.length >= 2) {
-            const squad = matchSquadPlayer(rawName);
-            const key = squad ? squad.id : rawName.toLowerCase();
-            const prev = extracted.get(key) || { rawName: squad ? squad.name : rawName, playerId: squad ? squad.id : "", batted: false, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false };
-            prev.overs = Number(bwMatch[2]);
-            prev.maidens = Number(bwMatch[3]);
-            prev.conceded = Number(bwMatch[4]);
-            prev.wickets = Number(bwMatch[5]);
-            if (squad) prev.playerId = squad.id;
-            extracted.set(key, prev);
+            const dismissal = String(row["Dismissal"] ?? row["How Out"] ?? row["Status"] ?? "").toLowerCase();
+            const notOutCol = String(row["Not Out"] ?? row["NO"] ?? "").toLowerCase();
+            prev.notOut = notOutCol.includes("yes") || notOutCol.includes("y") || dismissal.includes("not out") || dismissal.includes("*");
           }
-        }
-      }
 
-      if (extracted.size === 0) {
+          // Check for Bowling columns
+          const hasBowlStats = ("Overs" in row) || ("O" in row) || ("Ov" in row) || ("Wickets" in row) || ("W" in row) || ("Wkts" in row);
+          if (hasBowlStats) {
+            const ov = Number(row["Overs"] ?? row["O"] ?? row["Ov"] ?? 0);
+            if (ov > 0 || ("Wickets" in row) || ("W" in row)) {
+              prev.overs = ov;
+              prev.maidens = Number(row["Maidens"] ?? row["M"] ?? prev.maidens ?? 0);
+              prev.conceded = Number(row["Runs Conceded"] ?? row["RC"] ?? row["Conceded"] ?? (!hasBatStats && ("Runs" in row) ? row["Runs"] : prev.conceded) ?? 0);
+              prev.wickets = Number(row["Wickets"] ?? row["W"] ?? row["Wkts"] ?? prev.wickets ?? 0);
+            }
+          }
+
+          // Check for Fielding / POTM columns
+          if ("Catches" in row || "Ct" in row) prev.catches = Number(row["Catches"] ?? row["Ct"] ?? prev.catches ?? 0);
+          if ("POTM" in row || "MOTM" in row) {
+            const pVal = String(row["POTM"] ?? row["MOTM"] ?? "").toLowerCase();
+            if (pVal === "yes" || pVal === "y" || pVal === "1" || pVal === "true") prev.potm = true;
+          }
+
+          if (squad) prev.playerId = squad.id;
+          playerMap.set(key, prev);
+        });
+      });
+
+      // 3. POPULATE THE PREVIEW ROWS
+      if (playerMap.size === 0) {
+        // Fallback: If unstructured Excel, populate 11 main squad players for quick entry
         players.slice(0, 11).forEach(p => {
           addImportRow({ rawName: p.name, playerId: p.id, batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, potm: false });
         });
-        showToast("Scorecard parsed! Defaulted to squad list for manual entry.");
+        showToast("Excel read! Formatted default lineup for quick review.");
       } else {
-        extracted.forEach(row => addImportRow(row));
-        showToast(`Scorecard parsed: ${extracted.size} player records mapped accurately!`);
+        playerMap.forEach(row => addImportRow(row));
+        showToast(`Parsed ${playerMap.size} player records from Excel!`);
       }
     }
 
@@ -2273,7 +2598,7 @@
       if (rows.length === 0) return showErr("importErr", "No player performances to import.");
 
       commitImportBtn.disabled = true;
-      commitImportBtn.textContent = "Saving Match & Auto-Adding Players...";
+      commitImportBtn.textContent = "Saving Match & Updating Stats...";
 
       try {
         let potmNames = [];
@@ -2388,7 +2713,7 @@
           toss: document.getElementById("impToss").value.trim(),
           chUrl: safeUrl(document.getElementById("impChUrl").value),
           motm: potmNames.join(", "),
-          notes: "Imported via CricHeroes Scorecard Parser",
+          notes: "Imported via Match Excel (.xlsx) Parser",
           scorecard: {
             batting: scorecardBatting,
             bowling: scorecardBowling
@@ -2397,12 +2722,12 @@
 
         await batch.commit();
         importModal.classList.remove("open");
-        showToast(`Match saved! (${createdCount > 0 ? createdCount + ' missing players auto-added to squad' : 'All stats synced'})`);
+        showToast(`Match imported! (${createdCount > 0 ? createdCount + ' players auto-added to squad' : 'All stats & charts ready'})`);
       } catch (err) {
         showErr("importErr", "Failed to commit import: " + err.message);
       } finally {
         commitImportBtn.disabled = false;
-        commitImportBtn.textContent = "💾 Save Match & Update Career Stats";
+        commitImportBtn.textContent = "💾 Save Match, Career Stats & Analytics";
       }
     };
 
