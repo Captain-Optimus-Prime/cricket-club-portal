@@ -563,6 +563,16 @@
     @media (max-width: 640px) {
       .ai-drawer { right: 10px; bottom: 76px; width: calc(100vw - 20px); }
     }
+    .ai-settings-panel {
+      display: none; padding: 12px 14px; background: var(--sidebar-bg);
+      border-bottom: 1.5px solid var(--violet); font-size: 12.5px;
+    }
+    .ai-settings-panel.open { display: block; }
+    .ai-tool-badge {
+      display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 6px;
+      background: rgba(5, 150, 105, 0.14); border: 1px solid var(--emerald);
+      color: var(--emerald); font-size: 11px; font-weight: 800;
+    }
   </style>
 </head>
 <body class="daylight">
@@ -1185,28 +1195,60 @@
       <span>SFCC AI Agent</span>
     </button>
 
-    <aside id="aiDrawer" class="ai-drawer" aria-label="SFCC AI Tactician Agent">
+    <aside id="aiDrawer" class="ai-drawer" aria-label="SFCC Gemini AI Agent">
       <div class="ai-drawer-head">
         <div>
-          <div style="font-weight:800;font-size:14.5px;"><span class="ai-live-dot"></span>🤖 SFCC AI Agent</div>
-          <div style="font-size:11px;opacity:0.88;">Real-Time Tactician • Live Match + Squad + Scouting Vault</div>
+          <div style="font-weight:800;font-size:14.5px;"><span class="ai-live-dot"></span>🤖 SFCC Gemini AI Agent</div>
+          <div style="font-size:11px;opacity:0.88;" id="aiModelSub">Gemini Live • Squad + Match + Scouting Tools</div>
         </div>
-        <button type="button" class="btn btn-sm" id="aiCloseBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;">✕</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-sm" id="aiClearBtn" title="Clear Chat" style="background:rgba(255,255,255,0.18);color:#fff;border:none;">🗑️</button>
+          <button type="button" class="btn btn-sm" id="aiSettingsBtn" title="Gemini API Settings" style="background:rgba(255,255,255,0.18);color:#fff;border:none;">⚙️</button>
+          <button type="button" class="btn btn-sm" id="aiCloseBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;">✕</button>
+        </div>
+      </div>
+
+      <div id="aiSettingsPanel" class="ai-settings-panel">
+        <div style="font-weight:800;margin-bottom:6px;color:var(--violet);">🔑 Gemini AI Plugin Settings</div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label>Gemini API Key (from aistudio.google.com)</label>
+          <input type="password" id="aiGeminiKeyInput" placeholder="AIzaSy..." autocomplete="off" />
+        </div>
+        <div class="form-grid" style="margin-bottom:8px;">
+          <div class="form-group">
+            <label>Model</label>
+            <select id="aiGeminiModelSelect">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (Fast & Smart)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Strategy)</option>
+            </select>
+          </div>
+          <div class="form-group admin-only">
+            <label>Share With Club?</label>
+            <select id="aiKeyScopeSelect">
+              <option value="local">This Device Only</option>
+              <option value="club">Sync to Club (Firestore)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" class="btn btn-glass btn-sm" id="aiCloseSettingsBtn">Cancel</button>
+          <button type="button" class="btn btn-emerald btn-sm" id="aiSaveSettingsBtn">Save Key</button>
+        </div>
       </div>
 
       <div class="ai-quick-bar">
-        <button type="button" class="ai-chip" data-prompt="Who should bowl the next over? Check quota and consecutive-over rules.">Next Bowler?</button>
-        <button type="button" class="ai-chip" data-prompt="Who should be the next batter based on RRR and collapse risk?">Next Batter?</button>
-        <button type="button" class="ai-chip" data-prompt="Recommend our opening batters and opening bowler">Openers?</button>
-        <button type="button" class="ai-chip" data-prompt="Who should be our wicketkeeper?">Wicketkeeper?</button>
-        <button type="button" class="ai-chip" data-prompt="Give me a live winning strategy cross-checked with our Opponent Scouting Vault">Win Strategy</button>
+        <button type="button" class="ai-chip" data-prompt="Who should bowl the next over right now? Check quota and consecutive-over rules.">Next Bowler?</button>
+        <button type="button" class="ai-chip" data-prompt="Who should be our next batter based on RRR and wickets fallen?">Next Batter?</button>
+        <button type="button" class="ai-chip" data-prompt="Pick our best opening batters, opening bowler, and wicketkeeper from the squad.">Openers & WK?</button>
+        <button type="button" class="ai-chip" data-prompt="Give a winning strategy for the current match cross-checked with our Opponent Scouting Vault.">Win Strategy</button>
+        <button type="button" class="ai-chip" data-prompt="Auto-select our best balanced Playing XI now.">⚡ Auto-XI</button>
       </div>
 
       <div id="aiMessages" class="ai-messages"></div>
 
       <form class="ai-input-bar" id="aiChatForm">
-        <input id="aiInput" type="text" placeholder="Ask openers, WK, next bowler, next batter, strategy..." autocomplete="off" style="flex:1;" />
-        <button type="submit" class="btn btn-sm" style="background:linear-gradient(135deg,#7c3aed,#0284c7);color:#fff;">Send</button>
+        <input id="aiInput" type="text" placeholder="Chat naturally or ask for live match tactics..." autocomplete="off" style="flex:1;" />
+        <button type="submit" class="btn btn-sm" id="aiSendBtn" style="background:linear-gradient(135deg,#7c3aed,#0284c7);color:#fff;">Send</button>
       </form>
     </aside>
   </div>
@@ -5047,8 +5089,18 @@
     // =========================================================================
     // 🤖 ADVANCED AGENTIC AI CRICKET TACTICIAN (SFCC AI AGENT)
     // =========================================================================
-    const AI_CHAT_STORAGE = "sfcc_ai_chat_history_v1";
+    // =========================================================================
+    // 🤖 FULL GEMINI AI AGENT PLUGIN (FUNCTION CALLING + LIVE CONTEXT)
+    // =========================================================================
+    const AI_CHAT_STORAGE = "sfcc_gemini_chat_v1";
+    const AI_KEY_STORAGE = "sfcc_gemini_api_key";
+    const AI_MODEL_STORAGE = "sfcc_gemini_model";
+    const aiSettingsDoc = doc(db, "settings", "ai");
+
     let aiChatHistory = [];
+    let clubGeminiKey = "";
+    let clubGeminiModel = "gemini-2.5-flash";
+
     try {
       const saved = JSON.parse(localStorage.getItem(AI_CHAT_STORAGE) || "null");
       if (Array.isArray(saved) && saved.length) aiChatHistory = saved;
@@ -5057,13 +5109,36 @@
     if (!aiChatHistory.length) {
       aiChatHistory = [{
         sender: "ai",
-        text: "Hello Captain! I am **🤖 SFCC AI Agent** — wired live into your **Team Roster**, **Playing XI**, **Live Match Scorer**, and **Opponent Scouting Vault**.\n\nAsk me in real time about:\n• Opening batters & opening bowler\n• Wicketkeeper selection\n• Next over bowler (strictly enforcing max-over quota & no-consecutive-over rules)\n• Next batter based on RRR & collapse risk\n• Live winning strategy cross-checked with your Opponent Scouting Vault",
-        actions: [
-          { label: "⚡ Auto-Select Optimal Playing XI", type: "AUTO_XI" },
-          { label: "🧠 Audit Live Strategy + Scouting Vault", type: "PROMPT", payload: "Give me a live winning strategy cross-checked with our Opponent Scouting Vault", variant: "violet" }
-        ]
+        text: "Hey Captain! I am **🤖 SFCC Gemini AI Agent**.\n\nChat with me naturally or ask me to analyze live match situations, bowler quotas, batter matchups, Opponent Scouting reports, or execute actions like auto-selecting your Playing XI or setting the next bowler.\n\n*(If you haven't added your Gemini API key yet, click **⚙️** in the top-right of this chat!)*"
       }];
     }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        onSnapshot(aiSettingsDoc, (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            if (d.apiKey) clubGeminiKey = d.apiKey;
+            if (d.model) clubGeminiModel = d.model;
+            updateAiHeaderModel();
+          }
+        });
+      }
+    });
+
+    function getActiveGeminiKey() {
+      return (localStorage.getItem(AI_KEY_STORAGE) || clubGeminiKey || "").trim();
+    }
+    function getActiveGeminiModel() {
+      return (localStorage.getItem(AI_MODEL_STORAGE) || clubGeminiModel || "gemini-2.5-flash").trim();
+    }
+    function updateAiHeaderModel() {
+      const sub = $("aiModelSub");
+      if (!sub) return;
+      const hasKey = Boolean(getActiveGeminiKey());
+      sub.textContent = hasKey ? `${getActiveGeminiModel()} • Live Agent Tools Ready` : `⚙️ Click gear icon to add Gemini API Key`;
+    }
+    updateAiHeaderModel();
 
     function saveAiChat() {
       try { localStorage.setItem(AI_CHAT_STORAGE, JSON.stringify(aiChatHistory.slice(-30))); } catch {}
@@ -5074,30 +5149,7 @@
       if (btn) btn.click();
     }
 
-    function getMatchingOpponentReport() {
-      if (!savedOpponents || !savedOpponents.length) return null;
-      if (activeLiveData) {
-        const oppName = isOurTeamName(activeLiveData.team1) ? activeLiveData.team2 : activeLiveData.team1;
-        const hit = savedOpponents.find(o => {
-          const a = (o.teamName || "").toLowerCase();
-          const b = (oppName || "").toLowerCase();
-          return a && b && (a.includes(b) || b.includes(a));
-        });
-        if (hit) return hit;
-      }
-      const upcoming = matches.find(m => m.result === "Upcoming");
-      if (upcoming) {
-        const hit = savedOpponents.find(o => {
-          const a = (o.teamName || "").toLowerCase();
-          const b = (upcoming.opponent || "").toLowerCase();
-          return a && b && (a.includes(b) || b.includes(a));
-        });
-        if (hit) return hit;
-      }
-      return savedOpponents[0];
-    }
-
-    function getLiveMatchContext() {
+    function getLiveMatchContextSnapshot() {
       const m = activeLiveData && activeLiveData.status === "live"
         ? activeLiveData
         : activeLiveMatches.find(x => x.status === "live") || null;
@@ -5108,500 +5160,334 @@
       const maxOvers = Number(m.maxOvers || 20);
       const maxPerBowler = Number(m.maxPerBowler || 4);
       const ballsBowled = oversToBalls(inn.overs);
-      const totalBalls = maxOvers * 6;
-      const remBalls = Math.max(0, totalBalls - ballsBowled);
-      const crr = ballsBowled > 0 ? (inn.runs / (ballsBowled / 6)) : 0;
+      const remBalls = Math.max(0, maxOvers * 6 - ballsBowled);
+      const crr = ballsBowled > 0 ? Number((inn.runs / (ballsBowled / 6)).toFixed(2)) : 0;
       const target = m.innings === 2 ? (m.inn1.runs + 1) : 0;
       const runsNeeded = target ? Math.max(0, target - inn.runs) : 0;
-      const rrr = (target && remBalls > 0) ? (runsNeeded / (remBalls / 6)) : 0;
+      const rrr = (target && remBalls > 0) ? Number((runsNeeded / (remBalls / 6)).toFixed(2)) : 0;
 
-      // Identify the bowler who bowled the last completed over from commentary + currentBowler
       let prevOverBowler = "";
       const comm = inn.commentary || [];
       const currentOverIdx = Math.floor(ballsBowled / 6);
-      const overEndedJustNow = ballsBowled > 0 && ballsBowled % 6 === 0;
-      if (overEndedJustNow) {
-        prevOverBowler = inn.currentBowler || "";
-      } else if (currentOverIdx > 0) {
-        const targetPrefix = `${currentOverIdx - 1}.`;
-        const prevLine = [...comm].reverse().find(c => c.startsWith(targetPrefix) && c.includes(" to "));
-        if (prevLine) {
-          const matchB = prevLine.match(/^\d+\.\d+:\s*(.+?)\s+to\s+/);
-          if (matchB) prevOverBowler = matchB[1].trim();
-        }
+      if (ballsBowled > 0 && ballsBowled % 6 === 0) prevOverBowler = inn.currentBowler || "";
+      else if (currentOverIdx > 0) {
+        const prevLine = [...comm].reverse().find(c => c.startsWith(`${currentOverIdx - 1}.`) && c.includes(" to "));
+        if (prevLine) { const mb = prevLine.match(/^\d+\.\d+:\s*(.+?)\s+to\s+/); if (mb) prevOverBowler = mb[1].trim(); }
       }
 
-      return { m, innKey, inn, maxOvers, maxPerBowler, ballsBowled, remBalls, crr, target, runsNeeded, rrr, prevOverBowler, overEndedJustNow };
-    }
-
-    function computeOptimalXIIds() {
-      const fitPlayers = players.filter(p => p.status !== "Injured");
-      const pool = fitPlayers.length >= 11 ? fitPlayers : [...players];
-      if (!pool.length) return [];
-
-      const scorePlayer = (p) => {
-        const avg = parseFloat(calcBatAvg(p)) || 0;
-        const sr = parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0;
-        const econ = parseFloat(calcEcon(p.conceded || 0, p.overs || 0)) || 8;
-        const fieldPts = (p.catches || 0) * 3 + (p.stumpings || 0) * 5 + (p.runOuts || 0) * 4;
-        const tierBonus = (p.tier || "Main Squad") === "Main Squad" ? 25 : 0;
-        return tierBonus + avg * 1.4 + sr * 0.25 + (p.wickets || 0) * 5 - (p.overs > 0 ? econ * 1.5 : 0) + fieldPts + (p.potm || 0) * 10;
+      return {
+        code: m.code, innings: m.innings, matchType: m.matchType, ballType: m.ballType, pitchType: m.pitchType,
+        team1: m.team1, team2: m.team2, maxOvers, maxPerBowler,
+        battingTeam: inn.teamName, bowlingTeam: inn.bowlTeamName,
+        score: `${inn.runs}/${inn.wickets}`, overs: inn.overs, crr, target, runsNeeded, remBalls, rrr,
+        striker: inn.striker, nonStriker: inn.nonStriker, currentBowler: inn.currentBowler,
+        lastCompletedOverBowler: prevOverBowler,
+        bowlersUsed: (inn.bowling || []).map(b => ({ name: b.name, overs: b.overs, conceded: b.conceded, wickets: b.wickets, dots: b.dots })),
+        battersInInnings: (inn.batting || []).map(b => ({ name: b.name, runs: b.runs, balls: b.balls, notOut: b.notOut, status: b.status })),
+        recentCommentary: comm.slice(-6)
       };
-
-      const selected = new Set();
-      // 1. Ensure best Wicket-Keeper
-      const keepers = [...pool].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper")
-        .sort((a, b) => scorePlayer(b) - scorePlayer(a));
-      if (keepers[0]) selected.add(keepers[0].id);
-
-      // 2. Ensure at least 5 bowling options
-      const bowlers = [...pool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
-        .sort((a, b) => scorePlayer(b) - scorePlayer(a));
-      for (const b of bowlers) {
-        if (selected.size >= 5) break;
-        selected.add(b.id);
-      }
-
-      // 3. Fill remaining up to 11 with highest overall impact
-      const rankedAll = [...pool].sort((a, b) => scorePlayer(b) - scorePlayer(a));
-      for (const p of rankedAll) {
-        if (selected.size >= 11) break;
-        selected.add(p.id);
-      }
-      return [...selected];
     }
 
-    function recommendOpenersAndKeeper() {
-      const xi = players.filter(p => p.inPlayingXI);
-      const pool = xi.length >= 6 ? xi : players.filter(p => p.status !== "Injured");
-      const opp = getMatchingOpponentReport();
-      const oppBatWeak = opp ? JSON.stringify(opp.dismissals || {}).toLowerCase() : "";
+    function buildLivePortalSystemPrompt() {
+      const squadSummary = players.map(p => ({
+        name: p.name, jersey: p.jersey, role: p.role, tier: p.tier || "Main Squad", status: p.status || "Fit",
+        batStyle: p.batStyle, bowlStyle: p.bowlStyle, isWk: p.isWk === "Yes", batPos: p.batPos,
+        inPlayingXI: Boolean(p.inPlayingXI), matches: p.matches || 0, runs: p.runs || 0,
+        batAvg: calcBatAvg(p), sr: calcSR(p.runs || 0, p.balls || 0),
+        wickets: p.wickets || 0, econ: calcEcon(p.conceded || 0, p.overs || 0),
+        catches: p.catches || 0, stumpings: p.stumpings || 0, runOuts: p.runOuts || 0
+      }));
 
-      const openers = [...pool].sort((a, b) => {
-        const aOpen = ((a.batPos || "").includes("Opener") || (a.role || "").includes("Opening")) ? 40 : 0;
-        const bOpen = ((b.batPos || "").includes("Opener") || (b.role || "").includes("Opening")) ? 40 : 0;
-        const aScore = aOpen + (parseFloat(calcBatAvg(a)) || 0) * 1.5 + (parseFloat(calcSR(a.runs || 0, a.balls || 0)) || 0) * 0.4;
-        const bScore = bOpen + (parseFloat(calcBatAvg(b)) || 0) * 1.5 + (parseFloat(calcSR(b.runs || 0, b.balls || 0)) || 0) * 0.4;
-        return bScore - aScore;
-      }).slice(0, 2);
+      const scoutingSummary = savedOpponents.slice(0, 6).map(o => ({
+        id: o.id, teamName: o.teamName, matchesAnalyzed: o.matchesAnalyzed, record: `${o.wins}W-${o.losses}L`,
+        avgScored: o.avgScored, avgConceded: o.avgConceded,
+        topBatters: (o.batters || []).slice(0, 4).map(b => ({ name: b.name, runs: b.runs, avg: b.avg, sr: b.sr })),
+        topBowlers: (o.bowlers || []).slice(0, 4).map(b => ({ name: b.name, wickets: b.wickets, econ: b.econ, dotPct: b.dotPct })),
+        allRounders: (o.allRounders || []).slice(0, 2),
+        dismissals: o.dismissals,
+        strategies: o.strategies
+      }));
 
-      const openBowlers = [...pool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
-        .sort((a, b) => {
-          const aFast = /fast|medium/i.test(a.bowlStyle || "") ? 20 : 8;
-          const bFast = /fast|medium/i.test(b.bowlStyle || "") ? 20 : 8;
-          const aEcon = a.overs > 0 ? parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) : 7.5;
-          const bEcon = b.overs > 0 ? parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) : 7.5;
-          return (bFast + (b.wickets || 0) * 2 - bEcon * 2) - (aFast + (a.wickets || 0) * 2 - aEcon * 2);
-        });
+      const liveSnapshot = getLiveMatchContextSnapshot();
+      const recentMatches = matches.slice(0, 6).map(m => ({ date: m.date, opponent: m.opponent, result: m.result, margin: m.margin, ourScore: m.ourScore, oppScore: m.oppScore }));
 
-      const keepers = [...pool].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper" || (p.stumpings || 0) > 0)
-        .sort((a, b) => ((b.stumpings || 0) * 8 + (b.catches || 0) * 3 + (b.runs || 0) * 0.1) - ((a.stumpings || 0) * 8 + (a.catches || 0) * 3 + (a.runs || 0) * 0.1));
+      return `You are "SFCC AI Agent", an elite, conversational AI Cricket Tactician & Team Assistant embedded inside the ${clubDisplayName} Club Portal.
 
-      return { openers, openBowler: openBowlers[0] || null, keeper: keepers[0] || null, opp, oppBatWeak };
+PERSONALITY & CONVERSATION RULES:
+- Respond naturally like a smart, friendly human cricket coach/assistant.
+- If the user just says "hi", "hello", "thanks", or makes casual small talk, reply warmly and briefly in 1–2 sentences. Do NOT dump unasked strategy walls of text!
+- When asked tactical questions (openers, wicketkeeper, next bowler, next batter, strategy, player comparison), analyze the LIVE DATA below deeply and give concise, decisive, cricket-smart recommendations.
+- Strictly enforce T20/limited-overs bowling rules when recommending the next bowler: never recommend a bowler who bowled the immediately preceding completed over (lastCompletedOverBowler) and never recommend a bowler whose overs >= maxPerBowler.
+- When asked about strategy or matchups, cross-check the Opponent Scouting Vault data.
+- Use your provided tools whenever the user asks you to perform an action (auto-select Playing XI, set live bowler, send batter on strike, open a scouting report, switch tab, or post a notice).
+- Keep formatting clean with short bullet points and bold names.
+
+CURRENT USER ROLE: ${isAdmin ? "Admin / Captain (Can modify Playing XI & post notices)" : "Team Member"}
+
+LIVE MATCH STATE:
+${liveSnapshot ? JSON.stringify(liveSnapshot) : "No live match currently running."}
+
+SFCC SQUAD (${squadSummary.length} players):
+${JSON.stringify(squadSummary)}
+
+OPPONENT SCOUTING VAULT (${scoutingSummary.length} saved reports):
+${JSON.stringify(scoutingSummary)}
+
+RECENT / UPCOMING MATCHES:
+${JSON.stringify(recentMatches)}`;
     }
 
-    function recommendNextOverBowler() {
-      const ctx = getLiveMatchContext();
-      const opp = getMatchingOpponentReport();
-      const xi = players.filter(p => p.inPlayingXI);
-      const squadPool = xi.length >= 6 ? xi : players.filter(p => p.status !== "Injured");
-
-      if (ctx) {
-        const { m, inn, maxOvers, maxPerBowler, ballsBowled, prevOverBowler } = ctx;
-        const nextOv = Math.floor(ballsBowled / 6) + 1;
-        const phase = nextOv <= Math.ceil(maxOvers * 0.3) ? "Powerplay" : nextOv <= Math.ceil(maxOvers * 0.75) ? "Middle Overs" : "Death Overs";
-        const sfccBowling = isOurTeamName(inn.bowlTeamName);
-
-        // Build candidate list from live bowling + squad/team1-team2 list
-        const nameSet = new Set();
-        (inn.bowling || []).forEach(b => nameSet.add(b.name));
-        if (sfccBowling) {
-          squadPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
-            .forEach(p => nameSet.add(p.name));
-        } else {
-          const oppSq = isOurTeamName(m.team1) ? m.squad2 : m.squad1;
-          (oppSq || []).forEach(n => nameSet.add(n));
-        }
-
-        const excluded = [];
-        const eligible = [];
-
-        nameSet.forEach(bName => {
-          const liveStats = (inn.bowling || []).find(b => b.name.toLowerCase() === bName.toLowerCase()) || { name: bName, overs: 0, conceded: 0, wickets: 0, dots: 0 };
-          const ovBalls = oversToBalls(liveStats.overs);
-          const ovDone = Math.floor(ovBalls / 6);
-
-          if (ovBalls >= maxPerBowler * 6) {
-            excluded.push(`${bName} (${liveStats.overs}/${maxPerBowler} ov — Quota Full)`);
-            return;
+    const GEMINI_TOOLS = [{
+      functionDeclarations: [
+        {
+          name: "auto_select_playing_xi",
+          description: "Automatically selects the best balanced 11-player Playing XI (including a wicketkeeper and 5+ bowling options) and saves it to Firestore. Requires Admin access.",
+          parameters: { type: "OBJECT", properties: {} }
+        },
+        {
+          name: "set_live_bowler",
+          description: "Sets the specified bowler as the active bowler for the current/next over in the Live Match Scorer.",
+          parameters: {
+            type: "OBJECT",
+            properties: { bowlerName: { type: "STRING", description: "Full name of the bowler" } },
+            required: ["bowlerName"]
           }
-          if (prevOverBowler && bName.toLowerCase() === prevOverBowler.toLowerCase()) {
-            excluded.push(`${bName} (Bowled previous over — Consecutive Over Lock)`);
-            return;
+        },
+        {
+          name: "set_live_striker",
+          description: "Sends the specified batter onto the crease as the striker in the Live Match Scorer.",
+          parameters: {
+            type: "OBJECT",
+            properties: { batterName: { type: "STRING", description: "Full name of the batter" } },
+            required: ["batterName"]
           }
-
-          const pMeta = players.find(p => p.name.toLowerCase() === bName.toLowerCase());
-          const econ = ovBalls > 0 ? Number(calcEcon(liveStats.conceded, liveStats.overs)) : (pMeta && pMeta.overs > 0 ? Number(calcEcon(pMeta.conceded, pMeta.overs)) : 7.0);
-          let score = (10 - econ) * 4 + (liveStats.wickets * 10) + ((maxPerBowler - ovDone) * 2) + ((liveStats.dots || 0) * 0.6);
-
-          const style = (pMeta?.bowlStyle || "").toLowerCase();
-          if (phase === "Powerplay" && /fast|medium/i.test(style)) score += 12;
-          if (phase === "Middle Overs" && /spin|orthodox|off|leg/i.test(style)) score += 12;
-          if (phase === "Death Overs" && (/fast|medium/i.test(style) || econ <= 7.0)) score += 14;
-
-          eligible.push({
-            name: liveStats.name,
-            oversUsed: liveStats.overs,
-            oversLeft: (maxPerBowler - (ovBalls / 6)).toFixed(1),
-            wickets: liveStats.wickets,
-            econ,
-            style: pMeta?.bowlStyle || "Bowler",
-            score
-          });
-        });
-
-        eligible.sort((a, b) => b.score - a.score);
-        return { live: true, ctx, phase, nextOv, eligible, excluded, opp };
-      }
-
-      // Fallback when no live match is running: rank squad bowlers
-      const bowlers = squadPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
-        .map(p => ({
-          name: p.name,
-          style: p.bowlStyle || p.role,
-          wickets: p.wickets || 0,
-          econ: Number(calcEcon(p.conceded || 0, p.overs || 0)) || 7.0,
-          oversUsed: 0,
-          oversLeft: "4.0"
-        }))
-        .sort((a, b) => (b.wickets * 3 - b.econ * 4) - (a.wickets * 3 - a.econ * 4));
-
-      return { live: false, eligible: bowlers, excluded: [], opp };
-    }
-
-    function recommendNextBatter() {
-      const ctx = getLiveMatchContext();
-      const opp = getMatchingOpponentReport();
-      const xi = players.filter(p => p.inPlayingXI);
-      const squadPool = xi.length >= 6 ? xi : players.filter(p => p.status !== "Injured");
-
-      if (ctx) {
-        const { m, inn, maxOvers, rrr, runsNeeded, remBalls } = ctx;
-        const sfccBatting = isOurTeamName(inn.teamName);
-        const alreadyBatted = new Set((inn.batting || []).map(b => b.name.toLowerCase()));
-        const isCollapse = (inn.wickets >= 3 && oversToBalls(inn.overs) < (maxOvers * 6 * 0.55)) || inn.wickets >= 5;
-        const highRRR = rrr >= 9.0 || (remBalls <= 24 && runsNeeded > 30);
-
-        const mode = (isCollapse && !highRRR)
-          ? "Collapse Stabilization (Need Anchor & Strike Rotation)"
-          : highRRR
-            ? "High RRR Acceleration (Need Power-Hitter / Finisher)"
-            : "Balanced Partnership Build";
-
-        let candidates = [];
-        if (sfccBatting) {
-          candidates = squadPool.filter(p => !alreadyBatted.has(p.name.toLowerCase()));
-        } else {
-          const oppSq = isOurTeamName(m.team1) ? m.squad2 : m.squad1;
-          candidates = (oppSq || []).filter(n => !alreadyBatted.has(n.toLowerCase())).map(n => ({ name: n, role: "Batter", runs: 0, balls: 0, matches: 0 }));
-        }
-
-        const ranked = candidates.map(p => {
-          const avg = parseFloat(calcBatAvg(p)) || 20;
-          const sr = parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 120;
-          let score = (isCollapse && !highRRR)
-            ? (avg * 2.0 + sr * 0.3 + ((p.batPos || "").includes("Top") || (p.batPos || "").includes("Middle") ? 15 : 0))
-            : highRRR
-              ? (sr * 1.4 + (p.sixes || 0) * 3 + ((p.role || "").includes("Finisher") ? 20 : 0))
-              : (avg * 1.2 + sr * 0.7);
-          return { p, avg, sr, score };
-        }).sort((a, b) => b.score - a.score);
-
-        return { live: true, ctx, mode, ranked, opp };
-      }
-
-      // No live match: rank top anchors & finishers from squad
-      const ranked = squadPool.map(p => ({
-        p,
-        avg: parseFloat(calcBatAvg(p)) || 0,
-        sr: parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0
-      })).sort((a, b) => (b.avg + b.sr * 0.25) - (a.avg + a.sr * 0.25));
-
-      return { live: false, mode: "Squad Batting Depth Overview", ranked, opp };
-    }
-
-    function generateAiAgentReply(queryText) {
-      const q = queryText.toLowerCase();
-      const actions = [];
-
-      // 1. Opening Batter / Opening Bowler / Wicketkeeper
-      if (q.includes("open") || q.includes("wicketkeeper") || q.includes("keeper") || q.includes("wk")) {
-        const res = recommendOpenersAndKeeper();
-        let text = `🏏 **Opening Pair & Wicketkeeper Recommendation**\n\n`;
-        if (res.openers.length) {
-          text += `• **Opening Batters:** ${res.openers.map(p => `**${p.name}** (${p.batStyle || "Bat"}, Avg ${calcBatAvg(p)}, SR ${calcSR(p.runs || 0, p.balls || 0)})`).join(" & ")}\n`;
-        } else {
-          text += `• **Opening Batters:** Add players to your Team Roster first.\n`;
-        }
-        if (res.openBowler) {
-          text += `• **Opening Bowler:** **${res.openBowler.name}** (${res.openBowler.bowlStyle || res.openBowler.role}, ${res.openBowler.wickets || 0} wkts, Econ ${calcEcon(res.openBowler.conceded || 0, res.openBowler.overs || 0)})\n`;
-          if (getLiveMatchContext()) {
-            actions.push({ label: `🎯 Set ${res.openBowler.name} as Live Bowler`, type: "SET_LIVE_BOWLER", payload: res.openBowler.name });
+        },
+        {
+          name: "open_opponent_report",
+          description: "Opens the full charts & battle-plan modal for a saved opponent team from the Opponent Scouting Vault.",
+          parameters: {
+            type: "OBJECT",
+            properties: { teamName: { type: "STRING", description: "Opponent team name" } },
+            required: ["teamName"]
+          }
+        },
+        {
+          name: "switch_portal_tab",
+          description: "Navigates the user's screen to a specific tab in the portal.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              tabName: {
+                type: "STRING",
+                description: "One of: dashboard, squad, playingxi, matches, livescorer, funds, clubhub, leaderboard, oppanalysis, oppteams"
+              }
+            },
+            required: ["tabName"]
+          }
+        },
+        {
+          name: "post_team_notice",
+          description: "Publishes a team announcement to the Notice Board. Requires Admin access.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              title: { type: "STRING" },
+              message: { type: "STRING" },
+              priority: { type: "STRING", description: "Normal, Important, or Urgent" }
+            },
+            required: ["title", "message"]
           }
         }
-        if (res.keeper) {
-          text += `• **Wicketkeeper:** **${res.keeper.name}** (${res.keeper.catches || 0} Ct, ${res.keeper.stumpings || 0} St, Avg ${calcBatAvg(res.keeper)})`;
-        } else {
-          text += `• **Wicketkeeper:** No player is currently tagged as WK (\`isWk: Yes\`). Mark your primary keeper in Team & Stats.`;
-        }
-        if (res.opp) {
-          text += `\n\n🕵️ **Opponent Vault Note (${res.opp.teamName}):** Top threat is **${res.opp.batters?.[0]?.name || "Opener"}** — target early movement.`;
-        }
-        actions.push({ label: "⚡ Auto-Select Optimal Playing XI", type: "AUTO_XI" });
-        actions.push({ label: "⭐ Open Playing XI Tab", type: "GO_TAB", payload: "playingxi", variant: "violet" });
-        return { text, actions };
+      ]
+    }];
+
+    async function runGeminiTool(name, args = {}) {
+      if (name === "auto_select_playing_xi") {
+        if (!isAdmin) return { ok: false, error: "Admin permissions required to update Playing XI." };
+        const fit = players.filter(p => p.status !== "Injured"), pool = fit.length >= 11 ? fit : [...players];
+        if (!pool.length) return { ok: false, error: "Squad is empty." };
+        const score = (p) => (p.tier === "Main Squad" ? 25 : 0) + (parseFloat(calcBatAvg(p)) || 0) * 1.4 + (parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0) * 0.25 + (p.wickets || 0) * 5 + (p.catches || 0) * 3 + (p.stumpings || 0) * 5;
+        const picked = new Set();
+        const wks = [...pool].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper").sort((a, b) => score(b) - score(a));
+        if (wks[0]) picked.add(wks[0].id);
+        const bwls = [...pool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder").sort((a, b) => score(b) - score(a));
+        for (const b of bwls) { if (picked.size >= 5) break; picked.add(b.id); }
+        for (const p of [...pool].sort((a, b) => score(b) - score(a))) { if (picked.size >= 11) break; picked.add(p.id); }
+        const batch = writeBatch(db);
+        players.forEach(p => { const shouldIn = picked.has(p.id); if (Boolean(p.inPlayingXI) !== shouldIn) batch.update(doc(db, "players", p.id), { inPlayingXI: shouldIn }); });
+        await batch.commit();
+        const names = players.filter(p => picked.has(p.id)).map(p => p.name);
+        showToast("Gemini AI updated Playing XI!");
+        return { ok: true, selectedXI: names };
       }
 
-      // 2. Next Over Bowler (Quota & Consecutive-Over Rules)
-      if (q.includes("bowler") || q.includes("next over") || q.includes("bowl") || q.includes("quota")) {
-        const res = recommendNextOverBowler();
-        if (res.live) {
-          const { ctx, phase, nextOv, eligible, excluded, opp } = res;
-          let text = `🎯 **Next Over Bowler (${ctx.inn.teamName} vs ${ctx.inn.bowlTeamName})**\n`;
-          text += `• **Match Phase:** ${phase} (Over ${nextOv}/${ctx.maxOvers}) • Max Quota: ${ctx.maxPerBowler} overs/bowler\n`;
-          if (excluded.length) {
-            text += `• **Rule Exclusions:** ${excluded.join("; ")}\n`;
-          }
-          if (eligible.length) {
-            const top = eligible[0];
-            text += `\n✅ **Top Pick:** **${top.name}** (${top.style}) — ${top.oversUsed}/${ctx.maxPerBowler} ov bowled (${top.oversLeft} ov left), ${top.wickets} wkts, Econ ${top.econ}.`;
-            actions.push({ label: `🎯 Set ${top.name} as Next Bowler`, type: "SET_LIVE_BOWLER", payload: top.name });
-            if (eligible[1]) {
-              text += `\n🔄 **Backup:** **${eligible[1].name}** (${eligible[1].oversUsed}/${ctx.maxPerBowler} ov, Econ ${eligible[1].econ}).`;
-              actions.push({ label: `🔄 Use Backup: ${eligible[1].name}`, type: "SET_LIVE_BOWLER", payload: eligible[1].name, variant: "violet" });
-            }
-          } else {
-            text += `\n⚠️ No eligible bowlers found under the ${ctx.maxPerBowler}-over quota and consecutive-over rules!`;
-          }
-          if (opp && opp.strategies?.batting?.length) {
-            text += `\n\n🕵️ **Scouting Cross-Check (${opp.teamName}):**\n${opp.strategies.batting[0].replace(/<[^>]+>/g, "")}`;
-          }
-          return { text, actions };
-        } else {
-          let text = `🎯 **Bowler Selection Plan (No Live Match Active)**\n`;
-          text += `Rule Reminder: Max **4 overs/bowler** in T20 and **no consecutive overs**.\n\n`;
-          if (res.eligible.length) {
-            text += `• **Best Strike/Econ Bowlers:** ${res.eligible.slice(0, 3).map((b, i) => `${i + 1}. **${b.name}** (${b.style}, ${b.wickets} wkts, Econ ${b.econ})`).join("\n")}`;
-          }
-          actions.push({ label: "📡 Open Live Scorer", type: "GO_TAB", payload: "livescorer" });
-          return { text, actions };
-        }
-      }
-
-      // 3. Next Batter (RRR / Collapse)
-      if (q.includes("batter") || q.includes("batsman") || q.includes("collapse") || q.includes("rrr") || q.includes("next bat")) {
-        const res = recommendNextBatter();
-        if (res.live) {
-          const { ctx, mode, ranked, opp } = res;
-          let text = `🏏 **Next Batter Tactical Decision**\n`;
-          text += `• **Score:** ${ctx.inn.runs}/${ctx.inn.wickets} (${ctx.inn.overs}/${ctx.maxOvers} ov) • CRR: ${ctx.crr.toFixed(2)}${ctx.target ? ` • RRR: ${ctx.rrr.toFixed(2)} (Need ${ctx.runsNeeded} off ${ctx.remBalls}b)` : ""}\n`;
-          text += `• **Situation Mode:** ${mode}\n\n`;
-          if (ranked.length) {
-            const top = ranked[0];
-            text += `✅ **Send Next:** **${top.p.name}** (${top.p.role || "Batter"} — Avg ${top.avg}, SR ${top.sr}).`;
-            actions.push({ label: `🏏 Send ${top.p.name} on Strike`, type: "SET_LIVE_STRIKER", payload: top.p.name });
-            if (ranked[1]) {
-              text += `\n🔄 **Option #2:** **${ranked[1].p.name}** (Avg ${ranked[1].avg}, SR ${ranked[1].sr}).`;
-            }
-          } else {
-            text += `No remaining un-batted players found in the current squad list.`;
-          }
-          if (opp && opp.strategies?.bowling?.length) {
-            text += `\n\n🕵️ **Against ${opp.teamName} Bowlers:**\n${opp.strategies.bowling[0].replace(/<[^>]+>/g, "")}`;
-          }
-          return { text, actions };
-        } else {
-          let text = `🏏 **Next Batter Strategy (No Live Match Running)**\n`;
-          text += `• **Collapse Stabilizer:** ${res.ranked[0] ? `**${res.ranked[0].p.name}** (Avg ${res.ranked[0].avg})` : "N/A"}\n`;
-          const highSR = [...res.ranked].sort((a, b) => b.sr - a.sr)[0];
-          text += `• **High-RRR Finisher:** ${highSR ? `**${highSR.p.name}** (SR ${highSR.sr})` : "N/A"}`;
-          actions.push({ label: "📡 Start Live Match", type: "GO_TAB", payload: "livescorer" });
-          return { text, actions };
-        }
-      }
-
-      // 4. Live Winning Strategy cross-checked with Opponent Scouting Vault (Default)
-      const ctx = getLiveMatchContext();
-      const opp = getMatchingOpponentReport();
-      const bowlRec = recommendNextOverBowler();
-      const batRec = recommendNextBatter();
-
-      let text = `🧠 **SFCC Live Winning Strategy**\n\n`;
-      if (ctx) {
-        text += `📊 **Live Match (${ctx.inn.teamName} vs ${ctx.inn.bowlTeamName}):** ${ctx.inn.runs}/${ctx.inn.wickets} (${ctx.inn.overs}/${ctx.maxOvers} ov) • CRR ${ctx.crr.toFixed(2)}`;
-        if (ctx.target) text += ` • Target ${ctx.target} (Need ${ctx.runsNeeded} off ${ctx.remBalls}b, RRR ${ctx.rrr.toFixed(2)})`;
-        text += `\n\n`;
-      } else {
-        const comp = matches.filter(m => m.result !== "Upcoming");
-        const wins = comp.filter(m => m.result === "Won").length;
-        text += `📊 **Club Form:** ${wins}W - ${comp.length - wins}L across ${comp.length} completed matches • ${players.filter(p => p.inPlayingXI).length}/11 Playing XI selected.\n\n`;
-      }
-
-      if (opp) {
-        text += `🕵️ **Cross-Checked with Opponent Scouting Vault (${opp.teamName}):**\n`;
-        (opp.strategies?.overall || []).slice(0, 2).forEach(s => { text += `• ${s.replace(/<[^>]+>/g, "")}\n`; });
-        if (opp.strategies?.batting?.[0]) text += `• **Bowling Target:** ${opp.strategies.batting[0].replace(/<[^>]+>/g, "")}\n`;
-        if (opp.strategies?.bowling?.[0]) text += `• **Batting Caution:** ${opp.strategies.bowling[0].replace(/<[^>]+>/g, "")}\n`;
-        actions.push({ label: `🛡️ Open ${opp.teamName} Report`, type: "VIEW_OPP", payload: opp.id, variant: "violet" });
-      } else {
-        text += `🕵️ **Opponent Scouting Vault:** No saved opponent report found yet. Upload old scorecards in **Opponent Analysis** to unlock player-by-player matchups!\n`;
-      }
-
-      if (ctx && bowlRec.eligible?.length) {
-        text += `\n🎯 **Next Over Bowler:** **${bowlRec.eligible[0].name}** (${bowlRec.eligible[0].oversUsed}/${ctx.maxPerBowler} ov).`;
-        actions.push({ label: `🎯 Set ${bowlRec.eligible[0].name} as Bowler`, type: "SET_LIVE_BOWLER", payload: bowlRec.eligible[0].name });
-      }
-      if (ctx && batRec.ranked?.length) {
-        actions.push({ label: `🏏 Send ${batRec.ranked[0].p.name} on Strike`, type: "SET_LIVE_STRIKER", payload: batRec.ranked[0].p.name });
-      }
-      actions.push({ label: "⚡ Auto-Select Optimal XI", type: "AUTO_XI" });
-      return { text, actions };
-    }
-
-    async function executeSfccAgentAction(type, payload) {
-      if (type === "PROMPT") {
-        submitAiAgentMessage(payload);
-        return;
-      }
-      if (type === "GO_TAB") {
-        sfccSwitchTabByName(payload);
-        showToast(`Switched to ${pageTitles[payload] || payload}`);
-        return;
-      }
-      if (type === "VIEW_OPP") {
-        viewSavedOpponentReport(payload);
-        return;
-      }
-      if (type === "AUTO_XI") {
-        if (!isAdmin) {
-          pushAiAgentMessage("⚠️ Only **Admins / Co-Admins** can modify the Playing XI in Firestore. Ask your captain/admin to apply this!");
-          return;
-        }
-        const bestIds = new Set(computeOptimalXIIds());
-        if (!bestIds.size) return pushAiAgentMessage("No players found in squad to select.");
-        try {
-          const batch = writeBatch(db);
-          players.forEach(p => {
-            const shouldBeIn = bestIds.has(p.id);
-            if (Boolean(p.inPlayingXI) !== shouldBeIn) {
-              batch.update(doc(db, "players", p.id), { inPlayingXI: shouldBeIn });
-            }
-          });
-          await batch.commit();
-          const chosenNames = players.filter(p => bestIds.has(p.id)).map(p => p.name);
-          showToast("Optimal Playing XI (11/11) synced!");
-          pushAiAgentMessage(`✅ **Playing XI Auto-Selected (${chosenNames.length} players):**\n${chosenNames.join(", ")}`);
-        } catch (err) {
-          pushAiAgentMessage("❌ Failed to update Playing XI: " + err.message);
-        }
-        return;
-      }
-      if (type === "SET_LIVE_BOWLER") {
-        if (!activeLiveData || !activeLiveCode) {
-          pushAiAgentMessage("⚠️ Open or start a match in **Live Scorer** first so I can set the active bowler.");
-          return;
-        }
-        const m = JSON.parse(JSON.stringify(activeLiveData));
-        const inn = m.innings === 1 ? m.inn1 : m.inn2;
-        inn.currentBowler = payload;
-        if (!inn.bowling.some(b => b.name.toLowerCase() === payload.toLowerCase())) {
-          inn.bowling.push({ name: payload, overs: 0, maidens: 0, conceded: 0, wickets: 0, dots: 0, wd: 0, nb: 0, overRuns: 0, legalBallsInOver: 0 });
+      if (name === "set_live_bowler") {
+        if (!activeLiveData || !activeLiveCode) return { ok: false, error: "No match open in Live Scorer. Open the match in Live Scorer first." };
+        const m = JSON.parse(JSON.stringify(activeLiveData)), inn = m.innings === 1 ? m.inn1 : m.inn2, bName = String(args.bowlerName || "").trim();
+        if (!bName) return { ok: false, error: "Missing bowlerName." };
+        inn.currentBowler = bName;
+        if (!inn.bowling.some(b => b.name.toLowerCase() === bName.toLowerCase())) {
+          inn.bowling.push({ name: bName, overs: 0, maidens: 0, conceded: 0, wickets: 0, dots: 0, wd: 0, nb: 0, overRuns: 0, legalBallsInOver: 0 });
         }
         await pushLiveUpdate(m);
-        showToast(`${payload} set as current bowler!`);
-        pushAiAgentMessage(`✅ **Live Scorer Updated:** **${payload}** is now set to bowl the current over!`);
-        return;
+        showToast(`${bName} set as Live Bowler!`);
+        return { ok: true, currentBowler: bName };
       }
-      if (type === "SET_LIVE_STRIKER") {
-        if (!activeLiveData || !activeLiveCode) {
-          pushAiAgentMessage("⚠️ Open or start a match in **Live Scorer** first.");
-          return;
-        }
-        const m = JSON.parse(JSON.stringify(activeLiveData));
-        const inn = m.innings === 1 ? m.inn1 : m.inn2;
-        inn.striker = payload;
-        if (!inn.batting.some(b => b.name.toLowerCase() === payload.toLowerCase())) {
-          inn.batting.push({ name: payload, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: true, status: "not out" });
+
+      if (name === "set_live_striker") {
+        if (!activeLiveData || !activeLiveCode) return { ok: false, error: "No match open in Live Scorer." };
+        const m = JSON.parse(JSON.stringify(activeLiveData)), inn = m.innings === 1 ? m.inn1 : m.inn2, sName = String(args.batterName || "").trim();
+        if (!sName) return { ok: false, error: "Missing batterName." };
+        inn.striker = sName;
+        if (!inn.batting.some(b => b.name.toLowerCase() === sName.toLowerCase())) {
+          inn.batting.push({ name: sName, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: true, status: "not out" });
         }
         await pushLiveUpdate(m);
-        showToast(`${payload} sent on strike!`);
-        pushAiAgentMessage(`✅ **Live Scorer Updated:** **${payload}** is now set as the Striker!`);
+        showToast(`${sName} set as Striker!`);
+        return { ok: true, striker: sName };
       }
+
+      if (name === "open_opponent_report") {
+        const qName = String(args.teamName || "").toLowerCase();
+        const rep = savedOpponents.find(o => (o.teamName || "").toLowerCase().includes(qName) || qName.includes((o.teamName || "").toLowerCase()));
+        if (!rep) return { ok: false, error: `No saved scouting report found matching "${args.teamName}".` };
+        viewSavedOpponentReport(rep.id);
+        return { ok: true, openedReport: rep.teamName };
+      }
+
+      if (name === "switch_portal_tab") {
+        sfccSwitchTabByName(args.tabName);
+        return { ok: true, switchedTo: args.tabName };
+      }
+
+      if (name === "post_team_notice") {
+        if (!isAdmin) return { ok: false, error: "Admin permissions required to post notices." };
+        await addDoc(noticesCol, { title: args.title, message: args.message, priority: args.priority || "Normal", createdAt: Date.now() });
+        showToast("Notice published by Gemini AI!");
+        return { ok: true, published: args.title };
+      }
+
+      return { ok: false, error: "Unknown tool." };
     }
 
-    function pushAiAgentMessage(text, actions = []) {
-      aiChatHistory.push({ sender: "ai", text, actions });
-      saveAiChat();
-      renderAiMessages();
+    async function callGeminiAgent(userText) {
+      const apiKey = getActiveGeminiKey();
+      const model = getActiveGeminiModel();
+      if (!apiKey) {
+        $("aiSettingsPanel").classList.add("open");
+        return {
+          text: "🔑 **Gemini API Key Needed**\nPlease paste your free Gemini API key in the **⚙️ Settings** panel above (get one free at `aistudio.google.com/apikey`) and click **Save Key** to activate full Gemini AI reasoning & tool execution!"
+        };
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const contents = aiChatHistory
+        .slice(-14)
+        .filter(m => m.text)
+        .map(m => ({ role: m.sender === "user" ? "user" : "model", parts: [{ text: m.text }] }));
+
+      const executedTools = [];
+      let loopCount = 0;
+
+      while (loopCount < 4) {
+        loopCount++;
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: buildLivePortalSystemPrompt() }] },
+            contents,
+            tools: GEMINI_TOOLS,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+          })
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data?.error?.message || `Gemini API Error (${resp.status})`);
+        }
+
+        const candidate = data?.candidates?.[0];
+        const parts = candidate?.content?.parts || [];
+        const fnCalls = parts.filter(p => p.functionCall);
+
+        if (fnCalls.length > 0) {
+          contents.push({ role: "model", parts });
+          const responseParts = [];
+          for (const part of fnCalls) {
+            const { name, args } = part.functionCall;
+            const result = await runGeminiTool(name, args || {});
+            executedTools.push(`⚡ ${name}${result.ok ? " ✓" : " ✗"}`);
+            responseParts.push({ functionResponse: { name, response: { result } } });
+          }
+          contents.push({ role: "user", parts: responseParts });
+          continue;
+        }
+
+        const textReply = parts.map(p => p.text || "").join("\n").trim();
+        return {
+          text: textReply || "I'm ready, Captain—how can I help?",
+          toolsUsed: executedTools
+        };
+      }
+
+      return { text: "Action completed!", toolsUsed: executedTools };
     }
 
     function toggleAiDrawer(forceOpen) {
-      const dr = $("aiDrawer");
-      if (!dr) return;
+      const dr = $("aiDrawer"); if (!dr) return;
       const open = typeof forceOpen === "boolean" ? forceOpen : !dr.classList.contains("open");
       dr.classList.toggle("open", open);
-      if (open) {
-        renderAiMessages();
-        $("aiInput")?.focus();
-      }
+      if (open) { renderAiMessages(); updateAiHeaderModel(); $("aiInput")?.focus(); }
     }
 
-    function submitAiAgentMessage(text) {
-      const clean = String(text || "").trim();
-      if (!clean) return;
+    async function submitAiAgentMessage(text) {
+      const clean = String(text || "").trim(); if (!clean) return;
       aiChatHistory.push({ sender: "user", text: clean });
       saveAiChat();
       renderAiMessages();
 
-      const msgBox = $("aiMessages");
+      const msgBox = $("aiMessages"), sendBtn = $("aiSendBtn");
       const typing = document.createElement("div");
       typing.className = "ai-typing";
-      typing.textContent = "🤖 SFCC AI Agent is analyzing live scorecard, quotas & scouting vault...";
+      typing.textContent = `🤖 ${getActiveGeminiModel()} is thinking...`;
       msgBox.appendChild(typing);
       msgBox.scrollTop = msgBox.scrollHeight;
+      if (sendBtn) sendBtn.disabled = true;
 
-      setTimeout(() => {
-        const res = generateAiAgentReply(clean);
-        aiChatHistory.push({ sender: "ai", text: res.text, actions: res.actions });
+      try {
+        const res = await callGeminiAgent(clean);
+        aiChatHistory.push({ sender: "ai", text: res.text, toolsUsed: res.toolsUsed || [] });
+      } catch (err) {
+        aiChatHistory.push({ sender: "ai", text: `⚠️ **Gemini Error:** ${err.message}` });
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
         saveAiChat();
         renderAiMessages();
-      }, 260);
+      }
     }
 
     function renderAiMessages() {
-      const box = $("aiMessages");
-      if (!box) return;
+      const box = $("aiMessages"); if (!box) return;
       box.innerHTML = "";
       aiChatHistory.forEach(msg => {
         const el = document.createElement("div");
         el.className = `ai-msg ${msg.sender}`;
-        const safeFormatted = esc(msg.text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
         const body = document.createElement("div");
-        body.innerHTML = safeFormatted;
+        body.innerHTML = esc(msg.text)
+          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, "<code>$1</code>");
         el.appendChild(body);
-
-        if (msg.actions && msg.actions.length) {
-          const actWrap = document.createElement("div");
-          actWrap.className = "ai-msg-actions";
-          msg.actions.forEach(act => {
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = `ai-act-btn ${act.variant || ""}`;
-            btn.textContent = act.label;
-            btn.onclick = () => executeSfccAgentAction(act.type, act.payload);
-            actWrap.appendChild(btn);
+        if (msg.toolsUsed && msg.toolsUsed.length) {
+          const wrap = document.createElement("div");
+          msg.toolsUsed.forEach(t => {
+            const b = document.createElement("span");
+            b.className = "ai-tool-badge";
+            b.style.marginRight = "6px";
+            b.textContent = t;
+            wrap.appendChild(b);
           });
-          el.appendChild(actWrap);
+          el.appendChild(wrap);
         }
         box.appendChild(el);
       });
@@ -5611,13 +5497,38 @@
     $("aiFabBtn")?.addEventListener("click", () => toggleAiDrawer());
     $("topAiAgentBtn")?.addEventListener("click", () => toggleAiDrawer(true));
     $("aiCloseBtn")?.addEventListener("click", () => toggleAiDrawer(false));
-    document.querySelectorAll(".ai-chip").forEach(chip => {
-      chip.addEventListener("click", () => submitAiAgentMessage(chip.dataset.prompt));
+    $("aiClearBtn")?.addEventListener("click", () => {
+      aiChatHistory = [{ sender: "ai", text: "Chat cleared! What's the call, Captain?" }];
+      saveAiChat(); renderAiMessages();
     });
+    $("aiSettingsBtn")?.addEventListener("click", () => {
+      const p = $("aiSettingsPanel");
+      p.classList.toggle("open");
+      if (p.classList.contains("open")) {
+        setVal("aiGeminiKeyInput", getActiveGeminiKey());
+        setVal("aiGeminiModelSelect", getActiveGeminiModel());
+      }
+    });
+    $("aiCloseSettingsBtn")?.addEventListener("click", () => $("aiSettingsPanel").classList.remove("open"));
+    $("aiSaveSettingsBtn")?.addEventListener("click", async () => {
+      const key = $("aiGeminiKeyInput").value.trim();
+      const model = $("aiGeminiModelSelect").value;
+      const scope = $("aiKeyScopeSelect")?.value || "local";
+      if (!key) return showToast("Enter a Gemini API Key first.");
+      localStorage.setItem(AI_KEY_STORAGE, key);
+      localStorage.setItem(AI_MODEL_STORAGE, model);
+      if (scope === "club" && isAdmin) {
+        try { await setDoc(aiSettingsDoc, { apiKey: key, model, updatedAt: Date.now() }, { merge: true }); }
+        catch (err) { showToast("Saved locally (Firestore sync failed: " + err.message + ")"); }
+      }
+      $("aiSettingsPanel").classList.remove("open");
+      updateAiHeaderModel();
+      showToast("Gemini AI Plugin configured!");
+    });
+    document.querySelectorAll(".ai-chip").forEach(chip => chip.addEventListener("click", () => submitAiAgentMessage(chip.dataset.prompt)));
     $("aiChatForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
-      const inp = $("aiInput");
-      const val = inp.value.trim();
+      const inp = $("aiInput"), val = inp.value.trim();
       if (!val) return;
       inp.value = "";
       submitAiAgentMessage(val);
