@@ -618,6 +618,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a id="pubChLink" href="#" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="display:none;background:#ff5722;color:#fff;border-color:#ff5722;">🏏 CricHeroes</a>
+          <select class="lang-select" aria-label="Language"><option value="en">🌐 English</option><option value="ta">🌐 தமிழ் (Tamil)</option></select>
           <button class="btn btn-glass btn-sm theme-toggle-btn">🌙 Night</button>
           <select class="lang-select" aria-label="Language"><option value="en">🌐 English</option><option value="ta">🌐 தமிழ் (Tamil)</option></select>
           <button class="btn btn-emerald" id="pubJoinBtn">🏏 + Apply / Request Access</button>
@@ -1266,6 +1267,7 @@
           <button type="button" class="btn btn-sm" id="aiClearBtn" title="Clear Chat" style="background:rgba(255,255,255,0.18);color:#fff;border:none;">🗑️</button>
           <button type="button" class="btn btn-sm" id="aiSettingsBtn" title="Gemini API Settings" style="background:rgba(255,255,255,0.18);color:#fff;border:none;">⚙️</button>
           <button type="button" class="btn btn-sm" id="aiCloseBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;">✕</button>
+          <button type="button" class="btn btn-sm" id="aiExpandBtn" title="Expand / Compact Chat" style="background:rgba(255,255,255,0.18);color:#fff;border:none;">⤢</button>
         </div>
       </div>
 
@@ -1343,11 +1345,12 @@
       </div>
       <button type="button" class="btn btn-glass btn-sm" id="parseRawCsvBtn" style="margin-bottom:16px;">🔍 Parse Pasted Text</button>
       <div id="impBulkQueueBox" style="display:none;background:rgba(2,132,199,0.08);border:1.5px solid var(--cyan);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <strong style="color:var(--cyan);font-size:14px;">📦 Bulk Match Queue (<span id="impQueueCount">0</span> matches ready)</strong>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;">
               <input type="checkbox" id="impSkipDupesChk" checked style="width:15px;height:15px;" /> Skip Already-Saved Duplicates
+            </label>
+            <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="impAutoScoutChk" checked style="width:15px;height:15px;" /> 🛡️ Auto-Build Opponent Scouting Reports
             </label>
             <button type="button" class="btn btn-glass btn-sm" id="impClearQueueBtn">Clear Queue</button>
           </div>
@@ -2078,7 +2081,6 @@
         showToast(currentLang === "ta" ? "தமிழ் மொழி இயக்கப்பட்டது!" : "Switched to English!");
       });
     });
-    applyTranslations();
 
     const CHART_INFO_DB = {
       bat: {
@@ -2320,6 +2322,7 @@
     const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", livescorer: "Live Match Scorer", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG", pdfconverter: "CricHeroes PDF to Excel Converter", oppanalysis: "Opponent Analysis", oppteams: "Saved Opponent Teams" };
     pageTitles.sfccanalysis = "SFCC Team Analytics";
     pageTitles.matchup = "SFCC vs Opponent Plan";
+    applyTranslations();
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
@@ -3196,7 +3199,6 @@
     // =========================================================================
     // MULTI-TEAM SHEET-BY-SHEET CRICHEROES PARSER
     // =========================================================================
-   // MULTI-TEAM BULK CRICHEROES EXCEL & PDF IMPORTER
     const importModal = document.getElementById("importModal"), excelDropBox = document.getElementById("excelDropBox"), excelFileInput = document.getElementById("excelFileInput"), impPlayerRows = document.getElementById("impPlayerRows"), commitImportBtn = document.getElementById("commitImportBtn");
     let currentParsedScorecard = null;
     let queuedImportMatches = [];
@@ -4342,19 +4344,6 @@ commitImportBtn.onclick = async () => {
     }
 
     function parseDismissalType(statusStr = "") {
-      const st = String(statusStr || "").toLowerCase().trim();
-      if (!st || /not\s*out|retired/i.test(st)) return null;
-      if (/run\s*out|\bro\b/i.test(st)) return "Run Out";
-      if (/^\s*st\b|stumped/i.test(st)) return "Stumped";
-      if (/lbw/i.test(st)) return "LBW";
-      if (/c\s*&\s*b|caught\s*&\s*bowled/i.test(st)) return "C&B";
-      if (/^\s*c[\s.]|caught/i.test(st)) return "Caught";
-      if (/^\s*b[\s.]|bowled/i.test(st)) return "Bowled";
-      if (/hit\s*wicket/i.test(st)) return "Bowled";
-      return "Caught";
-    }
-
-function parseDismissalType(statusStr = "") {
       const st = String(statusStr || "").toLowerCase().trim();
       if (!st || /not\s*out|retired/i.test(st)) return null;
       if (/run\s*out|\bro\b/i.test(st)) return "Run Out";
