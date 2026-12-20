@@ -969,17 +969,17 @@
 
           <div class="conv-box" id="pdfConvDropBox">
             <div style="font-size:36px;">📄</div>
-            <strong style="font-size:15px;">Choose or Drag & Drop CricHeroes PDF File</strong>
-            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Supports all CricHeroes match export PDFs</div>
-            <input type="file" id="pdfConvInput" accept=".pdf,application/pdf" style="margin-top:10px;" />
+            <strong style="font-size:15px;">Choose or Drag & Drop 1 or Multiple CricHeroes PDF Files</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">Select multiple match PDFs at once!</div>
+            <input type="file" id="pdfConvInput" accept=".pdf,application/pdf" multiple style="margin-top:10px;" />
           </div>
 
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <button class="btn btn-cyan" id="pdfConvParseBtn" disabled>1. Parse PDF</button>
-            <button class="btn btn-emerald" id="pdfConvDownloadBtn" disabled>2. Download Excel (.xlsx)</button>
-            <button class="btn btn-gold" id="pdfConvPushBtn" disabled>3. Send Directly to Match Importer 🚀</button>
+            <button class="btn btn-cyan" id="pdfConvParseBtn" disabled>1. Parse All PDFs</button>
+            <button class="btn btn-emerald" id="pdfConvDownloadBtn" disabled>2. Download All Excels (.xlsx)</button>
+            <button class="btn btn-gold" id="pdfConvPushBtn" disabled>3. Send All to Match Importer 🚀</button>
           </div>
-
+          
           <div id="pdfConvStatus" style="padding:10px 14px;background:rgba(128,128,128,0.1);border-radius:8px;font-size:13px;font-weight:600;display:none;"></div>
           <div id="pdfConvPreview" class="conv-preview" style="display:none;"></div>
         </div>
@@ -1272,7 +1272,7 @@
         <div style="font-size:36px;">📊</div>
         <strong>Upload CricHeroes Excel (.xlsx / .xls / .csv)</strong>
         <div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag & drop your CricHeroes Excel file or click to browse.</div>
-        <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv, text/csv" style="display:none;" />
+        <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv, text/csv" multiple style="display:none;" />
       </div>
 
       <div style="margin:12px 0 6px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">— OR PASTE RAW CRICHEROES CSV TEXT DIRECTLY —</div>
@@ -1281,6 +1281,18 @@
         <textarea id="importRawCsvText" rows="3" placeholder="Paste the text content from your CSV file here..."></textarea>
       </div>
       <button type="button" class="btn btn-glass btn-sm" id="parseRawCsvBtn" style="margin-bottom:16px;">🔍 Parse Pasted Text</button>
+      <div id="impBulkQueueBox" style="display:none;background:rgba(2,132,199,0.08);border:1.5px solid var(--cyan);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <strong style="color:var(--cyan);font-size:14px;">📦 Bulk Match Queue (<span id="impQueueCount">0</span> matches ready)</strong>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="impSkipDupesChk" checked style="width:15px;height:15px;" /> Skip Already-Saved Duplicates
+            </label>
+            <button type="button" class="btn btn-glass btn-sm" id="impClearQueueBtn">Clear Queue</button>
+          </div>
+        </div>
+        <div id="impQueueList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;"></div>
+      </div>
 
       <div style="border-top:1px solid var(--border);padding-top:14px;margin:16px 0 14px;">
         <h4 style="margin:0 0 10px;font-family:'Teko',sans-serif;font-size:22px;color:var(--cyan);">1. Extracted Match Details</h4>
@@ -2938,654 +2950,461 @@
     // =========================================================================
     // MULTI-TEAM SHEET-BY-SHEET CRICHEROES PARSER
     // =========================================================================
-    const importModal = document.getElementById("importModal");
-    const excelDropBox = document.getElementById("excelDropBox");
-    const excelFileInput = document.getElementById("excelFileInput");
-    const impPlayerRows = document.getElementById("impPlayerRows");
-    const commitImportBtn = document.getElementById("commitImportBtn");
-
+   // MULTI-TEAM BULK CRICHEROES EXCEL & PDF IMPORTER
+    const importModal = document.getElementById("importModal"), excelDropBox = document.getElementById("excelDropBox"), excelFileInput = document.getElementById("excelFileInput"), impPlayerRows = document.getElementById("impPlayerRows"), commitImportBtn = document.getElementById("commitImportBtn");
     let currentParsedScorecard = null;
+    let queuedImportMatches = [];
+    let activeQueueIdx = -1;
 
     const openImportModal = () => {
       showErr("importErr", "");
-      document.getElementById("impOurTeam").value = clubDisplayName;
-      document.getElementById("impOpponent").value = "";
-      document.getElementById("impDate").value = new Date().toISOString().split("T")[0];
-      document.getElementById("impVenue").value = "";
-      document.getElementById("impFormat").value = "T20";
-      document.getElementById("impResult").value = "Won";
-      document.getElementById("impMargin").value = "";
-      document.getElementById("impOurScore").value = "";
-      document.getElementById("impOppScore").value = "";
-      document.getElementById("impToss").value = "";
+      queuedImportMatches = [];
+      activeQueueIdx = -1;
+      currentParsedScorecard = null;
+      document.getElementById("impBulkQueueBox").style.display = "none";
+      document.getElementById("impQueueList").innerHTML = "";
+      document.getElementById("impOurTeam").value = clubDisplayName; document.getElementById("impOpponent").value = ""; document.getElementById("impDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("impVenue").value = ""; document.getElementById("impFormat").value = "T20"; document.getElementById("impResult").value = "Won";
+      document.getElementById("impMargin").value = ""; document.getElementById("impOurScore").value = ""; document.getElementById("impOppScore").value = ""; document.getElementById("impToss").value = "";
       document.getElementById("importRawCsvText").value = "";
-      impPlayerRows.innerHTML = `<tr><td colspan="16" style="text-align:center;color:var(--muted);">Upload an Excel/CSV scorecard above to parse player records.</td></tr>`;
+      impPlayerRows.innerHTML = `<tr><td colspan="16" style="text-align:center;color:var(--muted);">Upload 1 or multiple Excel/CSV scorecards above to parse player records.</td></tr>`;
       document.getElementById("impRowCount").textContent = "0";
       commitImportBtn.disabled = true;
+      commitImportBtn.textContent = "💾 Save Match, Career Stats & Analytics";
       importModal.classList.add("open");
     };
+    document.getElementById("openImportScorecardBtn").onclick = openImportModal; document.getElementById("tabImportScorecardBtn").onclick = openImportModal;
+    document.getElementById("closeImportModal").onclick = () => importModal.classList.remove("open"); document.getElementById("cancelImportBtn").onclick = () => importModal.classList.remove("open");
 
-    document.getElementById("openImportScorecardBtn").onclick = openImportModal;
-    document.getElementById("tabImportScorecardBtn").onclick = openImportModal;
-    document.getElementById("closeImportModal").onclick = () => importModal.classList.remove("open");
-    document.getElementById("cancelImportBtn").onclick = () => importModal.classList.remove("open");
+    document.getElementById("impClearQueueBtn").onclick = () => {
+      queuedImportMatches = []; activeQueueIdx = -1;
+      renderImportQueue();
+      impPlayerRows.innerHTML = `<tr><td colspan="16" style="text-align:center;color:var(--muted);">Queue cleared. Upload Excel/CSV files above.</td></tr>`;
+      updateImpCount();
+    };
 
     document.getElementById("downloadExcelTemplateBtn").onclick = () => {
       const wb = XLSX.utils.book_new();
-      const matchInfoData = [
-        ["Match Details", "", "", "Match Result"],
-        ["Ground", "Pudupattu, Kaveripakkam", "", "Toss", "Star Friends Cricket Club opt to bat"],
-        ["Date", new Date().toISOString().split("T")[0], "", "Total", "Star Friends Cricket Club 61/10 (16.5 Ov) Opponent CC 62/2 (5.3 Ov)"],
-        ["", "", "", "Result", "Opponent CC won by 8 wickets"]
-      ];
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(matchInfoData), "Sheet 1");
-      XLSX.writeFile(wb, "CricHeroes_Match_Template.xlsx");
-      showToast("Template Downloaded!");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Match Details", "", "", "Match Result"], ["Ground", "Pudupattu, Kaveripakkam", "", "Toss", "Star Friends Cricket Club opt to bat"], ["Date", new Date().toISOString().split("T")[0], "", "Total", "Star Friends Cricket Club 61/10 (16.5 Ov) Opponent CC 62/2 (5.3 Ov)"], ["", "", "", "Result", "Opponent CC won by 8 wickets"]]), "Sheet 1");
+      XLSX.writeFile(wb, "CricHeroes_Match_Template.xlsx"); showToast("Template Downloaded!");
     };
 
-    excelDropBox.onclick = () => excelFileInput.click();
+    excelDropBox.onclick = () => { excelFileInput.value = ""; excelFileInput.click(); };
     excelDropBox.ondragover = (e) => { e.preventDefault(); excelDropBox.style.borderColor = "var(--emerald)"; };
     excelDropBox.ondragleave = () => { excelDropBox.style.borderColor = "var(--cyan)"; };
-    excelDropBox.ondrop = async (e) => {
-      e.preventDefault(); excelDropBox.style.borderColor = "var(--cyan)";
-      if (e.dataTransfer.files?.[0]) processExcelFile(e.dataTransfer.files[0]);
-    };
-    excelFileInput.onchange = (e) => { if (e.target.files?.[0]) processExcelFile(e.target.files[0]); };
+    excelDropBox.ondrop = async (e) => { e.preventDefault(); excelDropBox.style.borderColor = "var(--cyan)"; if (e.dataTransfer.files?.length) processExcelFiles(e.dataTransfer.files); };
+    excelFileInput.onchange = (e) => { if (e.target.files?.length) processExcelFiles(e.target.files); };
 
-    async function processExcelFile(file) {
+    async function processExcelFiles(fileList) {
       showErr("importErr", "");
+      const files = Array.from(fileList);
       try {
-        excelDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading Sheet by Sheet...</strong><div style="font-size:12px;color:var(--muted);">Detecting team names, innings order & dual run-outs...</div>`;
-        const data = await file.arrayBuffer();
-        const workbook = XLSX.read(data, { type: "array" });
-        parseExcelWorkbook(workbook);
-      } catch (err) {
-        showErr("importErr", "Failed to parse file: " + err.message);
-      } finally {
-        excelDropBox.innerHTML = `<div style="font-size:36px;">📊</div><strong>Upload CricHeroes Excel (.xlsx / .xls / .csv)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag & drop your CricHeroes Excel file or click to browse.</div>`;
-      }
+        excelDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading ${files.length} file(s) Sheet by Sheet...</strong>`;
+        for (const file of files) {
+          const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+          const parsed = extractParsedObjectFromWorkbook(workbook, file.name);
+          if (parsed) queuedImportMatches.push(parsed);
+        }
+        renderImportQueue();
+        if (queuedImportMatches.length > 0) loadQueueMatchIntoEditor(queuedImportMatches.length - 1);
+        showToast(`Loaded ${files.length} match file(s) into queue!`);
+      } catch (err) { showErr("importErr", "Failed to parse file(s): " + err.message); }
+      finally { excelDropBox.innerHTML = `<div style="font-size:36px;">📊</div><strong>Upload 1 or Multiple CricHeroes Excels (.xlsx / .xls / .csv)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Select multiple files at once or drag & drop here.</div>`; }
     }
+    document.getElementById("parseRawCsvBtn").onclick = () => { const text = document.getElementById("importRawCsvText").value.trim(); if (!text) return showErr("importErr", "Please paste CSV text first."); parseCricHeroesCsv(text); };
 
-    document.getElementById("parseRawCsvBtn").onclick = () => {
-      const text = document.getElementById("importRawCsvText").value.trim();
-      if (!text) return showErr("importErr", "Please paste CSV text first.");
-      parseCricHeroesCsv(text);
-    };
-
-    function cleanPlayerName(str = "") {
-      return String(str || "")
-        .replace(/\(c\)|\(vc\)|\(wk\)|\*|\.{2,}/gi, "")
-        .replace(/\(rhb\)|\(lhb\)/gi, "")
-        .replace(/b\s+.*?|c\s+.*?|lbw\s+.*?|not out|run out|st\s+.*/gi, "")
-        .replace(/[^A-Za-z0-9 ]/g, " ")
-        .trim();
-    }
-
-    function matchSquadPlayer(rawName) {
+    function cleanPlayerName(str = "") { return String(str || "").replace(/\(c\)|\(vc\)|\(wk\)|\*|\.{2,}/gi, "").replace(/\(rhb\)|\(lhb\)/gi, "").replace(/b\s+.*?|c\s+.*?|lbw\s+.*?|not out|run out|st\s+.*/gi, "").replace(/[^A-Za-z0-9 ]/g, " ").trim(); }
+    function matchSquadPlayer(rawName, pool = players) {
       if (!rawName) return null;
       const clean = cleanPlayerName(rawName).toLowerCase().replace(/\s+/g, " ").trim();
       if (!clean || clean.length < 2) return null;
-
-      let match = players.find(p => p.name.toLowerCase().trim() === clean);
+      let match = pool.find(p => p.name.toLowerCase().trim() === clean);
       if (match) return match;
-
       const cleanTokens = clean.split(" ");
-      match = players.find(p => {
-        const pClean = p.name.toLowerCase().trim();
-        const pTokens = pClean.split(" ");
-        if (pTokens[0] === cleanTokens[0] && cleanTokens[0].length >= 3) return true;
-        if (pClean.startsWith(clean) || clean.startsWith(pClean)) return true;
-        return false;
-      });
-      return match || null;
+      return pool.find(p => { const pClean = p.name.toLowerCase().trim(), pTokens = pClean.split(" "); return (pTokens[0] === cleanTokens[0] && cleanTokens[0].length >= 3) || pClean.startsWith(clean) || clean.startsWith(pClean); }) || null;
     }
-
     function createPlayerSelectHtml(selectedId = "", rawName = "") {
       const opts = players.map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? "selected" : ""}>#${esc(p.jersey)} ${esc(p.name)}</option>`).join("");
       const autoOption = !selectedId && rawName ? `<option value="__NEW__" selected>✨ Auto-Add (${esc(rawName)})</option>` : "";
-      return `<select class="imp-player-sel" style="width:100%;">
-        ${autoOption}
-        <option value="">-- Ignore --</option>
-        ${opts}
-      </select>`;
+      return `<select class="imp-player-sel" style="width:100%;">${autoOption}<option value="">-- Ignore --</option>${opts}</select>`;
     }
-
     function addImportRow(item = {}) {
-      const tr = document.createElement("tr");
-      tr.className = "imp-row";
-      tr.dataset.rawName = item.rawName || "";
-      tr.innerHTML = `
-        <td>
-          ${createPlayerSelectHtml(item.playerId || "", item.rawName || "")}
-          ${!item.playerId && item.rawName ? `<div style="font-size:11px;color:var(--violet);margin-top:2px;">✨ Auto-added (Trial)</div>` : ""}
-        </td>
-        <td><select class="imp-batted" style="padding:4px;"><option value="Yes" ${item.batted !== false ? "selected" : ""}>Yes</option><option value="No" ${item.batted === false ? "selected" : ""}>No</option></select></td>
-        <td><input type="number" class="imp-r" min="0" value="${item.runs ?? 0}" style="width:48px;padding:4px;" /></td>
-        <td><input type="number" class="imp-b" min="0" value="${item.balls ?? 0}" style="width:48px;padding:4px;" /></td>
-        <td><input type="number" class="imp-4" min="0" value="${item.fours ?? 0}" style="width:40px;padding:4px;" /></td>
-        <td><input type="number" class="imp-6" min="0" value="${item.sixes ?? 0}" style="width:40px;padding:4px;" /></td>
-        <td><select class="imp-no" style="padding:4px;"><option value="No" ${!item.notOut ? "selected" : ""}>Out</option><option value="Yes" ${item.notOut ? "selected" : ""}>NO*</option></select></td>
-        <td><input type="number" class="imp-ov" min="0" step="0.1" value="${item.overs ?? 0}" style="width:48px;padding:4px;" /></td>
-        <td><input type="number" class="imp-m" min="0" value="${item.maidens ?? 0}" style="width:40px;padding:4px;" /></td>
-        <td><input type="number" class="imp-rc" min="0" value="${item.conceded ?? 0}" style="width:48px;padding:4px;" /></td>
-        <td><input type="number" class="imp-w" min="0" value="${item.wickets ?? 0}" style="width:40px;padding:4px;" /></td>
-        <td><input type="number" class="imp-ct" min="0" value="${item.catches ?? 0}" style="width:40px;padding:4px;" /></td>
-        <td><input type="number" class="imp-st" min="0" value="${item.stumpings ?? 0}" style="width:40px;padding:4px;" /></td>
-        <td><input type="number" class="imp-ro" min="0" value="${item.runOuts ?? 0}" style="width:40px;padding:4px;" /></td>
-        <td><select class="imp-potm" style="padding:4px;"><option value="No" ${!item.potm ? "selected" : ""}>No</option><option value="Yes" ${item.potm ? "selected" : ""}>Yes</option></select></td>
-        <td><button class="btn btn-danger btn-sm" onclick="this.closest('tr').remove(); updateImpCount();">x</button></td>
-      `;
-      impPlayerRows.appendChild(tr);
-      updateImpCount();
+      const tr = document.createElement("tr"); tr.className = "imp-row"; tr.dataset.rawName = item.rawName || "";
+      tr.innerHTML = `<td>${createPlayerSelectHtml(item.playerId || "", item.rawName || "")}${!item.playerId && item.rawName ? `<div style="font-size:11px;color:var(--violet);margin-top:2px;">✨ Auto-added (Trial)</div>` : ""}</td><td><select class="imp-batted" style="padding:4px;"><option value="Yes" ${item.batted !== false ? "selected" : ""}>Yes</option><option value="No" ${item.batted === false ? "selected" : ""}>No</option></select></td><td><input type="number" class="imp-r" min="0" value="${item.runs ?? 0}" style="width:48px;padding:4px;" /></td><td><input type="number" class="imp-b" min="0" value="${item.balls ?? 0}" style="width:48px;padding:4px;" /></td><td><input type="number" class="imp-4" min="0" value="${item.fours ?? 0}" style="width:40px;padding:4px;" /></td><td><input type="number" class="imp-6" min="0" value="${item.sixes ?? 0}" style="width:40px;padding:4px;" /></td><td><select class="imp-no" style="padding:4px;"><option value="No" ${!item.notOut ? "selected" : ""}>Out</option><option value="Yes" ${item.notOut ? "selected" : ""}>NO*</option></select></td><td><input type="number" class="imp-ov" min="0" step="0.1" value="${item.overs ?? 0}" style="width:48px;padding:4px;" /></td><td><input type="number" class="imp-m" min="0" value="${item.maidens ?? 0}" style="width:40px;padding:4px;" /></td><td><input type="number" class="imp-rc" min="0" value="${item.conceded ?? 0}" style="width:48px;padding:4px;" /></td><td><input type="number" class="imp-w" min="0" value="${item.wickets ?? 0}" style="width:40px;padding:4px;" /></td><td><input type="number" class="imp-ct" min="0" value="${item.catches ?? 0}" style="width:40px;padding:4px;" /></td><td><input type="number" class="imp-st" min="0" value="${item.stumpings ?? 0}" style="width:40px;padding:4px;" /></td><td><input type="number" class="imp-ro" min="0" value="${item.runOuts ?? 0}" style="width:40px;padding:4px;" /></td><td><select class="imp-potm" style="padding:4px;"><option value="No" ${!item.potm ? "selected" : ""}>No</option><option value="Yes" ${item.potm ? "selected" : ""}>Yes</option></select></td><td><button class="btn btn-danger btn-sm" onclick="this.closest('tr').remove(); updateImpCount();">x</button></td>`;
+      impPlayerRows.appendChild(tr); updateImpCount();
     }
-
-    function updateImpCount() {
+    window.updateImpCount = () => {
       const rows = impPlayerRows.querySelectorAll(".imp-row");
       document.getElementById("impRowCount").textContent = rows.length;
-      commitImportBtn.disabled = rows.length === 0;
-    }
-
-    document.getElementById("impAddRowBtn").onclick = () => {
-      if (impPlayerRows.innerHTML.includes("Upload an Excel/CSV scorecard")) impPlayerRows.innerHTML = "";
-      addImportRow({ rawName: "New Player", batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, stumpings: 0, runOuts: 0, potm: false });
+      const totalQ = queuedImportMatches.length;
+      commitImportBtn.disabled = rows.length === 0 && totalQ === 0;
+      commitImportBtn.textContent = totalQ > 1
+        ? `💾 Save All ${totalQ} Matches & Update Career Stats`
+        : "💾 Save Match, Career Stats & Analytics";
     };
+    document.getElementById("impAddRowBtn").onclick = () => { if (impPlayerRows.innerHTML.includes("Upload 1 or multiple")) impPlayerRows.innerHTML = ""; addImportRow({ rawName: "New Player", batted: true, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, stumpings: 0, runOuts: 0, potm: false }); };
 
     function extractInningsBlocksFromRows(rows) {
-      const inningsList = [];
-      let cur = null;
-      let currentSection = "header";
-
-      const startNewInnings = (teamName = "", scoreStr = "") => {
-        cur = { teamName: teamName.trim(), scoreStr: scoreStr.trim(), batting: [], bowling: [], fow: [] };
-        inningsList.push(cur);
-        currentSection = "header";
-      };
-
+      const inningsList = []; let cur = null, currentSection = "header";
+      const startNewInnings = (teamName = "", scoreStr = "") => { cur = { teamName: teamName.trim(), scoreStr: scoreStr.trim(), batting: [], bowling: [], fow: [] }; inningsList.push(cur); currentSection = "header"; };
       rows.forEach(row => {
         if (!row || !row.length) return;
-        const line = row.map(c => String(c ?? "").trim()).join(",");
-        const plain = row.map(c => String(c ?? "").trim()).filter(Boolean).join(" ");
-
+        const line = row.map(c => String(c ?? "").trim()).join(","), plain = row.map(c => String(c ?? "").trim()).filter(Boolean).join(" ");
         const innHdrMatch = plain.match(/^(.+?)\s+(\d{1,3}\/\d{1,2}\s*\([^)]*Ov\))/i);
         if (innHdrMatch && !plain.startsWith("Total")) {
-          const tName = innHdrMatch[1].replace(/\(.*?\)/g, "").trim();
-          const sStr = innHdrMatch[2].trim();
+          const tName = innHdrMatch[1].replace(/\(.*?\)/g, "").trim(), sStr = innHdrMatch[2].trim();
           if (!cur || cur.batting.length > 0 || cur.bowling.length > 0) startNewInnings(tName, `${tName} ${sStr}`);
           else { cur.teamName = tName; cur.scoreStr = `${tName} ${sStr}`; }
           return;
         }
-
-        if (/No,Batsman,Status,R,B/i.test(line)) {
-          if (!cur || cur.batting.length > 0) startNewInnings("", "");
-          currentSection = "batting";
-          return;
-        }
-
-        if (/No,Bowler,O,M,R,W/i.test(line)) {
-          if (!cur) startNewInnings("", "");
-          currentSection = "bowling";
-          return;
-        }
-
+        if (/No,Batsman,Status,R,B/i.test(line)) { if (!cur || cur.batting.length > 0) startNewInnings("", ""); currentSection = "batting"; return; }
+        if (/No,Bowler,O,M,R,W/i.test(line)) { if (!cur) startNewInnings("", ""); currentSection = "bowling"; return; }
         if (/Fall of Wickets/i.test(line)) { currentSection = "fow"; return; }
-
-        if (currentSection === "batting" && /Extras:|Total:|To Bat:/i.test(line)) {
-          currentSection = "after_batting";
-          return;
-        }
-
+        if (currentSection === "batting" && /Extras:|Total:|To Bat:/i.test(line)) { currentSection = "after_batting"; return; }
         if (!cur) return;
-
-        if (currentSection === "batting" && /^\d+,/.test(line)) {
-          const bName = cleanPlayerName(row[1]);
-          if (bName) {
-            const status = String(row[2] || "out");
-            cur.batting.push({
-              num: row[0], name: bName, status, notOut: /not out/i.test(status),
-              runs: Number(row[3] || 0), balls: Number(row[4] || 0),
-              fours: Number(row[6] || 0), sixes: Number(row[7] || 0), sr: Number(row[8] || 0)
-            });
-          }
-        } else if (currentSection === "bowling" && /^\d+,/.test(line)) {
-          const bwName = cleanPlayerName(row[1]);
-          if (bwName) {
-            cur.bowling.push({
-              num: row[0], name: bwName, overs: Number(row[2] || 0), maidens: Number(row[3] || 0),
-              conceded: Number(row[4] || 0), wickets: Number(row[5] || 0), dots: Number(row[6] || 0),
-              econ: Number(row[11] || 0)
-            });
-          }
-        } else if (currentSection === "fow") {
-          const fowStr = plain.replace(/^["']|["']$/g, "").trim();
-          if (fowStr && !/PUDUPATTU|CricHeroes|To Bat/i.test(fowStr)) cur.fow.push(fowStr);
-        }
+        if (currentSection === "batting" && /^\d+,/.test(line)) { const bName = cleanPlayerName(row[1]); if (bName) { const status = String(row[2] || "out"); cur.batting.push({ num: row[0], name: bName, status, notOut: /not out/i.test(status), runs: Number(row[3] || 0), balls: Number(row[4] || 0), fours: Number(row[6] || 0), sixes: Number(row[7] || 0), sr: Number(row[8] || 0) }); } }
+        else if (currentSection === "bowling" && /^\d+,/.test(line)) { const bwName = cleanPlayerName(row[1]); if (bwName) cur.bowling.push({ num: row[0], name: bwName, overs: Number(row[2] || 0), maidens: Number(row[3] || 0), conceded: Number(row[4] || 0), wickets: Number(row[5] || 0), dots: Number(row[6] || 0), econ: Number(row[11] || 0) }); }
+        else if (currentSection === "fow") { const fowStr = plain.replace(/^["']|["']$/g, "").trim(); if (fowStr && !/PUDUPATTU|CricHeroes|To Bat/i.test(fowStr)) cur.fow.push(fowStr); }
       });
-
       return inningsList;
     }
 
-    function parseExcelWorkbook(workbook) {
+    function extractParsedObjectFromWorkbook(workbook, filename = "Scorecard") {
+      const sheetNames = workbook.SheetNames;
+      let matchInfo = { ourTeam: clubDisplayName, opponent: "", ground: "", date: new Date().toISOString().split("T")[0], toss: "", result: "Lost", margin: "", ourScore: "", oppScore: "", teamA: "", teamB: "", scoreA: "", scoreB: "", format: "T20" }, squadA = [], squadB = [];
+      if (sheetNames.length >= 1) {
+        XLSX.utils.sheet_to_json(workbook.Sheets[sheetNames[0]], { header: 1 }).forEach(row => {
+          if (!row || !row.length) return;
+          for (let c = 0; c < row.length; c++) {
+            const cell = String(row[c] ?? "").trim(), next = String(row[c + 1] ?? "").trim();
+            if (cell === "Ground" && next) matchInfo.ground = next;
+            if (cell === "Date" && next) { const dm = next.match(/\b\d{4}-\d{2}-\d{2}\b/); if (dm) matchInfo.date = dm[0]; }
+            if (cell === "Toss" && next) matchInfo.toss = next;
+            if (cell === "Result" && next) matchInfo.margin = next;
+            if (cell === "Total" && next) { const mTot = next.match(/^(.+?)\s+(\d{1,3}\/\d{1,2}\s*\([^)]+\))\s+(.+?)\s+(\d{1,3}\/\d{1,2}\s*\([^)]+\))/i); if (mTot) { matchInfo.teamA = mTot[1].trim(); matchInfo.scoreA = `${matchInfo.teamA} ${mTot[2].trim()}`; matchInfo.teamB = mTot[3].trim(); matchInfo.scoreB = `${matchInfo.teamB} ${mTot[4].trim()}`; } }
+          }
+        });
+      }
+      if (sheetNames.length >= 2) {
+        XLSX.utils.sheet_to_json(workbook.Sheets[sheetNames[1]], { header: 1 }).forEach(row => {
+          if (!row || row.length < 2) return;
+          const c0 = String(row[0] ?? "").trim(), c1 = String(row[1] ?? "").trim();
+          if (!c0 || !c1 || /Playing Squad/i.test(c0)) return;
+          if (!/^\d+/.test(c0) && !matchInfo.teamA) { matchInfo.teamA = c0; matchInfo.teamB = c1; }
+          else { squadA.push(cleanPlayerName(c0.replace(/^\d+\s*/, "")).toLowerCase()); squadB.push(cleanPlayerName(c1.replace(/^\d+\s*/, "")).toLowerCase()); }
+        });
+      }
+      let allInnings = [];
+      for (let i = 2; i < sheetNames.length; i++) allInnings.push(...extractInningsBlocksFromRows(XLSX.utils.sheet_to_json(workbook.Sheets[sheetNames[i]], { header: 1 })));
+      const inn1 = allInnings[0] || { teamName: matchInfo.teamA || "Team 1", scoreStr: matchInfo.scoreA, batting: [], bowling: [], fow: [] };
+      const inn2 = allInnings[1] || { teamName: matchInfo.teamB || "Team 2", scoreStr: matchInfo.scoreB, batting: [], bowling: [], fow: [] };
+      const tA = matchInfo.teamA || inn1.teamName || "Team 1", tB = matchInfo.teamB || inn2.teamName || "Team 2";
+      const identifyBySquad = (inn) => {
+        if (inn.teamName && (isOurTeamName(inn.teamName) || inn.teamName === tA || inn.teamName === tB)) return inn.teamName;
+        const bNames = inn.batting.map(b => b.name.toLowerCase());
+        return bNames.filter(n => squadB.some(s => s.includes(n) || n.includes(s))).length > bNames.filter(n => squadA.some(s => s.includes(n) || n.includes(s))).length ? tB : tA;
+      };
+      inn1.teamName = identifyBySquad(inn1); inn2.teamName = inn1.teamName === tA ? tB : tA;
+      if (isOurTeamName(tB) && !isOurTeamName(tA)) { matchInfo.ourTeam = tB; matchInfo.opponent = tA; matchInfo.ourScore = matchInfo.scoreB || inn2.scoreStr; matchInfo.oppScore = matchInfo.scoreA || inn1.scoreStr; }
+      else { matchInfo.ourTeam = tA; matchInfo.opponent = tB; matchInfo.ourScore = matchInfo.scoreA || inn1.scoreStr; matchInfo.oppScore = matchInfo.scoreB || inn2.scoreStr; }
+      if (!matchInfo.opponent || matchInfo.opponent === "Team 2") matchInfo.opponent = isOurTeamName(inn1.teamName) ? inn2.teamName : inn1.teamName;
+      if (matchInfo.margin) { const winLow = matchInfo.margin.toLowerCase(); matchInfo.result = isOurTeamName(winLow.split(" won")[0]) ? "Won" : (winLow.includes("tie") || winLow.includes("draw")) ? "Draw" : "Lost"; }
+
+      const ourBatInn = isOurTeamName(inn2.teamName) && !isOurTeamName(inn1.teamName) ? inn2 : inn1, oppBatInn = ourBatInn === inn1 ? inn2 : inn1;
+      const squadRowsMap = new Map();
+      const getBaseRow = (rawName, pid) => ({ rawName, playerId: pid || "", batted: false, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, stumpings: 0, runOuts: 0, potm: false });
+      (ourBatInn.batting || []).forEach(b => { const squad = matchSquadPlayer(b.name), key = squad ? squad.id : b.name.toLowerCase(), cur = getBaseRow(squad ? squad.name : b.name, squad?.id); cur.batted = true; cur.runs = b.runs; cur.balls = b.balls; cur.fours = b.fours; cur.sixes = b.sixes; cur.notOut = b.notOut; squadRowsMap.set(key, cur); });
+      (oppBatInn.bowling || []).forEach(bw => { const squad = matchSquadPlayer(bw.name), key = squad ? squad.id : bw.name.toLowerCase(), cur = squadRowsMap.get(key) || getBaseRow(squad ? squad.name : bw.name, squad?.id); cur.overs = bw.overs; cur.maidens = bw.maidens; cur.conceded = bw.conceded; cur.wickets = bw.wickets; squadRowsMap.set(key, cur); });
+      const { credits } = extractFieldingCredits(oppBatInn.batting || []);
+      credits.forEach((c, key) => { const cur = squadRowsMap.get(key) || getBaseRow(c.rawName, c.playerId); cur.catches += c.catches; cur.stumpings += c.stumpings; cur.runOuts += c.runOuts; cur.wickets += c.wicketBonus; squadRowsMap.set(key, cur); });
+
+      return { filename, matchInfo, inn1, inn2, rows: [...squadRowsMap.values()] };
+    }
+
+    function parseExcelWorkbook(workbook, filename = "Scorecard") {
       showErr("importErr", "");
       try {
-        const sheetNames = workbook.SheetNames;
-        let matchInfo = {
-          ourTeam: clubDisplayName, opponent: "", ground: "", date: new Date().toISOString().split("T")[0],
-          toss: "", result: "Lost", margin: "", ourScore: "", oppScore: "", teamA: "", teamB: "", scoreA: "", scoreB: ""
-        };
-        let squadA = [], squadB = [];
-
-        if (sheetNames.length >= 1) {
-          const s1 = workbook.Sheets[sheetNames[0]];
-          const s1Rows = XLSX.utils.sheet_to_json(s1, { header: 1 });
-          s1Rows.forEach(row => {
-            if (!row || !row.length) return;
-            for (let c = 0; c < row.length; c++) {
-              const cell = String(row[c] ?? "").trim(), next = String(row[c + 1] ?? "").trim();
-              if (cell === "Ground" && next) matchInfo.ground = next;
-              if (cell === "Date" && next) { const dm = next.match(/\b\d{4}-\d{2}-\d{2}\b/); if (dm) matchInfo.date = dm[0]; }
-              if (cell === "Toss" && next) matchInfo.toss = next;
-              if (cell === "Result" && next) matchInfo.margin = next;
-              if (cell === "Total" && next) {
-                const mTot = next.match(/^(.+?)\s+(\d{1,3}\/\d{1,2}\s*\([^)]+\))\s+(.+?)\s+(\d{1,3}\/\d{1,2}\s*\([^)]+\))/i);
-                if (mTot) {
-                  matchInfo.teamA = mTot[1].trim(); matchInfo.scoreA = `${matchInfo.teamA} ${mTot[2].trim()}`;
-                  matchInfo.teamB = mTot[3].trim(); matchInfo.scoreB = `${matchInfo.teamB} ${mTot[4].trim()}`;
-                }
-              }
-            }
-          });
-        }
-
-        if (sheetNames.length >= 2) {
-          const s2 = workbook.Sheets[sheetNames[1]];
-          const s2Rows = XLSX.utils.sheet_to_json(s2, { header: 1 });
-          s2Rows.forEach(row => {
-            if (!row || row.length < 2) return;
-            const c0 = String(row[0] ?? "").trim(), c1 = String(row[1] ?? "").trim();
-            if (!c0 || !c1 || /Playing Squad/i.test(c0)) return;
-            if (!/^\d+/.test(c0) && !matchInfo.teamA) { matchInfo.teamA = c0; matchInfo.teamB = c1; }
-            else {
-              squadA.push(cleanPlayerName(c0.replace(/^\d+\s*/, "")).toLowerCase());
-              squadB.push(cleanPlayerName(c1.replace(/^\d+\s*/, "")).toLowerCase());
-            }
-          });
-        }
-
-        const tA = matchInfo.teamA || "Team 1", tB = matchInfo.teamB || "Team 2";
-        if (isOurTeamName(tB) && !isOurTeamName(tA)) {
-          matchInfo.ourTeam = tB; matchInfo.opponent = tA; matchInfo.ourScore = matchInfo.scoreB; matchInfo.oppScore = matchInfo.scoreA;
-        } else {
-          matchInfo.ourTeam = tA; matchInfo.opponent = tB; matchInfo.ourScore = matchInfo.scoreA; matchInfo.oppScore = matchInfo.scoreB;
-        }
-
-        if (matchInfo.margin) {
-          const winLow = matchInfo.margin.toLowerCase();
-          matchInfo.result = isOurTeamName(winLow.split(" won")[0]) ? "Won" : (winLow.includes("tie") || winLow.includes("draw")) ? "Draw" : "Lost";
-        }
-
-        let allInnings = [];
-        for (let i = 2; i < sheetNames.length; i++) {
-          const sh = workbook.Sheets[sheetNames[i]];
-          const shRows = XLSX.utils.sheet_to_json(sh, { header: 1 });
-          allInnings.push(...extractInningsBlocksFromRows(shRows));
-        }
-
-        const inn1 = allInnings[0] || { teamName: tA, scoreStr: matchInfo.scoreA, batting: [], bowling: [], fow: [] };
-        const inn2 = allInnings[1] || { teamName: tB, scoreStr: matchInfo.scoreB, batting: [], bowling: [], fow: [] };
-
-        const identifyBySquad = (inn) => {
-          if (inn.teamName && (isOurTeamName(inn.teamName) || inn.teamName === matchInfo.opponent)) return inn.teamName;
-          const bNames = inn.batting.map(b => b.name.toLowerCase());
-          const hitsA = bNames.filter(n => squadA.some(s => s.includes(n) || n.includes(s))).length;
-          const hitsB = bNames.filter(n => squadB.some(s => s.includes(n) || n.includes(s))).length;
-          return hitsB > hitsA ? tB : tA;
-        };
-
-        inn1.teamName = identifyBySquad(inn1);
-        inn2.teamName = inn1.teamName === tA ? tB : tA;
-        if (!matchInfo.opponent || matchInfo.opponent === "Team 2") {
-          matchInfo.opponent = isOurTeamName(inn1.teamName) ? inn2.teamName : inn1.teamName;
-        }
-
-        applyParsedMatchData(matchInfo, inn1, inn2);
-      } catch (err) {
-        showErr("importErr", "Failed to parse Excel: " + err.message);
-      }
+        const parsed = extractParsedObjectFromWorkbook(workbook, filename);
+        queuedImportMatches = [parsed];
+        renderImportQueue();
+        loadQueueMatchIntoEditor(0);
+      } catch (err) { showErr("importErr", "Failed to parse Excel: " + err.message); }
     }
 
     function parseCricHeroesCsv(csvText) {
-      const lines = csvText.split(/\r?\n/).map(l => l.split(",").map(c => c.replace(/^["']|["']$/g, "").trim()));
-      const wb = XLSX.utils.book_new();
-      const s1 = [], s2 = [], s3 = [];
+      const lines = csvText.split(/\r?\n/).map(l => l.split(",").map(c => c.replace(/^["']|["']$/g, "").trim())), wb = XLSX.utils.book_new(), s1 = [], s2 = [], s3 = [];
       let target = s1;
-      lines.forEach(row => {
-        const str = row.join(" ");
-        if (/Playing Squad/i.test(str)) target = s2;
-        else if (/No,Batsman,Status/i.test(row.join(",")) || /\(\d+(?:\.\d+)?\s*Ov\)\s*\(/i.test(str)) { if (target !== s3) target = s3; }
-        target.push(row);
-      });
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), "Sheet 1");
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), "Sheet 2");
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s3), "Sheet 3");
-      parseExcelWorkbook(wb);
+      lines.forEach(row => { const str = row.join(" "); if (/Playing Squad/i.test(str)) target = s2; else if (/No,Batsman,Status/i.test(row.join(",")) || /\(\d+(?:\.\d+)?\s*Ov\)\s*\(/i.test(str)) { if (target !== s3) target = s3; } target.push(row); });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s1), "Sheet 1"); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), "Sheet 2"); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s3), "Sheet 3");
+      parseExcelWorkbook(wb, "Pasted_CSV");
+    }
+
+    function syncEditorBackToQueue() {
+      if (activeQueueIdx < 0 || !queuedImportMatches[activeQueueIdx]) return;
+      const q = queuedImportMatches[activeQueueIdx];
+      q.matchInfo.ourTeam = document.getElementById("impOurTeam").value.trim() || clubDisplayName;
+      q.matchInfo.opponent = document.getElementById("impOpponent").value.trim();
+      q.matchInfo.date = document.getElementById("impDate").value;
+      q.matchInfo.ground = document.getElementById("impVenue").value.trim();
+      q.matchInfo.format = document.getElementById("impFormat").value;
+      q.matchInfo.result = document.getElementById("impResult").value;
+      q.matchInfo.margin = document.getElementById("impMargin").value.trim();
+      q.matchInfo.ourScore = document.getElementById("impOurScore").value.trim();
+      q.matchInfo.oppScore = document.getElementById("impOppScore").value.trim();
+      q.matchInfo.toss = document.getElementById("impToss").value.trim();
+      q.rows = Array.from(impPlayerRows.querySelectorAll(".imp-row")).map(tr => ({
+        playerId: tr.querySelector(".imp-player-sel").value,
+        rawName: tr.dataset.rawName || "Team Player",
+        batted: tr.querySelector(".imp-batted").value === "Yes",
+        runs: Number(tr.querySelector(".imp-r").value || 0),
+        balls: Number(tr.querySelector(".imp-b").value || 0),
+        fours: Number(tr.querySelector(".imp-4").value || 0),
+        sixes: Number(tr.querySelector(".imp-6").value || 0),
+        notOut: tr.querySelector(".imp-no").value === "Yes",
+        overs: Number(tr.querySelector(".imp-ov").value || 0),
+        maidens: Number(tr.querySelector(".imp-m").value || 0),
+        conceded: Number(tr.querySelector(".imp-rc").value || 0),
+        wickets: Number(tr.querySelector(".imp-w").value || 0),
+        catches: Number(tr.querySelector(".imp-ct").value || 0),
+        stumpings: Number(tr.querySelector(".imp-st").value || 0),
+        runOuts: Number(tr.querySelector(".imp-ro").value || 0),
+        potm: tr.querySelector(".imp-potm").value === "Yes"
+      }));
+    }
+
+    window.loadQueueMatchIntoEditor = (idx) => {
+      if (activeQueueIdx !== -1 && activeQueueIdx !== idx) syncEditorBackToQueue();
+      const item = queuedImportMatches[idx]; if (!item) return;
+      activeQueueIdx = idx;
+      currentParsedScorecard = { matchInfo: item.matchInfo, inn1: item.inn1, inn2: item.inn2 };
+      document.getElementById("impOurTeam").value = item.matchInfo.ourTeam || clubDisplayName;
+      document.getElementById("impOpponent").value = item.matchInfo.opponent || "";
+      document.getElementById("impDate").value = item.matchInfo.date || "";
+      document.getElementById("impVenue").value = item.matchInfo.ground || "";
+      document.getElementById("impFormat").value = item.matchInfo.format || "T20";
+      document.getElementById("impToss").value = item.matchInfo.toss || "";
+      document.getElementById("impResult").value = item.matchInfo.result || "Won";
+      document.getElementById("impMargin").value = item.matchInfo.margin || "";
+      document.getElementById("impOurScore").value = item.matchInfo.ourScore || "";
+      document.getElementById("impOppScore").value = item.matchInfo.oppScore || "";
+      impPlayerRows.innerHTML = "";
+      item.rows.forEach(r => addImportRow(r));
+      renderImportQueue();
+    };
+
+    window.removeQueueMatch = (idx) => {
+      queuedImportMatches.splice(idx, 1);
+      if (activeQueueIdx === idx) activeQueueIdx = queuedImportMatches.length ? 0 : -1;
+      else if (activeQueueIdx > idx) activeQueueIdx--;
+      renderImportQueue();
+      if (activeQueueIdx >= 0) loadQueueMatchIntoEditor(activeQueueIdx);
+      else { impPlayerRows.innerHTML = `<tr><td colspan="16" style="text-align:center;color:var(--muted);">Upload 1 or multiple Excel/CSV scorecards above.</td></tr>`; updateImpCount(); }
+    };
+
+    function renderImportQueue() {
+      const box = document.getElementById("impBulkQueueBox"), list = document.getElementById("impQueueList");
+      if (!queuedImportMatches.length) { box.style.display = "none"; return; }
+      box.style.display = "block";
+      document.getElementById("impQueueCount").textContent = queuedImportMatches.length;
+      list.innerHTML = queuedImportMatches.map((item, idx) => {
+        const isDupe = matches.some(m => m.date === item.matchInfo.date && (m.opponent || "").toLowerCase() === (item.matchInfo.opponent || "").toLowerCase());
+        const isAct = idx === activeQueueIdx;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:${isAct ? 'rgba(5,150,105,0.14)' : 'var(--glass)'};border:1px solid ${isAct ? 'var(--emerald)' : 'var(--border)'};font-size:12.5px;">
+          <div>
+            <strong>${idx + 1}. vs ${esc(item.matchInfo.opponent || "Unknown")}</strong> (${esc(item.matchInfo.date)}) • <span class="badge ${item.matchInfo.result === 'Won' ? 'badge-won' : 'badge-lost'}">${esc(item.matchInfo.result)}</span> • ${item.rows.length} players
+            ${isDupe ? `<span class="badge badge-injured" style="margin-left:4px;">Duplicate</span>` : ""}
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-cyan btn-sm" onclick="loadQueueMatchIntoEditor(${idx})">${isAct ? "Editing" : "Preview"}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeQueueMatch(${idx})">✕</button>
+          </div>
+        </div>`;
+      }).join("");
     }
 
     function applyParsedMatchData(matchInfo, inn1, inn2) {
-      currentParsedScorecard = { matchInfo, inn1, inn2 };
-
-      document.getElementById("impOurTeam").value = matchInfo.ourTeam;
-      document.getElementById("impOpponent").value = matchInfo.opponent;
-      document.getElementById("impDate").value = matchInfo.date;
-      document.getElementById("impVenue").value = matchInfo.ground;
-      document.getElementById("impToss").value = matchInfo.toss;
-      document.getElementById("impResult").value = matchInfo.result;
-      document.getElementById("impMargin").value = matchInfo.margin;
-      document.getElementById("impOurScore").value = matchInfo.ourScore;
-      document.getElementById("impOppScore").value = matchInfo.oppScore;
-
-      const ourBatInn = isOurTeamName(inn2.teamName) && !isOurTeamName(inn1.teamName) ? inn2 : inn1;
-      const oppBatInn = ourBatInn === inn1 ? inn2 : inn1;
-
-      impPlayerRows.innerHTML = "";
+      const ourBatInn = isOurTeamName(inn2.teamName) && !isOurTeamName(inn1.teamName) ? inn2 : inn1, oppBatInn = ourBatInn === inn1 ? inn2 : inn1;
       const squadRowsMap = new Map();
-
-      const getBaseRow = (rawName, pid) => ({
-        rawName, playerId: pid || "", batted: false, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false,
-        overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, stumpings: 0, runOuts: 0, potm: false
-      });
-
-      // 1. Our Batting
-      (ourBatInn.batting || []).forEach(b => {
-        const squad = matchSquadPlayer(b.name);
-        const key = squad ? squad.id : b.name.toLowerCase();
-        const cur = getBaseRow(squad ? squad.name : b.name, squad?.id);
-        cur.batted = true; cur.runs = b.runs; cur.balls = b.balls; cur.fours = b.fours; cur.sixes = b.sixes; cur.notOut = b.notOut;
-        squadRowsMap.set(key, cur);
-      });
-
-      // 2. Our Bowling
-      (oppBatInn.bowling || []).forEach(bw => {
-        const squad = matchSquadPlayer(bw.name);
-        const key = squad ? squad.id : bw.name.toLowerCase();
-        const cur = squadRowsMap.get(key) || getBaseRow(squad ? squad.name : bw.name, squad?.id);
-        cur.overs = bw.overs; cur.maidens = bw.maidens; cur.conceded = bw.conceded; cur.wickets = bw.wickets;
-        squadRowsMap.set(key, cur);
-      });
-
-      // 3. Our Fielding Credits (Catches, Stumpings & BOTH names in Run-Outs!)
+      const getBaseRow = (rawName, pid) => ({ rawName, playerId: pid || "", batted: false, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: false, overs: 0, maidens: 0, conceded: 0, wickets: 0, catches: 0, stumpings: 0, runOuts: 0, potm: false });
+      (ourBatInn.batting || []).forEach(b => { const squad = matchSquadPlayer(b.name), key = squad ? squad.id : b.name.toLowerCase(), cur = getBaseRow(squad ? squad.name : b.name, squad?.id); cur.batted = true; cur.runs = b.runs; cur.balls = b.balls; cur.fours = b.fours; cur.sixes = b.sixes; cur.notOut = b.notOut; squadRowsMap.set(key, cur); });
+      (oppBatInn.bowling || []).forEach(bw => { const squad = matchSquadPlayer(bw.name), key = squad ? squad.id : bw.name.toLowerCase(), cur = squadRowsMap.get(key) || getBaseRow(squad ? squad.name : bw.name, squad?.id); cur.overs = bw.overs; cur.maidens = bw.maidens; cur.conceded = bw.conceded; cur.wickets = bw.wickets; squadRowsMap.set(key, cur); });
       const { credits } = extractFieldingCredits(oppBatInn.batting || []);
-      credits.forEach((c, key) => {
-        const cur = squadRowsMap.get(key) || getBaseRow(c.rawName, c.playerId);
-        cur.catches += c.catches;
-        cur.stumpings += c.stumpings;
-        cur.runOuts += c.runOuts;
-        cur.wickets += c.wicketBonus;
-        squadRowsMap.set(key, cur);
-      });
-
-      squadRowsMap.forEach(row => addImportRow(row));
-      showToast(`Parsed vs ${matchInfo.opponent}: ${ourBatInn.batting.length} batters, ${oppBatInn.bowling.length} bowlers & fielding dismissals!`);
+      credits.forEach((c, key) => { const cur = squadRowsMap.get(key) || getBaseRow(c.rawName, c.playerId); cur.catches += c.catches; cur.stumpings += c.stumpings; cur.runOuts += c.runOuts; cur.wickets += c.wicketBonus; squadRowsMap.set(key, cur); });
+      queuedImportMatches = [{ filename: "LiveMatch", matchInfo, inn1, inn2, rows: [...squadRowsMap.values()] }];
+      renderImportQueue();
+      loadQueueMatchIntoEditor(0);
     }
 
     commitImportBtn.onclick = async () => {
       showErr("importErr", "");
-      const opp = document.getElementById("impOpponent").value.trim();
-      const ourTeam = document.getElementById("impOurTeam").value.trim() || clubDisplayName;
-      const dt = document.getElementById("impDate").value;
-      if (!opp || !dt) return showErr("importErr", "Please provide Opponent Name and Match Date.");
+      if (activeQueueIdx >= 0) syncEditorBackToQueue();
 
-      const rows = Array.from(impPlayerRows.querySelectorAll(".imp-row"));
-      if (rows.length === 0) return showErr("importErr", "No player performances to import.");
+      let itemsToSave = queuedImportMatches.length ? [...queuedImportMatches] : [];
+      if (!itemsToSave.length) {
+        const opp = document.getElementById("impOpponent").value.trim(), dt = document.getElementById("impDate").value;
+        const rows = Array.from(impPlayerRows.querySelectorAll(".imp-row"));
+        if (!opp || !dt || !rows.length) return showErr("importErr", "Please load at least one match with Opponent, Date, and Player Rows.");
+        itemsToSave = [{
+          matchInfo: { ourTeam: document.getElementById("impOurTeam").value.trim() || clubDisplayName, opponent: opp, date: dt, ground: document.getElementById("impVenue").value.trim(), format: document.getElementById("impFormat").value, result: document.getElementById("impResult").value, margin: document.getElementById("impMargin").value.trim(), ourScore: document.getElementById("impOurScore").value.trim(), oppScore: document.getElementById("impOppScore").value.trim(), toss: document.getElementById("impToss").value.trim() },
+          inn1: currentParsedScorecard?.inn1 || { teamName: clubDisplayName, batting: [], bowling: [], fow: [] },
+          inn2: currentParsedScorecard?.inn2 || { teamName: opp, batting: [], bowling: [], fow: [] },
+          rows: rows.map(tr => ({ playerId: tr.querySelector(".imp-player-sel").value, rawName: tr.dataset.rawName || "Team Player", batted: tr.querySelector(".imp-batted").value === "Yes", runs: Number(tr.querySelector(".imp-r").value || 0), balls: Number(tr.querySelector(".imp-b").value || 0), fours: Number(tr.querySelector(".imp-4").value || 0), sixes: Number(tr.querySelector(".imp-6").value || 0), notOut: tr.querySelector(".imp-no").value === "Yes", overs: Number(tr.querySelector(".imp-ov").value || 0), maidens: Number(tr.querySelector(".imp-m").value || 0), conceded: Number(tr.querySelector(".imp-rc").value || 0), wickets: Number(tr.querySelector(".imp-w").value || 0), catches: Number(tr.querySelector(".imp-ct").value || 0), stumpings: Number(tr.querySelector(".imp-st").value || 0), runOuts: Number(tr.querySelector(".imp-ro").value || 0), potm: tr.querySelector(".imp-potm").value === "Yes" }))
+        }];
+      }
 
+      const skipDupes = document.getElementById("impSkipDupesChk")?.checked ?? true;
       commitImportBtn.disabled = true;
-      commitImportBtn.textContent = "Saving Match & Updating Stats...";
 
       try {
-        let potmNames = [];
-        const batch = writeBatch(db);
-        let nextJersey = (players.reduce((max, p) => Math.max(max, Number(p.jersey || 0)), 0)) + 1;
-        let createdCount = 0;
+        // Working in-memory copy of players so multi-match cumulative stats stay 100% accurate
+        const workingPlayers = JSON.parse(JSON.stringify(players));
+        let nextJersey = (workingPlayers.reduce((max, p) => Math.max(max, Number(p.jersey || 0)), 0)) + 1;
+        let savedCount = 0, skippedCount = 0, createdCount = 0;
 
-        for (const tr of rows) {
-          const sel = tr.querySelector(".imp-player-sel");
-          let pid = sel.value;
-          const rawName = tr.dataset.rawName || "Team Player";
+        for (let i = 0; i < itemsToSave.length; i++) {
+          const item = itemsToSave[i];
+          const opp = (item.matchInfo.opponent || "").trim(), dt = item.matchInfo.date;
+          if (!opp || !dt) continue;
 
-          const batted = tr.querySelector(".imp-batted").value === "Yes";
-          const notOut = tr.querySelector(".imp-no").value === "Yes";
-          const r = Number(tr.querySelector(".imp-r").value || 0);
-          const b = Number(tr.querySelector(".imp-b").value || 0);
-          const f4 = Number(tr.querySelector(".imp-4").value || 0);
-          const s6 = Number(tr.querySelector(".imp-6").value || 0);
-          const ov = Number(tr.querySelector(".imp-ov").value || 0);
-          const md = Number(tr.querySelector(".imp-m").value || 0);
-          const rc = Number(tr.querySelector(".imp-rc").value || 0);
-          const wk = Number(tr.querySelector(".imp-w").value || 0);
-          const ct = Number(tr.querySelector(".imp-ct").value || 0);
-          const st = Number(tr.querySelector(".imp-st").value || 0);
-          const ro = Number(tr.querySelector(".imp-ro").value || 0);
-          const isPotm = tr.querySelector(".imp-potm").value === "Yes";
-
-          let playerDocRef = null, playerObj = null;
-
-          if (pid === "__NEW__" || (!pid && rawName)) {
-            const newPlayerRef = doc(playersCol);
-            const newPlayerData = {
-              name: rawName, jersey: nextJersey++,
-              role: ov > 0 && r > 0 ? "All-Rounder" : ov > 0 ? "Bowler" : "Batsman",
-              tier: "Trial", status: "Fit", batStyle: "Right-Hand Bat", bowlStyle: ov > 0 ? "Right-Arm Medium" : "None",
-              isWk: st > 0 ? "Yes" : "No", isAutoAdded: true, matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
-              fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0,
-              bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false,
-              joined: new Date().toISOString().split("T")[0]
-            };
-            batch.set(newPlayerRef, newPlayerData);
-            playerDocRef = newPlayerRef;
-            playerObj = { id: newPlayerRef.id, ...newPlayerData };
-            createdCount++;
-          } else if (pid) {
-            playerDocRef = doc(db, "players", pid);
-            playerObj = players.find(x => x.id === pid);
+          if (skipDupes && matches.some(m => m.date === dt && (m.opponent || "").toLowerCase() === opp.toLowerCase())) {
+            skippedCount++; continue;
           }
 
-          if (!playerObj) continue;
-          if (isPotm) potmNames.push(playerObj.name);
+          commitImportBtn.textContent = `Saving Match ${i + 1} of ${itemsToSave.length} (vs ${opp})...`;
+          const batch = writeBatch(db);
+          const potmNames = [];
 
-          const curMatches = playerObj.matches || 0;
-          const curInnings = playerObj.innings ?? playerObj.matches ?? 0;
-          const curRuns = playerObj.runs || 0;
-          const curHigh = playerObj.highScore || 0;
-          const isNewHigh = batted && r > curHigh;
+          for (const rRow of item.rows) {
+            let playerObj = null, isNew = false;
+            if (rRow.playerId && rRow.playerId !== "__NEW__") {
+              playerObj = workingPlayers.find(x => x.id === rRow.playerId);
+            } else if (rRow.playerId === "__NEW__" || rRow.rawName) {
+              // Check if already auto-added by a previous match in this same batch!
+              playerObj = matchSquadPlayer(rRow.rawName, workingPlayers);
+              if (!playerObj) {
+                const newRef = doc(playersCol);
+                playerObj = { id: newRef.id, name: rRow.rawName, jersey: nextJersey++, role: rRow.overs > 0 && rRow.runs > 0 ? "All-Rounder" : rRow.overs > 0 ? "Bowler" : "Batsman", tier: "Trial", status: "Fit", batStyle: "Right-Hand Bat", bowlStyle: rRow.overs > 0 ? "Right-Arm Medium" : "None", isWk: rRow.stumpings > 0 ? "Yes" : "No", isAutoAdded: true, matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No", fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, joined: new Date().toISOString().split("T")[0] };
+                workingPlayers.push(playerObj);
+                isNew = true; createdCount++;
+              }
+            }
+            if (!playerObj) continue;
+            if (rRow.potm) potmNames.push(playerObj.name);
 
-          batch.update(playerDocRef, {
-            matches: curMatches + 1, innings: curInnings + (batted ? 1 : 0),
-            notOuts: (playerObj.notOuts || 0) + (batted && notOut ? 1 : 0),
-            runs: curRuns + r, balls: (playerObj.balls || 0) + b,
-            highScore: isNewHigh ? r : curHigh,
-            hsNotOut: isNewHigh ? (notOut ? "Yes" : "No") : (playerObj.hsNotOut || "No"),
-            fours: (playerObj.fours || 0) + f4, sixes: (playerObj.sixes || 0) + s6,
-            thirties: (playerObj.thirties || 0) + (batted && r >= 30 && r < 50 ? 1 : 0),
-            fifties: (playerObj.fifties || 0) + (batted && r >= 50 && r < 100 ? 1 : 0),
-            hundreds: (playerObj.hundreds || 0) + (batted && r >= 100 ? 1 : 0),
-            ducks: (playerObj.ducks || 0) + (batted && !notOut && r === 0 ? 1 : 0),
-            overs: addOvers(playerObj.overs || 0, ov), maidens: (playerObj.maidens || 0) + md,
-            conceded: (playerObj.conceded || 0) + rc, wickets: (playerObj.wickets || 0) + wk,
-            threeW: (playerObj.threeW || 0) + (wk >= 3 && wk < 5 ? 1 : 0),
-            fiveW: (playerObj.fiveW || 0) + (wk >= 5 ? 1 : 0),
-            catches: (playerObj.catches || 0) + ct,
-            stumpings: (playerObj.stumpings || 0) + st,
-            runOuts: (playerObj.runOuts || 0) + ro,
-            potm: (playerObj.potm || 0) + (isPotm ? 1 : 0)
+            const batted = rRow.batted, notOut = rRow.notOut, r = rRow.runs, b = rRow.balls, f4 = rRow.fours, s6 = rRow.sixes, ov = rRow.overs, md = rRow.maidens, rc = rRow.conceded, wk = rRow.wickets, ct = rRow.catches, st = rRow.stumpings, ro = rRow.runOuts, isPotm = rRow.potm;
+            const curHigh = playerObj.highScore || 0, isNewHigh = batted && r > curHigh;
+            const updatedFields = {
+              matches: (playerObj.matches || 0) + 1,
+              innings: (playerObj.innings ?? playerObj.matches ?? 0) + (batted ? 1 : 0),
+              notOuts: (playerObj.notOuts || 0) + (batted && notOut ? 1 : 0),
+              runs: (playerObj.runs || 0) + r,
+              balls: (playerObj.balls || 0) + b,
+              highScore: isNewHigh ? r : curHigh,
+              hsNotOut: isNewHigh ? (notOut ? "Yes" : "No") : (playerObj.hsNotOut || "No"),
+              fours: (playerObj.fours || 0) + f4, sixes: (playerObj.sixes || 0) + s6,
+              thirties: (playerObj.thirties || 0) + (batted && r >= 30 && r < 50 ? 1 : 0),
+              fifties: (playerObj.fifties || 0) + (batted && r >= 50 && r < 100 ? 1 : 0),
+              hundreds: (playerObj.hundreds || 0) + (batted && r >= 100 ? 1 : 0),
+              ducks: (playerObj.ducks || 0) + (batted && !notOut && r === 0 ? 1 : 0),
+              overs: addOvers(playerObj.overs || 0, ov), maidens: (playerObj.maidens || 0) + md, conceded: (playerObj.conceded || 0) + rc, wickets: (playerObj.wickets || 0) + wk,
+              threeW: (playerObj.threeW || 0) + (wk >= 3 && wk < 5 ? 1 : 0), fiveW: (playerObj.fiveW || 0) + (wk >= 5 ? 1 : 0),
+              catches: (playerObj.catches || 0) + ct, stumpings: (playerObj.stumpings || 0) + st, runOuts: (playerObj.runOuts || 0) + ro, potm: (playerObj.potm || 0) + (isPotm ? 1 : 0)
+            };
+            Object.assign(playerObj, updatedFields);
+            const pRef = doc(db, "players", playerObj.id);
+            if (isNew) batch.set(pRef, { ...playerObj });
+            else batch.update(pRef, updatedFields);
+          }
+
+          batch.set(doc(matchesCol), {
+            ourTeam: item.matchInfo.ourTeam || clubDisplayName, opponent: opp, date: dt,
+            venue: item.matchInfo.ground || "", format: item.matchInfo.format || "T20",
+            result: item.matchInfo.result || "Won", margin: item.matchInfo.margin || "",
+            ourScore: item.matchInfo.ourScore || "", oppScore: item.matchInfo.oppScore || "",
+            toss: item.matchInfo.toss || "", motm: potmNames.join(", "),
+            notes: "Imported via CricHeroes Bulk Parser",
+            scorecard: { inn1: item.inn1, inn2: item.inn2, batting: item.inn1?.batting || [], bowling: item.inn1?.bowling || [], inn2Batting: item.inn2?.batting || [], inn2Bowling: item.inn2?.bowling || [], fow1: item.inn1?.fow || [], fow2: item.inn2?.fow || [] }
           });
+
+          await batch.commit();
+          savedCount++;
         }
 
-        const newMatchRef = doc(matchesCol);
-        batch.set(newMatchRef, {
-          ourTeam, opponent: opp, date: dt,
-          venue: document.getElementById("impVenue").value.trim(),
-          format: document.getElementById("impFormat").value,
-          result: document.getElementById("impResult").value,
-          margin: document.getElementById("impMargin").value.trim(),
-          ourScore: document.getElementById("impOurScore").value.trim(),
-          oppScore: document.getElementById("impOppScore").value.trim(),
-          toss: document.getElementById("impToss").value.trim(),
-          motm: potmNames.join(", "),
-          notes: "Imported via CricHeroes Multi-Team Parser",
-          scorecard: {
-            inn1: currentParsedScorecard?.inn1 || { teamName: ourTeam, batting: [], bowling: [], fow: [] },
-            inn2: currentParsedScorecard?.inn2 || { teamName: opp, batting: [], bowling: [], fow: [] },
-            batting: currentParsedScorecard?.inn1?.batting || [],
-            bowling: currentParsedScorecard?.inn1?.bowling || [],
-            inn2Batting: currentParsedScorecard?.inn2?.batting || [],
-            inn2Bowling: currentParsedScorecard?.inn2?.bowling || [],
-            fow1: currentParsedScorecard?.inn1?.fow || [],
-            fow2: currentParsedScorecard?.inn2?.fow || []
-          }
-        });
-
-        await batch.commit();
         importModal.classList.remove("open");
-        showToast(`Match vs ${opp} imported! (${createdCount > 0 ? createdCount + ' new players auto-added' : 'All stats & fielding wickets updated'})`);
+        showToast(`✅ Imported ${savedCount} match(es)!${skippedCount ? ` (${skippedCount} duplicate skipped)` : ""}${createdCount ? ` • ${createdCount} auto-added` : ""}`);
       } catch (err) {
-        showErr("importErr", "Failed to commit import: " + err.message);
+        showErr("importErr", "Bulk import error: " + err.message);
       } finally {
         commitImportBtn.disabled = false;
-        commitImportBtn.textContent = "💾 Save Match, Career Stats & Analytics";
+        updateImpCount();
       }
     };
 
-    // =========================================================================
-    // MERGED CRICHEROES PDF TO EXCEL CONVERTER FEATURE
-    // =========================================================================
-    const pdfConvInput = document.getElementById("pdfConvInput");
-    const pdfConvParseBtn = document.getElementById("pdfConvParseBtn");
-    const pdfConvDownloadBtn = document.getElementById("pdfConvDownloadBtn");
-    const pdfConvPushBtn = document.getElementById("pdfConvPushBtn");
-    const pdfConvStatus = document.getElementById("pdfConvStatus");
-    const pdfConvPreview = document.getElementById("pdfConvPreview");
-
-    let pdfConvFile = null, pdfConvSheets = [];
-
-    function setPdfConvStatus(msg, isErr = false) {
-      pdfConvStatus.style.display = "block";
-      pdfConvStatus.textContent = msg;
-      pdfConvStatus.style.background = isErr ? "rgba(225, 29, 72, 0.14)" : "rgba(2, 132, 199, 0.14)";
-      pdfConvStatus.style.color = isErr ? "var(--coral)" : "var(--cyan)";
-    }
-
+    // MULTI-PDF TO EXCEL CONVERTER
+    const pdfConvInput = document.getElementById("pdfConvInput"), pdfConvParseBtn = document.getElementById("pdfConvParseBtn"), pdfConvDownloadBtn = document.getElementById("pdfConvDownloadBtn"), pdfConvPushBtn = document.getElementById("pdfConvPushBtn"), pdfConvStatus = document.getElementById("pdfConvStatus"), pdfConvPreview = document.getElementById("pdfConvPreview");
+    let pdfConvFiles = [], pdfConvResults = [];
+    function setPdfConvStatus(msg, isErr = false) { pdfConvStatus.style.display = "block"; pdfConvStatus.textContent = msg; pdfConvStatus.style.background = isErr ? "rgba(225, 29, 72, 0.14)" : "rgba(2, 132, 199, 0.14)"; pdfConvStatus.style.color = isErr ? "var(--coral)" : "var(--cyan)"; }
     pdfConvInput.addEventListener("change", (e) => {
-      pdfConvFile = e.target.files[0];
-      if (pdfConvFile) {
+      pdfConvFiles = Array.from(e.target.files || []);
+      if (pdfConvFiles.length) {
         pdfConvParseBtn.disabled = false; pdfConvDownloadBtn.disabled = true; pdfConvPushBtn.disabled = true;
         pdfConvPreview.style.display = "none";
-        setPdfConvStatus("Selected: " + pdfConvFile.name + ". Click '1. Parse PDF'.");
+        setPdfConvStatus(`Selected ${pdfConvFiles.length} PDF file(s): ${pdfConvFiles.map(f => f.name).join(", ")}. Click '1. Parse All PDFs'.`);
       }
     });
 
     async function getPageLines(page) {
-      const content = await page.getTextContent();
-      const viewport = page.getViewport({ scale: 1.0 });
+      const content = await page.getTextContent(), viewport = page.getViewport({ scale: 1.0 });
       const items = content.items.map(it => ({ text: it.str.trim(), x: it.transform[4], y: it.transform[5], endX: it.transform[4] + (it.width || it.str.length * 4) })).filter(it => it.text !== "");
-      const rows = [];
-      items.sort((a, b) => b.y - a.y);
-      for (const it of items) {
-        let row = rows.find(r => Math.abs(r.avgY - it.y) <= 5);
-        if (!row) { row = { avgY: it.y, items: [] }; rows.push(row); }
-        row.items.push(it); row.avgY = row.items.reduce((s, x) => s + x.y, 0) / row.items.length;
-      }
-      rows.sort((a, b) => b.avgY - a.avgY);
-      rows.forEach(r => r.items.sort((a, b) => a.x - b.x));
+      const rows = []; items.sort((a, b) => b.y - a.y);
+      for (const it of items) { let row = rows.find(r => Math.abs(r.avgY - it.y) <= 5); if (!row) { row = { avgY: it.y, items: [] }; rows.push(row); } row.items.push(it); row.avgY = row.items.reduce((s, x) => s + x.y, 0) / row.items.length; }
+      rows.sort((a, b) => b.avgY - a.avgY); rows.forEach(r => r.items.sort((a, b) => a.x - b.x));
       return { rows, pageWidth: viewport.width };
     }
-
-    function textInRange(items, minX, maxX) {
-      return items.filter(it => it.x >= minX && it.x < maxX).map(it => it.text).join(" ").replace(/\s+/g, " ").trim();
-    }
+    function textInRange(items, minX, maxX) { return items.filter(it => it.x >= minX && it.x < maxX).map(it => it.text).join(" ").replace(/\s+/g, " ").trim(); }
 
     function parsePdfPage1(rows, pageWidth) {
-      const midX = pageWidth / 2;
-      const sheet = [];
-      const titleLine = rows.find(r => r.items.map(i => i.text).join(" ").includes("PREMIER LEAGUE") || r.items.map(i => i.text).join(" ").includes("League Matches"));
-      sheet.push([titleLine ? titleLine.items.map(i => i.text).join(" ") : "Match Summary"]);
-      sheet.push([]); sheet.push(["Match Details", "", "", "Match Result", ""]);
+      const midX = pageWidth / 2, sheet = [], titleLine = rows.find(r => r.items.map(i => i.text).join(" ").includes("PREMIER LEAGUE") || r.items.map(i => i.text).join(" ").includes("League Matches"));
+      sheet.push([titleLine ? titleLine.items.map(i => i.text).join(" ") : "Match Summary"]); sheet.push([]); sheet.push(["Match Details", "", "", "Match Result", ""]);
       const fullTexts = rows.map(r => ({ left: textInRange(r.items, 0, midX), right: textInRange(r.items, midX, pageWidth), all: r.items.map(i => i.text).join(" ") }));
-
       const findVal = (side, label, stopLabels) => {
-        const idx = fullTexts.findIndex(t => t[side].startsWith(label));
-        if (idx === -1) return "";
+        const idx = fullTexts.findIndex(t => t[side].startsWith(label)); if (idx === -1) return "";
         let val = fullTexts[idx][side].slice(label.length).trim();
-        for (let i = idx + 1; i < fullTexts.length; i++) {
-          const next = fullTexts[i][side].trim();
-          if (!next) continue;
-          if (stopLabels.some(s => next.startsWith(s))) break;
-          val += " " + next;
-        }
+        for (let i = idx + 1; i < fullTexts.length; i++) { const next = fullTexts[i][side].trim(); if (!next) continue; if (stopLabels.some(s => next.startsWith(s))) break; val += " " + next; }
         return val.replace(/\s+/g, " ").trim();
       };
-
-      const leftStops = ["Match", "Ground", "Date", "Best Performances", "Players Name"];
-      const rightStops = ["Toss", "Total", "Result", "Best Performances", "Players Name"];
+      const leftStops = ["Match", "Ground", "Date", "Best Performances", "Players Name"], rightStops = ["Toss", "Total", "Result", "Best Performances", "Players Name"];
       sheet.push(["Match", findVal("left", "Match", leftStops), "", "Toss", findVal("right", "Toss", rightStops)]);
       sheet.push(["Ground", findVal("left", "Ground", leftStops), "", "Total", findVal("right", "Total", rightStops)]);
       sheet.push(["Date", findVal("left", "Date", leftStops), "", "Result", findVal("right", "Result", rightStops)]);
-      sheet.push([]);
-      sheet.push(["Best Performances - Batsmen", "", "", "", "", "", "", "Best Performances - Bowlers", "", "", "", "", ""]);
+      sheet.push([]); sheet.push(["Best Performances - Batsmen", "", "", "", "", "", "", "Best Performances - Bowlers", "", "", "", "", ""]);
       sheet.push(["Players Name", "R", "B", "4s", "6s", "SR", "", "Players Name", "O", "M", "R", "W", "Eco"]);
-
-      const perfStart = fullTexts.findIndex(t => t.all.includes("Players Name"));
-      const offStart = fullTexts.findIndex(t => t.all.includes("Match Officials"));
+      const perfStart = fullTexts.findIndex(t => t.all.includes("Players Name")), offStart = fullTexts.findIndex(t => t.all.includes("Match Officials"));
       if (perfStart !== -1 && offStart !== -1) {
         for (let i = perfStart + 1; i < offStart; i++) {
-          const { left, right } = fullTexts[i];
-          if (!left && !right) continue;
-          const bMatch = left.match(/^(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)$/);
-          const bwMatch = right.match(/^(.+?)\s+([\d.]+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)$/);
-          if (bMatch || bwMatch) {
-            sheet.push([
-              bMatch ? bMatch[1] : left, bMatch ? Number(bMatch[2]) : "", bMatch ? Number(bMatch[3]) : "",
-              bMatch ? Number(bMatch[4]) : "", bMatch ? Number(bMatch[5]) : "", bMatch ? Number(bMatch[6]) : "", "",
-              bwMatch ? bwMatch[1] : right, bwMatch ? Number(bwMatch[2]) : "", bwMatch ? Number(bwMatch[3]) : "",
-              bwMatch ? Number(bwMatch[4]) : "", bwMatch ? Number(bwMatch[5]) : "", bwMatch ? Number(bwMatch[6]) : ""
-            ]);
-          }
+          const { left, right } = fullTexts[i]; if (!left && !right) continue;
+          const bMatch = left.match(/^(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)$/), bwMatch = right.match(/^(.+?)\s+([\d.]+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)$/);
+          if (bMatch || bwMatch) sheet.push([bMatch ? bMatch[1] : left, bMatch ? Number(bMatch[2]) : "", bMatch ? Number(bMatch[3]) : "", bMatch ? Number(bMatch[4]) : "", bMatch ? Number(bMatch[5]) : "", bMatch ? Number(bMatch[6]) : "", "", bwMatch ? bwMatch[1] : right, bwMatch ? Number(bwMatch[2]) : "", bwMatch ? Number(bwMatch[3]) : "", bwMatch ? Number(bwMatch[4]) : "", bwMatch ? Number(bwMatch[5]) : "", bwMatch ? Number(bwMatch[6]) : ""]);
         }
       }
-
       sheet.push([]); sheet.push(["Match Officials"]); sheet.push(["No", "Name", "Role", "Signature"]);
-      if (offStart !== -1) {
-        for (let i = offStart + 1; i < fullTexts.length; i++) {
-          const m = fullTexts[i].all.match(/^(\d+)\s+(.+?)\s+(Scorer|Captain|Umpire|Referee|Commentator)/i);
-          if (m) sheet.push([Number(m[1]), m[2], m[3], ""]);
-        }
-      }
+      if (offStart !== -1) { for (let i = offStart + 1; i < fullTexts.length; i++) { const m = fullTexts[i].all.match(/^(\d+)\s+(.+?)\s+(Scorer|Captain|Umpire|Referee|Commentator)/i); if (m) sheet.push([Number(m[1]), m[2], m[3], ""]); } }
       return sheet;
     }
 
     function parsePdfInningsPage(rows) {
-      const sheet = [];
-      const lines = rows.map(r => r.items.map(i => i.text).join(" ").replace(/\s+/g, " ").trim());
+      const sheet = [], lines = rows.map(r => r.items.map(i => i.text).join(" ").replace(/\s+/g, " ").trim());
       sheet.push([lines[0] || "Innings Scorecard"]);
-      const scoreLine = lines.find(l => l.includes("Ov)") || l.includes("Innings"));
-      if (scoreLine && scoreLine !== lines[0]) sheet.push([scoreLine]);
-      sheet.push([]);
-
+      const scoreLine = lines.find(l => l.includes("Ov)") || l.includes("Innings")); if (scoreLine && scoreLine !== lines[0]) sheet.push([scoreLine]); sheet.push([]);
       let mode = "bat", batHeaderEmitted = false;
       for (const line of lines) {
         if (/cricheroes\.com|^\d+\/\d+\/\d+/.test(line)) continue;
-        if (/^No\s+Batsman/i.test(line)) {
-          if (batHeaderEmitted) sheet.push([]);
-          sheet.push(["No", "Batsman", "Status", "R", "B", "M", "4s", "6s", "SR"]);
-          mode = "bat"; batHeaderEmitted = true; continue;
-        }
+        if (/^No\s+Batsman/i.test(line)) { if (batHeaderEmitted) sheet.push([]); sheet.push(["No", "Batsman", "Status", "R", "B", "M", "4s", "6s", "SR"]); mode = "bat"; batHeaderEmitted = true; continue; }
         if (line.startsWith("To Bat:")) { sheet.push([]); sheet.push([line]); continue; }
         if (line.startsWith("Fall of Wickets")) { sheet.push([]); sheet.push(["Fall of Wickets"]); mode = "fow"; continue; }
-        if (/^No\s+Bowler/i.test(line) || /^Bowler\s+O/i.test(line)) {
-          sheet.push([]); sheet.push(["No", "Bowler", "O", "M", "R", "W", "0s", "4s", "6s", "WD", "NB", "Eco"]);
-          mode = "bowl"; continue;
-        }
+        if (/^No\s+Bowler/i.test(line) || /^Bowler\s+O/i.test(line)) { sheet.push([]); sheet.push(["No", "Bowler", "O", "M", "R", "W", "0s", "4s", "6s", "WD", "NB", "Eco"]); mode = "bowl"; continue; }
         if (line.startsWith("Extras:")) { sheet.push(["", line]); continue; }
         if (line.startsWith("Total:")) { sheet.push(["", line]); mode = "after_bat"; continue; }
-
         if (mode === "bat") {
           if (!batHeaderEmitted) { sheet.push(["No", "Batsman", "Status", "R", "B", "M", "4s", "6s", "SR"]); batHeaderEmitted = true; }
           const m = line.match(/^(\d+)\s+(.+?\))\s+(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)$/);
@@ -3593,79 +3412,21 @@
         } else if (mode === "bowl") {
           const m = line.match(/^(\d+)\s+(.+?)\s+([\d.]+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)$/);
           if (m) sheet.push([Number(m[1]), m[2], Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]), Number(m[7]), Number(m[8]), Number(m[9]), Number(m[10]), Number(m[11]), Number(m[12])]);
-        } else if (mode === "fow") {
-          if (line.includes("(") && line.includes("ov)")) sheet.push([line]);
-        }
+        } else if (mode === "fow") { if (line.includes("(") && line.includes("ov)")) sheet.push([line]); }
       }
       return sheet;
     }
 
     function parsePdfGenericPage(rows, pageWidth) {
       const midX = pageWidth / 2, sheet = [];
-      for (const r of rows) {
-        const left = textInRange(r.items, 0, midX), right = textInRange(r.items, midX, pageWidth);
-        if (!left && !right) continue;
-        if (/cricheroes\.com|^\d+\/\d+\/\d+/.test(left + " " + right)) continue;
-        sheet.push([left, right]);
-      }
+      for (const r of rows) { const left = textInRange(r.items, 0, midX), right = textInRange(r.items, midX, pageWidth); if (!left && !right) continue; if (/cricheroes\.com|^\d+\/\d+\/\d+/.test(left + " " + right)) continue; sheet.push([left, right]); }
       return sheet;
     }
 
-    pdfConvParseBtn.addEventListener("click", async () => {
-      if (!pdfConvFile) return;
-      setPdfConvStatus("Parsing CricHeroes scorecard PDF...");
-      pdfConvParseBtn.disabled = true;
-
-      try {
-        const arrayBuffer = await pdfConvFile.arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        pdfConvSheets = [];
-
-        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-          const page = await pdf.getPage(pageNum);
-          const { rows, pageWidth } = await getPageLines(page);
-          const fullText = rows.map(r => r.items.map(i => i.text).join(" ")).join(" ");
-
-          let sheetRows;
-          if (pageNum === 1 && fullText.includes("Match Details")) sheetRows = parsePdfPage1(rows, pageWidth);
-          else if (fullText.includes("Fall of Wickets") || (fullText.includes("Batsman") && fullText.includes("Bowler"))) sheetRows = parsePdfInningsPage(rows);
-          else sheetRows = parsePdfGenericPage(rows, pageWidth);
-
-          pdfConvSheets.push({ pageNum, rows: sheetRows });
-        }
-
-        pdfConvPreview.innerHTML = "";
-        pdfConvSheets.forEach(({ pageNum, rows }) => {
-          const h = document.createElement("h4");
-          h.style.color = "#0284c7"; h.style.margin = "12px 0 6px";
-          h.textContent = "Sheet " + pageNum + (pageNum === 1 ? " (Overview)" : pageNum === 2 ? " (Squads)" : pageNum === 3 ? " (1st Innings)" : " (2nd Innings)");
-          pdfConvPreview.appendChild(h);
-
-          const table = document.createElement("table");
-          rows.forEach(r => {
-            const tr = document.createElement("tr");
-            r.forEach(cell => { const td = document.createElement("td"); td.textContent = cell; tr.appendChild(td); });
-            table.appendChild(tr);
-          });
-          pdfConvPreview.appendChild(table);
-        });
-
-        pdfConvPreview.style.display = "block";
-        pdfConvDownloadBtn.disabled = false; pdfConvPushBtn.disabled = false;
-        setPdfConvStatus("Parsed " + pdfConvSheets.length + " sheets cleanly!");
-      } catch (err) {
-        console.error(err);
-        setPdfConvStatus("Error reading PDF: " + err.message, true);
-      } finally {
-        pdfConvParseBtn.disabled = false;
-      }
-    });
-
-    function createConvertedWorkbook() {
+    function createWorkbookFromSheets(sheets) {
       const wb = XLSX.utils.book_new();
-      pdfConvSheets.forEach(({ pageNum, rows }) => {
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        const colWidths = [];
+      sheets.forEach(({ pageNum, rows }) => {
+        const ws = XLSX.utils.aoa_to_sheet(rows), colWidths = [];
         rows.forEach(row => { row.forEach((cell, i) => { colWidths[i] = Math.max(colWidths[i] || 10, Math.min(String(cell ?? "").length + 2, 42)); }); });
         ws["!cols"] = colWidths.map(wch => ({ wch }));
         XLSX.utils.book_append_sheet(wb, ws, "Sheet " + pageNum);
@@ -3673,22 +3434,65 @@
       return wb;
     }
 
+    pdfConvParseBtn.addEventListener("click", async () => {
+      if (!pdfConvFiles.length) return;
+      setPdfConvStatus(`Parsing ${pdfConvFiles.length} CricHeroes PDF(s)...`);
+      pdfConvParseBtn.disabled = true;
+      pdfConvResults = [];
+      pdfConvPreview.innerHTML = "";
+
+      try {
+        for (let fIdx = 0; fIdx < pdfConvFiles.length; fIdx++) {
+          const file = pdfConvFiles[fIdx];
+          setPdfConvStatus(`Parsing PDF ${fIdx + 1} of ${pdfConvFiles.length}: ${file.name}...`);
+          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          const sheets = [];
+          for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+            const page = await pdf.getPage(pageNum), { rows, pageWidth } = await getPageLines(page), fullText = rows.map(r => r.items.map(i => i.text).join(" ")).join(" ");
+            let sheetRows;
+            if (pageNum === 1 && fullText.includes("Match Details")) sheetRows = parsePdfPage1(rows, pageWidth);
+            else if (fullText.includes("Fall of Wickets") || (fullText.includes("Batsman") && fullText.includes("Bowler"))) sheetRows = parsePdfInningsPage(rows);
+            else sheetRows = parsePdfGenericPage(rows, pageWidth);
+            sheets.push({ pageNum, rows: sheetRows });
+          }
+          const wb = createWorkbookFromSheets(sheets);
+          pdfConvResults.push({ fileName: file.name, sheets, wb });
+
+          const fileHdr = document.createElement("div");
+          fileHdr.style.cssText = "padding:8px 10px;background:#e0f2fe;border-radius:8px;font-weight:800;color:#0369a1;margin:12px 0 6px;";
+          fileHdr.textContent = `📄 ${fIdx + 1}. ${file.name} (${sheets.length} sheets extracted)`;
+          pdfConvPreview.appendChild(fileHdr);
+        }
+
+        pdfConvPreview.style.display = "block";
+        pdfConvDownloadBtn.disabled = false;
+        pdfConvPushBtn.disabled = false;
+        setPdfConvStatus(`✅ Parsed ${pdfConvResults.length} PDF file(s) cleanly! Ready to download or send all to Match Importer.`);
+      } catch (err) {
+        setPdfConvStatus("Error reading PDF: " + err.message, true);
+      } finally {
+        pdfConvParseBtn.disabled = false;
+      }
+    });
+
     pdfConvDownloadBtn.addEventListener("click", () => {
-      if (!pdfConvSheets.length) return;
-      const wb = createConvertedWorkbook();
-      const outName = (pdfConvFile ? pdfConvFile.name.replace(/\.pdf$/i, "") : "CricHeroes_Match") + "_clean.xlsx";
-      XLSX.writeFile(wb, outName);
-      showToast("Downloaded " + outName + "!");
+      if (!pdfConvResults.length) return;
+      pdfConvResults.forEach((res, idx) => {
+        const outName = res.fileName.replace(/\.pdf$/i, "") + "_clean.xlsx";
+        setTimeout(() => XLSX.writeFile(res.wb, outName), idx * 250);
+      });
+      showToast(`Downloading ${pdfConvResults.length} clean Excel file(s)!`);
     });
 
     pdfConvPushBtn.addEventListener("click", () => {
-      if (!pdfConvSheets.length) return;
-      const wb = createConvertedWorkbook();
+      if (!pdfConvResults.length) return;
       openImportModal();
-      parseExcelWorkbook(wb);
-      showToast("Converted sheets sent directly to Match Importer!");
+      queuedImportMatches = pdfConvResults.map(res => extractParsedObjectFromWorkbook(res.wb, res.fileName));
+      renderImportQueue();
+      if (queuedImportMatches.length > 0) loadQueueMatchIntoEditor(0);
+      showToast(`Sent ${queuedImportMatches.length} converted match(es) to Bulk Match Importer!`);
     });
-
+    
     // =========================================================================
     // REQUESTS, ACCESS CONTROL & ADMIN MANAGEMENT
     // =========================================================================
