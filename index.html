@@ -573,6 +573,30 @@
       background: rgba(5, 150, 105, 0.14); border: 1px solid var(--emerald);
       color: var(--emerald); font-size: 11px; font-weight: 800;
     }
+    .chart-hdr-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .chart-hdr-row h4 { margin: 0 !important; }
+    .chart-info-btn {
+      width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #0284c7;
+      background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 13px;
+      display: inline-grid; place-items: center; cursor: pointer; flex-shrink: 0; transition: 0.15s;
+    }
+    .chart-info-btn:hover { background: #0284c7; color: #ffffff; transform: scale(1.08); }
+    .lang-select {
+      padding: 5px 9px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--input-bg); color: var(--text); cursor: pointer;
+    }
+    .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .order-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .order-num {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--emerald); color: #fff;
+      font-weight: 800; font-size: 12px; display: inline-grid; place-items: center; flex-shrink: 0;
+    }
+    @media (max-width: 960px) { .order-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body class="daylight">
@@ -595,6 +619,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a id="pubChLink" href="#" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="display:none;background:#ff5722;color:#fff;border-color:#ff5722;">🏏 CricHeroes</a>
           <button class="btn btn-glass btn-sm theme-toggle-btn">🌙 Night</button>
+          <select class="lang-select" aria-label="Language"><option value="en">🌐 English</option><option value="ta">🌐 தமிழ் (Tamil)</option></select>
           <button class="btn btn-emerald" id="pubJoinBtn">🏏 + Apply / Request Access</button>
         </div>
       </div>
@@ -670,6 +695,8 @@
         <button class="nav-btn" data-tab="funds" data-ic="ic-mint" data-emoji="💰"><span class="nav-btn-left"><span class="nav-ic ic-mint">💰</span>Team Funds</span></button>
         <button class="nav-btn" data-tab="clubhub" data-ic="ic-sky" data-emoji="🎒"><span class="nav-btn-left"><span class="nav-ic ic-sky">🎒</span>Notices & Kit</span></button>
         <button class="nav-btn" data-tab="leaderboard" data-ic="ic-amber" data-emoji="🏆"><span class="nav-btn-left"><span class="nav-ic ic-amber">🏆</span>Leaderboards</span></button>
+        <button class="nav-btn" data-tab="sfccanalysis" data-ic="ic-emerald" data-emoji="📊"><span class="nav-btn-left"><span class="nav-ic ic-emerald">📊</span><span data-i18n="nav_sfcc_analysis">SFCC Analytics</span></span></button>
+        <button class="nav-btn" data-tab="matchup" data-ic="ic-coral" data-emoji="⚔️"><span class="nav-btn-left"><span class="nav-ic ic-coral">⚔️</span><span data-i18n="nav_matchup">SFCC vs Opponent</span></span></button>
         <button class="nav-btn admin-nav" data-tab="requests" data-ic="ic-gold" data-emoji="📩"><span class="nav-btn-left"><span class="nav-ic ic-gold">📩</span>Requests</span><span class="req-pill" id="reqCountPill">0</span></button>
         <button class="nav-btn admin-nav" data-tab="oppanalysis" data-ic="ic-violet" data-emoji="🎯"><span class="nav-btn-left"><span class="nav-ic ic-violet">🎯</span>Opponent Analysis</span></button>
         <button class="nav-btn" data-tab="oppteams" data-ic="ic-coral" data-emoji="🛡️"><span class="nav-btn-left"><span class="nav-ic ic-coral">🛡️</span>Opponent Team</span></button>
@@ -1188,7 +1215,41 @@
         <!-- LIVE SCORING CONSOLE VIEW (5 CRICHEROES SUB-PAGES) -->
         <div id="liveConsoleView" style="display:none;"></div>
       </section>
+      <!-- TAB 15: SFCC FULL TEAM ANALYTICS & ORDER -->
+      <section id="tab-sfccanalysis" class="tab-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-wrap"><span class="sec-ic ic-emerald">📊</span><h3 class="card-title" data-i18n="sfcc_analysis_title">Star Friends CC — Full Team ICC Analytics &amp; Strategy</h3></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-cyan btn-sm" id="refreshSfccAnalysisBtn">🔄 Refresh Analytics</button>
+              <button type="button" class="btn btn-sm" id="sfccAskGeminiBtn" style="background:var(--violet);color:#fff;">🤖 Ask Gemini About SFCC</button>
+            </div>
+          </div>
+          <div id="sfccAnalysisBody"></div>
+        </div>
+      </section>
+
+      <!-- TAB 16: SFCC VS OPPONENT MATCHUP GAMEPLAN -->
+      <section id="tab-matchup" class="tab-section">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-wrap"><span class="sec-ic ic-coral">⚔️</span><h3 class="card-title" data-i18n="matchup_title">SFCC vs Opponent — Matchup Battle Plan &amp; Order</h3></div>
+          </div>
+          <div class="form-grid" style="align-items:end;margin-bottom:14px;">
+            <div class="form-group">
+              <label data-i18n="select_opp_lbl">Select Opponent Team from Scouting Vault *</label>
+              <select id="muOpponentSelect"><option value="">-- Select Opponent Team --</option></select>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-emerald" id="muGenerateBtn">⚔️ Generate SFCC vs Opponent Plan</button>
+              <button type="button" class="btn btn-cyan" id="muAskGeminiBtn" style="background:var(--violet);">🤖 Deep Strategy in Gemini</button>
+            </div>
+          </div>
+          <div id="matchupOutput"><p style="color:var(--muted);">Select an opponent team above and click <strong>Generate SFCC vs Opponent Plan</strong>.</p></div>
+        </div>
+      </section>
     </main>
+    
     <!-- FLOATING AGENTIC AI CHATBOT WIDGET -->
     <button type="button" class="ai-fab" id="aiFabBtn">
       <span>🤖</span>
@@ -1810,6 +1871,29 @@
       <div style="font-size:16px;font-weight:800;color:#475569;" id="celSub">+4 Runs</div>
     </div>
   </div>
+  <!-- MODAL: CIRCLED (i) CHART EXPLANATION POPUP -->
+  <div class="modal-backdrop" id="chartInfoModal">
+    <div class="modal" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="ciModalTitle">ℹ️ How to Read This Graph</h3>
+        <button class="btn btn-glass btn-sm" id="closeChartInfoModal">Close</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.55;">
+        <div style="background:rgba(2,132,199,0.08);border:1px solid var(--cyan);padding:11px 14px;border-radius:10px;">
+          <strong style="color:var(--cyan);display:block;margin-bottom:4px;">📌 What This Graph Shows:</strong>
+          <div id="ciModalWhat"></div>
+        </div>
+        <div style="background:rgba(124,58,237,0.08);border:1px solid var(--violet);padding:11px 14px;border-radius:10px;">
+          <strong style="color:var(--violet);display:block;margin-bottom:4px;">🎨 Colors &amp; Bars Explained:</strong>
+          <div id="ciModalColors"></div>
+        </div>
+        <div style="background:rgba(5,150,105,0.08);border:1px solid var(--emerald);padding:11px 14px;border-radius:10px;">
+          <strong style="color:var(--emerald);display:block;margin-bottom:4px;">🧠 How to Use This in the Match:</strong>
+          <div id="ciModalDecision"></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="toast-box" id="toastBox"></div>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -1917,6 +2001,156 @@
     function applyTheme() { document.body.classList.toggle("daylight", isDaylight); document.querySelectorAll(".theme-toggle-btn").forEach(b => { b.textContent = isDaylight ? "🌙 Night" : "☀️ Daylight"; }); }
     applyTheme();
     document.querySelectorAll(".theme-toggle-btn").forEach(b => b.addEventListener("click", () => { isDaylight = !isDaylight; localStorage.setItem("cricTheme", isDaylight ? "daylight" : "night"); applyTheme(); }));
+    // =========================================================================
+    // 🌐 ENGLISH / TAMIL (தமிழ்) LANGUAGE ENGINE + (i) CHART EXPLANATION POPUPS
+    // =========================================================================
+    let currentLang = localStorage.getItem("sfcc_lang") || "en";
+
+    const I18N = {
+      en: {
+        nav_dashboard: "Home", nav_squad: "Team & Stats", nav_playingxi: "Playing XI",
+        nav_matches: "Matches", nav_livescorer: "Live Scorer", nav_funds: "Team Funds",
+        nav_clubhub: "Notices & Kit", nav_leaderboard: "Leaderboards", nav_requests: "Requests",
+        nav_oppanalysis: "Opponent Analysis", nav_oppteams: "Opponent Team",
+        nav_admins: "Co-Admins", nav_branding: "Branding", nav_pdfconverter: "PDF Converter",
+        nav_sfcc_analysis: "SFCC Analytics", nav_matchup: "SFCC vs Opponent",
+        sfcc_analysis_title: "Star Friends CC — Full Team ICC Analytics & Strategy",
+        matchup_title: "SFCC vs Opponent — Matchup Battle Plan & Order",
+        select_opp_lbl: "Select Opponent Team from Scouting Vault *"
+      },
+      ta: {
+        nav_dashboard: "முகப்பு (Home)", nav_squad: "அணி & புள்ளிகள்", nav_playingxi: "விளையாடும் 11",
+        nav_matches: "போட்டிகள்", nav_livescorer: "நேரலை ஸ்கோர்", nav_funds: "அணி நிதி",
+        nav_clubhub: "அறிவிப்பு & கிட்", nav_leaderboard: "முன்னணி வீரர்கள்", nav_requests: "கோரிக்கைகள்",
+        nav_oppanalysis: "எதிரணி ஆய்வு", nav_oppteams: "எதிரணி பெட்டகம்",
+        nav_admins: "நிர்வாகிகள்", nav_branding: "அணி அடையாளம்", nav_pdfconverter: "PDF மாற்றி",
+        nav_sfcc_analysis: "SFCC அணி ஆய்வு", nav_matchup: "SFCC vs எதிரணி",
+        sfcc_analysis_title: "Star Friends CC — முழு அணி ICC ஆய்வு & வியூகம்",
+        matchup_title: "SFCC vs எதிரணி — போட்டி வியூகம் & வரிசை",
+        select_opp_lbl: "எதிரணியைத் தேர்ந்தெடுக்கவும் *"
+      }
+    };
+
+    const pageTitlesTa = {
+      dashboard: "முகப்பு (Home)", squad: "அணி & புள்ளிகள்", playingxi: "விளையாடும் 11",
+      matches: "போட்டி வரலாறு", livescorer: "நேரலை ஸ்கோரர்", funds: "அணி நிதி",
+      clubhub: "அறிவிப்புகள் & கிட்", leaderboard: "முன்னணி வீரர்கள்", requests: "கோரிக்கைகள்",
+      oppanalysis: "எதிரணி ஆய்வு", oppteams: "எதிரணி பெட்டகம்", admins: "நிர்வாகிகள்",
+      branding: "அணி அடையாளம்", pdfconverter: "PDF மாற்றி",
+      sfccanalysis: "SFCC அணி ஆய்வு", matchup: "SFCC vs எதிரணி வியூகம்"
+    };
+
+    function applyTranslations() {
+      document.querySelectorAll(".lang-select").forEach(s => { s.value = currentLang; });
+      const dict = I18N[currentLang] || I18N.en;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const tab = btn.dataset.tab;
+        const left = btn.querySelector(".nav-btn-left");
+        const navKey = tab === "sfccanalysis" ? "nav_sfcc_analysis" : tab === "matchup" ? "nav_matchup" : "nav_" + tab;
+        if (!left || !dict[navKey]) return;
+        const ic = left.querySelector(".nav-ic");
+        left.innerHTML = "";
+        if (ic) left.appendChild(ic);
+        left.appendChild(document.createTextNode(dict[navKey]));
+      });
+      const activeTab = document.querySelector(".nav-btn.active")?.dataset?.tab;
+      if (activeTab) {
+        $("pageTitle").textContent = currentLang === "ta" ? (pageTitlesTa[activeTab] || pageTitles[activeTab]) : pageTitles[activeTab];
+      }
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      if (currentLang === "ta" && pageTitlesTa[tab]) $("pageTitle").textContent = pageTitlesTa[tab];
+    }));
+
+    document.querySelectorAll(".lang-select").forEach(sel => {
+      sel.addEventListener("change", (e) => {
+        currentLang = e.target.value;
+        localStorage.setItem("sfcc_lang", currentLang);
+        applyTranslations();
+        if (typeof renderSfccAnalysis === "function") renderSfccAnalysis();
+        if (typeof renderMatchupPlanner === "function" && $("muOpponentSelect")?.value) renderMatchupPlanner();
+        showToast(currentLang === "ta" ? "தமிழ் மொழி இயக்கப்பட்டது!" : "Switched to English!");
+      });
+    });
+    applyTranslations();
+
+    const CHART_INFO_DB = {
+      bat: {
+        en: ["Shows each batsman's Total Runs (blue) next to their Batting Average (green).", "Blue = Total Runs scored across all analyzed games. Green = Batting Average (Runs per dismissal).", "High blue + high green = consistent match-winner. High blue + low green = gets starts but gets out often."],
+        ta: ["ஒவ்வொரு பேட்ஸ்மேனின் மொத்த ரன்கள் (நீலம்) மற்றும் சராசரி (பச்சை) ஆகியவற்றைக் காட்டுகிறது.", "நீலம் = மொத்த ரன்கள். பச்சை = பேட்டிங் சராசரி.", "இரண்டும் அதிகமாக உள்ள வீரர் மிகவும் ஆபத்தானவர் — அவரை ஆரம்பத்திலேயே அவுட் ஆக்க வேண்டும்."]
+      },
+      standing: {
+        en: ["Shows who stays at the crease the longest (Total Balls Faced) and who finishes unbeaten (Not Outs).", "Orange (Left Axis) = Total Balls Faced. Green (Right Axis) = Actual Not Out innings count (no x10 scaling!).", "Players high on both bars refuse to throw their wicket away. Target them with dot-ball pressure early."],
+        ta: ["களத்தில் அதிக பந்துகள் நின்று விளையாடும் வீரர்கள் (ஆரஞ்சு) மற்றும் அவுட் ஆகாமல் நிற்கும் (Not Out - பச்சை) வீரர்களைக் காட்டுகிறது.", "ஆரஞ்சு (இடது) = மொத்த பந்துகள். பச்சை (வலது) = அவுட் ஆகாத போட்டிகள்.", "இவர்கள் விக்கெட்டை எளிதில் கொடுக்க மாட்டார்கள்; ஆரம்பத்திலேயே நெருக்கடி கொடுக்க வேண்டும்."]
+      },
+      bowl: {
+        en: ["Compares each bowler's Total Wickets (purple) against their Economy Rate (amber).", "Purple = Wickets taken. Amber = Runs conceded per over (Economy).", "High purple + low amber = elite strike & control bowler (play cautiously). Low purple + high amber = target for runs."],
+        ta: ["பந்துவீச்சாளர்களின் மொத்த விக்கெட்டுகள் (ஊதா) மற்றும் ஓவருக்குக் கொடுத்த ரன்கள் (மஞ்சள் - Economy) காட்டுகிறது.", "ஊதா = விக்கெட்டுகள். மஞ்சள் = ஓவர் சராசரி ரன்கள்.", "அதிக விக்கெட் + குறைந்த ரன்கள் கொடுப்பவரைக் கவனமாக ஆடுங்கள்; அதிக ரன் கொடுப்பவரை அடித்து ஆடுங்கள்."]
+      },
+      dot: {
+        en: ["Shows how tightly a bowler builds pressure (Dot Ball %) vs how fast they take wickets (Balls per Wicket).", "Green = Dot Ball % (0-run balls). Red = Balls needed per wicket (lower is deadlier!).", "Bowlers with high Dot % force risky shots. Rotate singles off them to break pressure."],
+        ta: ["பந்துவீச்சாளர் எவ்வளவு டாட் பந்துகள் (0 ரன்கள்) போடுகிறார் மற்றும் எத்தனை பந்துக்கு ஒரு விக்கெட் எடுக்கிறார் என்பதைக் காட்டுகிறது.", "பச்சை = டாட் பந்து %. சிவப்பு = 1 விக்கெட் எடுக்க எடுக்கும் பந்துகள் (குறைவு = மிக ஆபத்தானவர்).", "டாட் பந்து அதிகம் போடும் பந்துவீச்சாளரிடம் சிங்கிள் எடுத்து ஸ்ட்ரைக் மாற்றுங்கள்."]
+      },
+      playerDis: {
+        en: ["Stacked bar showing the exact way each individual batsman gets out across all games.", "Blue = Caught, Red = Bowled, Amber = LBW, Green = Run Out, Purple = Stumped.", "Use this per batter! If mostly Bowled/LBW, bowl straight stumps. If mostly Caught, set deep catchers."],
+        ta: ["ஒவ்வொரு பேட்ஸ்மேனும் எந்த வகையில் அவுட் ஆகிறார் என்பதைக் காட்டுகிறது.", "நீலம் = கேட்ச், சிவப்பு = போல்டு, மஞ்சள் = LBW, பச்சை = ரன் அவுட், ஊதா = ஸ்டம்பிங்.", "கேட்ச் அதிகம் கொடுப்பவருக்கு பவுண்டரி பீல்டர்கள் வையுங்கள்; போல்டு ஆபத்து உள்ளவருக்கு ஸ்டம்ப் லைனில் வீசுங்கள்."]
+      },
+      breakout: {
+        en: ["Compares each batter's Average BEFORE vs AFTER their personal ball threshold (e.g., 10b+, 15b+, 30b+).", "Grey = Average when out before threshold. Red = Average once they survive past that ball count.", "A big jump from Grey to Red shows the exact danger point where you MUST dismiss them before they settle."],
+        ta: ["ஒவ்வொரு பேட்ஸ்மேனும் தனது குறிப்பிட்ட பந்து எண்ணிக்கையைத் தாண்டும் முன் (சாம்பல்) மற்றும் தாண்டிய பின் (சிவப்பு) அடிக்கும் சராசரியைக் காட்டுகிறது.", "சாம்பல் = ஆரம்ப அவுட் சராசரி. சிவப்பு = நிலைத்து நின்ற பின் சராசரி.", "சிவப்பு மிக உயர்ந்தால், அந்தப் பந்து எண்ணிக்கைக்கு முன்பே அவரை அவுட் ஆக்குவது அவசியம்."]
+      },
+      teamDis: {
+        en: ["Shows the overall team dismissal breakdown across all matches.", "Each slice is a dismissal mode (Caught, Bowled, LBW, Run Out, Stumped).", "Tells your bowling unit whether the opponent falls more to catches in the deep or straight stump-to-stump bowling."],
+        ta: ["அணியின் மொத்த விக்கெட்டுகள் எந்த வகைகளில் விழுகின்றன என்பதைக் காட்டுகிறது.", "ஒவ்வொரு நிறமும் ஒரு அவுட் முறை (கேட்ச், போல்டு, LBW, ரன் அவுட்).", "அணியின் பொதுவான பலவீனத்தைப் புரிந்து பந்துவீச்சு திட்டம் அமைக்க உதவும்."]
+      },
+      ar: {
+        en: ["Ranks All-Rounders by combined Batting + Bowling + Dot-Ball Impact Score.", "Amber Bar = Total Impact Score (Runs×1.2 + Wickets×22 + Dots×0.4).", "Players at the top control both innings—neutralizing them swings the game in your favor."],
+        ta: ["பேட்டிங் மற்றும் பந்துவீச்சு இரண்டிலும் தாக்கம் ஏற்படுத்தும் ஆல்-ரவுண்டர்களைக் காட்டுகிறது.", "மஞ்சள் பார் = மொத்த தாக்க மதிப்பெண்.", "முதல் இடத்தில் உள்ள ஆல்-ரவுண்டரைக் கட்டுப்படுத்தினால் வெற்றி வாய்ப்பு அதிகரிக்கும்."]
+      },
+      worm: {
+        en: ["Tracks cumulative team runs over-by-over for both teams in the match.", "Green Line = 1st Innings progression. Red Line = 2nd Innings chase progression.", "Steep rises show big overs; flat lines show tight bowling spells or wicket clusters."],
+        ta: ["இரு அணிகளின் ஓவர் வாரியான மொத்த ரன் ஓட்டத்தைக் காட்டுகிறது.", "பச்சை = 1வது இன்னிங்ஸ். சிவப்பு = 2வது இன்னிங்ஸ்.", "கோடு மேலே ஏறினால் அதிக ரன்கள்; சமமாக இருந்தால் கட்டுப்பாடான பந்துவீச்சு."]
+      },
+      phases: {
+        en: ["Compares Run Rate across Powerplay (1–6), Middle (7–15), and Death (16–20) overs.", "Green = Team 1 Run Rate. Red = Team 2 Run Rate.", "Reveals which phase decided the match—where runs flowed or dried up."],
+        ta: ["பவர்பிளே (1-6), நடு ஓவர்கள் (7-15), மற்றும் டெத் ஓவர்கள் (16-20) ஆகியவற்றின் ரன் ரேட்டைக் காட்டுகிறது.", "பச்சை = அணி 1. சிவப்பு = அணி 2.", "எந்தக் கட்டத்தில் போட்டி மாறியது என்பதை எளிதாகக் காணலாம்."]
+      },
+      matchBat: {
+        en: ["Shows individual batter run contributions in that innings.", "Bars = Runs scored by each batter in batting order.", "Highlights who carried the innings and who failed to convert."],
+        ta: ["அந்த இன்னிங்ஸில் ஒவ்வொரு பேட்ஸ்மேனும் எடுத்த ரன்களைக் காட்டுகிறது.", "பார் = பேட்ஸ்மேன் எடுத்த ரன்கள்.", "யார் அணியைத் தாங்கிப் பிடித்தார்கள் என்பதைப் பார்க்கலாம்."]
+      },
+      matchBound: {
+        en: ["Breaks down how total balls were used: Dot Balls vs Singles/Twos vs Boundaries (4s/6s).", "Red = Dot Balls (0s), Blue = 1s/2s/3s, Green = Boundary balls.", "High Red % means batting struggled to rotate strike."],
+        ta: ["மொத்த பந்துகளில் டாட் பந்துகள், சிங்கிள்ஸ், மற்றும் பவுண்டரிகளின் பங்கைக் காட்டுகிறது.", "சிவப்பு = டாட், நீலம் = சிங்கிள்/டபுள், பச்சை = 4s/6s.", "சிவப்பு அதிகமாக இருந்தால் ஸ்ட்ரைக் ரொட்டேஷன் குறைவு என்று அர்த்தம்."]
+      },
+      matchPart: {
+        en: ["Shows runs added for every wicket partnership.", "Each bar = Runs scored by that batting pair.", "Identifies which stand built or rescued the innings."],
+        ta: ["ஒவ்வொரு விக்கெட் ஜோடியும் சேர்த்த ரன்களைக் காட்டுகிறது.", "ஒவ்வொரு பாரும் அந்த ஜோடியின் ரன்கள்.", "எந்த ஜோடி போட்டியை மாற்றியது என்பதைக் காட்டும்."]
+      },
+      matchBowl: {
+        en: ["Compares each bowler's Dot Balls bowled against their Economy Rate.", "Amber = Dot Balls (0s). Purple = Economy Rate.", "High Amber + Low Purple = best control spell."],
+        ta: ["பந்துவீச்சாளர்கள் போட்ட டாட் பந்துகள் மற்றும் எகானமியைக் காட்டுகிறது.", "மஞ்சள் = டாட் பந்துகள். ஊதா = எகானமி.", "அதிக டாட் + குறைந்த எகானமி சிறந்த பந்துவீச்சு."]
+      }
+    };
+
+    window.openChartInfo = (key, customTitle = "") => {
+      const entry = CHART_INFO_DB[key] || CHART_INFO_DB.bat;
+      const texts = entry[currentLang] || entry.en;
+      $("ciModalTitle").textContent = customTitle ? `ℹ️ ${customTitle}` : (currentLang === "ta" ? "ℹ️ வரைபட விளக்கம்" : "ℹ️ How to Read This Graph");
+      $("ciModalWhat").textContent = texts[0];
+      $("ciModalColors").textContent = texts[1];
+      $("ciModalDecision").textContent = texts[2];
+      $("chartInfoModal").classList.add("open");
+    };
+    $("closeChartInfoModal").onclick = () => $("chartInfoModal").classList.remove("open");
+
+    const chartInfoBtnHtml = (key, title = "") => `<button type="button" class="chart-info-btn" title="Explain this graph" onclick="openChartInfo('${key}', '${esc(title)}')">i</button>`;
 
     function applyBranding(b) {
       if (!b) return;
@@ -2084,6 +2318,8 @@
     }
 
     const pageTitles = { dashboard: "Home Dashboard", squad: "Team & Career Stats", playingxi: "Playing XI", matches: "Match History", livescorer: "Live Match Scorer", funds: "Team Funds", clubhub: "Notices & Kit Inventory", leaderboard: "Leaderboards", requests: "Requests & Users", admins: "Manage Co-Admins", branding: "Club Branding & HD BG", pdfconverter: "CricHeroes PDF to Excel Converter", oppanalysis: "Opponent Analysis", oppteams: "Saved Opponent Teams" };
+    pageTitles.sfccanalysis = "SFCC Team Analytics";
+    pageTitles.matchup = "SFCC vs Opponent Plan";
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".tab-section").forEach(s => s.classList.remove("active"));
@@ -2945,6 +3181,16 @@
 
       document.getElementById("chartSecTeam2Title").textContent = `🏏 2nd Innings: ${t2} Batting vs ${t1} Bowling`;
       renderTeamChartSet("2", t2, t1, inn2.batting || [], inn2.bowling || [], part2, '#e11d48');
+      const mcInfoMap = { chartWorm: "worm", chartPhases: "phases", chartBat1: "matchBat", chartBat2: "matchBat", chartBound1: "matchBound", chartBound2: "matchBound", chartPart1: "matchPart", chartPart2: "matchPart", chartBowl1: "matchBowl", chartBowl2: "matchBowl" };
+      Object.entries(mcInfoMap).forEach(([cid, key]) => {
+        const h4 = document.getElementById(cid)?.closest(".chart-card")?.querySelector("h4");
+        if (h4 && !h4.dataset.infoAdded) {
+          h4.dataset.infoAdded = "1";
+          const wrap = document.createElement("div"); wrap.className = "chart-hdr-row";
+          h4.parentNode.insertBefore(wrap, h4); wrap.appendChild(h4);
+          wrap.insertAdjacentHTML("beforeend", chartInfoBtnHtml(key, h4.textContent));
+        }
+      });
     }
 
     // =========================================================================
@@ -3235,108 +3481,118 @@
       loadQueueMatchIntoEditor(0);
     }
 
-    commitImportBtn.onclick = async () => {
+commitImportBtn.onclick = async () => {
       showErr("importErr", "");
-      if (activeQueueIdx >= 0) syncEditorBackToQueue();
-
-      let itemsToSave = queuedImportMatches.length ? [...queuedImportMatches] : [];
+      const hasQueue = (typeof queuedImportMatches !== "undefined") && Array.isArray(queuedImportMatches) && queuedImportMatches.length > 0;
+      if (hasQueue && typeof activeQueueIdx !== "undefined" && activeQueueIdx >= 0 && typeof syncEditorBackToQueue === "function") {
+        syncEditorBackToQueue();
+      }
+      let itemsToSave = hasQueue ? [...queuedImportMatches] : [];
       if (!itemsToSave.length) {
-        const opp = document.getElementById("impOpponent").value.trim(), dt = document.getElementById("impDate").value;
-        const rows = Array.from(impPlayerRows.querySelectorAll(".imp-row"));
-        if (!opp || !dt || !rows.length) return showErr("importErr", "Please load at least one match with Opponent, Date, and Player Rows.");
+        const opp = document.getElementById("impOpponent").value.trim(), dt = document.getElementById("impDate").value, rows = Array.from(impPlayerRows.querySelectorAll(".imp-row"));
+        if (!opp || !dt || !rows.length) return showErr("importErr", "Load at least one match with Opponent, Date & Player Rows.");
         itemsToSave = [{
           matchInfo: { ourTeam: document.getElementById("impOurTeam").value.trim() || clubDisplayName, opponent: opp, date: dt, ground: document.getElementById("impVenue").value.trim(), format: document.getElementById("impFormat").value, result: document.getElementById("impResult").value, margin: document.getElementById("impMargin").value.trim(), ourScore: document.getElementById("impOurScore").value.trim(), oppScore: document.getElementById("impOppScore").value.trim(), toss: document.getElementById("impToss").value.trim() },
-          inn1: currentParsedScorecard?.inn1 || { teamName: clubDisplayName, batting: [], bowling: [], fow: [] },
-          inn2: currentParsedScorecard?.inn2 || { teamName: opp, batting: [], bowling: [], fow: [] },
+          inn1: currentParsedScorecard?.inn1 || { teamName: clubDisplayName, batting: [], bowling: [], fow: [] }, inn2: currentParsedScorecard?.inn2 || { teamName: opp, batting: [], bowling: [], fow: [] },
           rows: rows.map(tr => ({ playerId: tr.querySelector(".imp-player-sel").value, rawName: tr.dataset.rawName || "Team Player", batted: tr.querySelector(".imp-batted").value === "Yes", runs: Number(tr.querySelector(".imp-r").value || 0), balls: Number(tr.querySelector(".imp-b").value || 0), fours: Number(tr.querySelector(".imp-4").value || 0), sixes: Number(tr.querySelector(".imp-6").value || 0), notOut: tr.querySelector(".imp-no").value === "Yes", overs: Number(tr.querySelector(".imp-ov").value || 0), maidens: Number(tr.querySelector(".imp-m").value || 0), conceded: Number(tr.querySelector(".imp-rc").value || 0), wickets: Number(tr.querySelector(".imp-w").value || 0), catches: Number(tr.querySelector(".imp-ct").value || 0), stumpings: Number(tr.querySelector(".imp-st").value || 0), runOuts: Number(tr.querySelector(".imp-ro").value || 0), potm: tr.querySelector(".imp-potm").value === "Yes" }))
         }];
       }
 
-      const skipDupes = document.getElementById("impSkipDupesChk")?.checked ?? true;
+      const skipDupes = document.getElementById("impSkipDupesChk")?.checked ?? false;
+      const autoScout = document.getElementById("impAutoScoutChk")?.checked ?? true;
       commitImportBtn.disabled = true;
 
       try {
-        // Working in-memory copy of players so multi-match cumulative stats stay 100% accurate
         const workingPlayers = JSON.parse(JSON.stringify(players));
         let nextJersey = (workingPlayers.reduce((max, p) => Math.max(max, Number(p.jersey || 0)), 0)) + 1;
-        let savedCount = 0, skippedCount = 0, createdCount = 0;
+        let savedCount = 0, skippedCount = 0, createdCount = 0, scoutedOpps = 0;
 
         for (let i = 0; i < itemsToSave.length; i++) {
-          const item = itemsToSave[i];
-          const opp = (item.matchInfo.opponent || "").trim(), dt = item.matchInfo.date;
+          const item = itemsToSave[i], opp = (item.matchInfo.opponent || "").trim(), dt = item.matchInfo.date;
           if (!opp || !dt) continue;
+          if (skipDupes && matches.some(m => m.date === dt && (m.opponent || "").toLowerCase() === opp.toLowerCase())) { skippedCount++; continue; }
 
-          if (skipDupes && matches.some(m => m.date === dt && (m.opponent || "").toLowerCase() === opp.toLowerCase())) {
-            skippedCount++; continue;
-          }
-
-          commitImportBtn.textContent = `Saving Match ${i + 1} of ${itemsToSave.length} (vs ${opp})...`;
-          const batch = writeBatch(db);
-          const potmNames = [];
-
+          commitImportBtn.textContent = `Saving Match ${i + 1}/${itemsToSave.length} (vs ${opp})...`;
+          const batch = writeBatch(db), potmNames = [];
           for (const rRow of item.rows) {
             let playerObj = null, isNew = false;
-            if (rRow.playerId && rRow.playerId !== "__NEW__") {
-              playerObj = workingPlayers.find(x => x.id === rRow.playerId);
-            } else if (rRow.playerId === "__NEW__" || rRow.rawName) {
-              // Check if already auto-added by a previous match in this same batch!
+            if (rRow.playerId && rRow.playerId !== "__NEW__") playerObj = workingPlayers.find(x => x.id === rRow.playerId);
+            else if (rRow.playerId === "__NEW__" || rRow.rawName) {
               playerObj = matchSquadPlayer(rRow.rawName, workingPlayers);
               if (!playerObj) {
                 const newRef = doc(playersCol);
                 playerObj = { id: newRef.id, name: rRow.rawName, jersey: nextJersey++, role: rRow.overs > 0 && rRow.runs > 0 ? "All-Rounder" : rRow.overs > 0 ? "Bowler" : "Batsman", tier: "Trial", status: "Fit", batStyle: "Right-Hand Bat", bowlStyle: rRow.overs > 0 ? "Right-Arm Medium" : "None", isWk: rRow.stumpings > 0 ? "Yes" : "No", isAutoAdded: true, matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No", fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0, overs: 0, maidens: 0, conceded: 0, wickets: 0, bbi: "0/0", threeW: 0, fiveW: 0, catches: 0, stumpings: 0, runOuts: 0, potm: 0, inPlayingXI: false, joined: new Date().toISOString().split("T")[0] };
-                workingPlayers.push(playerObj);
-                isNew = true; createdCount++;
+                workingPlayers.push(playerObj); isNew = true; createdCount++;
               }
             }
             if (!playerObj) continue;
             if (rRow.potm) potmNames.push(playerObj.name);
-
-            const batted = rRow.batted, notOut = rRow.notOut, r = rRow.runs, b = rRow.balls, f4 = rRow.fours, s6 = rRow.sixes, ov = rRow.overs, md = rRow.maidens, rc = rRow.conceded, wk = rRow.wickets, ct = rRow.catches, st = rRow.stumpings, ro = rRow.runOuts, isPotm = rRow.potm;
-            const curHigh = playerObj.highScore || 0, isNewHigh = batted && r > curHigh;
-            const updatedFields = {
-              matches: (playerObj.matches || 0) + 1,
-              innings: (playerObj.innings ?? playerObj.matches ?? 0) + (batted ? 1 : 0),
-              notOuts: (playerObj.notOuts || 0) + (batted && notOut ? 1 : 0),
-              runs: (playerObj.runs || 0) + r,
-              balls: (playerObj.balls || 0) + b,
-              highScore: isNewHigh ? r : curHigh,
-              hsNotOut: isNewHigh ? (notOut ? "Yes" : "No") : (playerObj.hsNotOut || "No"),
-              fours: (playerObj.fours || 0) + f4, sixes: (playerObj.sixes || 0) + s6,
-              thirties: (playerObj.thirties || 0) + (batted && r >= 30 && r < 50 ? 1 : 0),
-              fifties: (playerObj.fifties || 0) + (batted && r >= 50 && r < 100 ? 1 : 0),
-              hundreds: (playerObj.hundreds || 0) + (batted && r >= 100 ? 1 : 0),
-              ducks: (playerObj.ducks || 0) + (batted && !notOut && r === 0 ? 1 : 0),
-              overs: addOvers(playerObj.overs || 0, ov), maidens: (playerObj.maidens || 0) + md, conceded: (playerObj.conceded || 0) + rc, wickets: (playerObj.wickets || 0) + wk,
-              threeW: (playerObj.threeW || 0) + (wk >= 3 && wk < 5 ? 1 : 0), fiveW: (playerObj.fiveW || 0) + (wk >= 5 ? 1 : 0),
-              catches: (playerObj.catches || 0) + ct, stumpings: (playerObj.stumpings || 0) + st, runOuts: (playerObj.runOuts || 0) + ro, potm: (playerObj.potm || 0) + (isPotm ? 1 : 0)
+            const curHigh = playerObj.highScore || 0, isNewHigh = rRow.batted && rRow.runs > curHigh;
+            const upd = {
+              matches: (playerObj.matches || 0) + 1, innings: (playerObj.innings ?? playerObj.matches ?? 0) + (rRow.batted ? 1 : 0), notOuts: (playerObj.notOuts || 0) + (rRow.batted && rRow.notOut ? 1 : 0),
+              runs: (playerObj.runs || 0) + rRow.runs, balls: (playerObj.balls || 0) + rRow.balls, highScore: isNewHigh ? rRow.runs : curHigh, hsNotOut: isNewHigh ? (rRow.notOut ? "Yes" : "No") : (playerObj.hsNotOut || "No"),
+              fours: (playerObj.fours || 0) + rRow.fours, sixes: (playerObj.sixes || 0) + rRow.sixes,
+              thirties: (playerObj.thirties || 0) + (rRow.batted && rRow.runs >= 30 && rRow.runs < 50 ? 1 : 0), fifties: (playerObj.fifties || 0) + (rRow.batted && rRow.runs >= 50 && rRow.runs < 100 ? 1 : 0), hundreds: (playerObj.hundreds || 0) + (rRow.batted && rRow.runs >= 100 ? 1 : 0), ducks: (playerObj.ducks || 0) + (rRow.batted && !rRow.notOut && rRow.runs === 0 ? 1 : 0),
+              overs: addOvers(playerObj.overs || 0, rRow.overs), maidens: (playerObj.maidens || 0) + rRow.maidens, conceded: (playerObj.conceded || 0) + rRow.conceded, wickets: (playerObj.wickets || 0) + rRow.wickets,
+              threeW: (playerObj.threeW || 0) + (rRow.wickets >= 3 && rRow.wickets < 5 ? 1 : 0), fiveW: (playerObj.fiveW || 0) + (rRow.wickets >= 5 ? 1 : 0),
+              catches: (playerObj.catches || 0) + rRow.catches, stumpings: (playerObj.stumpings || 0) + rRow.stumpings, runOuts: (playerObj.runOuts || 0) + rRow.runOuts, potm: (playerObj.potm || 0) + (rRow.potm ? 1 : 0)
             };
-            Object.assign(playerObj, updatedFields);
+            Object.assign(playerObj, upd);
             const pRef = doc(db, "players", playerObj.id);
-            if (isNew) batch.set(pRef, { ...playerObj });
-            else batch.update(pRef, updatedFields);
+            if (isNew) batch.set(pRef, { ...playerObj }); else batch.update(pRef, upd);
           }
 
           batch.set(doc(matchesCol), {
-            ourTeam: item.matchInfo.ourTeam || clubDisplayName, opponent: opp, date: dt,
-            venue: item.matchInfo.ground || "", format: item.matchInfo.format || "T20",
-            result: item.matchInfo.result || "Won", margin: item.matchInfo.margin || "",
-            ourScore: item.matchInfo.ourScore || "", oppScore: item.matchInfo.oppScore || "",
-            toss: item.matchInfo.toss || "", motm: potmNames.join(", "),
-            notes: "Imported via CricHeroes Bulk Parser",
+            ourTeam: item.matchInfo.ourTeam || clubDisplayName, opponent: opp, date: dt, venue: item.matchInfo.ground || "", format: item.matchInfo.format || "T20",
+            result: item.matchInfo.result || "Won", margin: item.matchInfo.margin || "", ourScore: item.matchInfo.ourScore || "", oppScore: item.matchInfo.oppScore || "",
+            toss: item.matchInfo.toss || "", motm: potmNames.join(", "), notes: "Imported via CricHeroes Bulk Parser",
             scorecard: { inn1: item.inn1, inn2: item.inn2, batting: item.inn1?.batting || [], bowling: item.inn1?.bowling || [], inn2Batting: item.inn2?.batting || [], inn2Bowling: item.inn2?.bowling || [], fow1: item.inn1?.fow || [], fow2: item.inn2?.fow || [] }
           });
+          await batch.commit(); savedCount++;
+        }
 
-          await batch.commit();
-          savedCount++;
+        if (autoScout && itemsToSave.length) {
+          const uniqueOpps = [...new Set(itemsToSave.map(x => (x.matchInfo.opponent || "").trim()).filter(Boolean))];
+          for (const oppName of uniqueOpps) {
+            commitImportBtn.textContent = `Syncing Opponent Vault: ${oppName}...`;
+            const oppLow = oppName.toLowerCase();
+            const docId = oppLow.replace(/[^a-z0-9]+/g, "_");
+            const existingVault = savedOpponents.find(o => o.id === docId || (o.teamName || "").toLowerCase() === oppLow);
+            const matchPoolMap = new Map();
+
+            (existingVault?.matchSnapshots || []).forEach(snap => matchPoolMap.set(`${snap.date}_${oppLow}`, snap));
+            matches.filter(m => (m.opponent || "").toLowerCase() === oppLow && m.scorecard).forEach(m => {
+              matchPoolMap.set(`${m.date}_${oppLow}`, {
+                date: m.date, toss: m.toss || "", margin: m.margin || "",
+                scoreA: m.scorecard?.inn1?.scoreStr || m.ourScore || "", scoreB: m.scorecard?.inn2?.scoreStr || m.oppScore || "",
+                inn1: m.scorecard?.inn1 || { teamName: m.ourTeam || clubDisplayName, batting: m.scorecard?.batting || [], bowling: m.scorecard?.bowling || [], fow: m.scorecard?.fow1 || [] },
+                inn2: m.scorecard?.inn2 || { teamName: m.opponent, batting: m.scorecard?.inn2Batting || [], bowling: m.scorecard?.inn2Bowling || [], fow: m.scorecard?.fow2 || [] }
+              });
+            });
+            itemsToSave.filter(it => (it.matchInfo.opponent || "").trim().toLowerCase() === oppLow).forEach(it => {
+              matchPoolMap.set(`${it.matchInfo.date}_${oppLow}`, {
+                date: it.matchInfo.date, toss: it.matchInfo.toss || "", margin: it.matchInfo.margin || "",
+                scoreA: it.inn1?.scoreStr || it.matchInfo.ourScore || "", scoreB: it.inn2?.scoreStr || it.matchInfo.oppScore || "",
+                inn1: it.inn1, inn2: it.inn2
+              });
+            });
+
+            const oppMatches = [...matchPoolMap.values()];
+            if (oppMatches.length) {
+              const rep = analyzeOpponentData(oppName, oppMatches);
+              rep.matchSnapshots = oppMatches;
+              if (rep.matchesAnalyzed > 0) { await setDoc(doc(db, "opponentScouting", docId), rep); scoutedOpps++; }
+            }
+          }
         }
 
         importModal.classList.remove("open");
-        showToast(`✅ Imported ${savedCount} match(es)!${skippedCount ? ` (${skippedCount} duplicate skipped)` : ""}${createdCount ? ` • ${createdCount} auto-added` : ""}`);
-      } catch (err) {
-        showErr("importErr", "Bulk import error: " + err.message);
-      } finally {
+        showToast(`✅ Imported ${savedCount} match(es)${skippedCount ? ` (${skippedCount} dupes skipped)` : ""}${createdCount ? ` • ${createdCount} auto-added` : ""}${scoutedOpps ? ` • ${scoutedOpps} Opponent Report(s) updated` : ""}!`);
+      } catch (err) { showErr("importErr", "Bulk import error: " + err.message); }
+      finally {
         commitImportBtn.disabled = false;
-        updateImpCount();
+        if (typeof updateImpCount === "function") updateImpCount();
+        else commitImportBtn.textContent = "💾 Save Match, Career Stats & Analytics";
       }
     };
 
@@ -4098,17 +4354,29 @@
       return "Caught";
     }
 
+function parseDismissalType(statusStr = "") {
+      const st = String(statusStr || "").toLowerCase().trim();
+      if (!st || /not\s*out|retired/i.test(st)) return null;
+      if (/run\s*out|\bro\b/i.test(st)) return "Run Out";
+      if (/^\s*st\b|stumped/i.test(st)) return "Stumped";
+      if (/lbw/i.test(st)) return "LBW";
+      if (/c\s*&\s*b|caught\s*&\s*bowled/i.test(st)) return "C&B";
+      if (/^\s*c[\s.]|caught/i.test(st)) return "Caught";
+      if (/^\s*b[\s.]|bowled/i.test(st)) return "Bowled";
+      if (/hit\s*wicket/i.test(st)) return "Bowled";
+      return "Caught";
+    }
+
     function discoverBatterBreakout(inningsLog = [], outs = 0, fallback = null) {
       if (!inningsLog.length) {
-        // Fallback when inspecting an older saved doc that lacks raw inningsLog
         if (fallback && fallback.runs > 0) {
           const bpi = fallback.balls > 0 && fallback.inn > 0 ? Number((fallback.balls / fallback.inn).toFixed(1)) : 0;
           const lbl = fallback.sr >= 130
-            ? `High-SR Threat (SR ${fallback.sr}, Avg ${fallback.avg}) — re-analyze scorecards for ball-by-ball threshold`
-            : `Avg ${fallback.avg} (${bpi}b/inn, ${fallback.notOuts} NO) — re-analyze scorecards for ball-by-ball threshold`;
+            ? `Hits fast (SR ${fallback.sr}, Avg ${fallback.avg}) — re-upload scorecards for ball-by-ball threshold`
+            : `Averages ${fallback.avg} runs (${bpi} balls/inn, ${fallback.notOuts} Not Out)`;
           return { bestBallCut: null, avgBeforeBall: 0, avgAfterBall: fallback.avg || 0, conv30AfterBall: 0, conv50AfterBall: 0, bestRunCut: null, convNextRun: 0, avgDismissalBall: bpi, summary: lbl };
         }
-        return { bestBallCut: null, avgBeforeBall: 0, avgAfterBall: 0, conv30AfterBall: 0, conv50AfterBall: 0, bestRunCut: null, convNextRun: 0, avgDismissalBall: 0, summary: "No batting data" };
+        return { bestBallCut: null, avgBeforeBall: 0, avgAfterBall: 0, conv30AfterBall: 0, conv50AfterBall: 0, bestRunCut: null, convNextRun: 0, avgDismissalBall: 0, summary: "Not enough batting data yet" };
       }
       const outBalls = inningsLog.filter(x => x.out && x.bl > 0).map(x => x.bl);
       const avgDismissalBall = outBalls.length ? Number((outBalls.reduce((a, b) => a + b, 0) / outBalls.length).toFixed(1)) : 0;
@@ -4137,10 +4405,15 @@
         if (!bestRun || (convPct >= 50 && rCut < bestRun.rCut) || convPct > bestRun.convPct) bestRun = { rCut, nextGoal, convPct, avgFinal, reachedCount: reached.length };
       }
 
-      let summary = "Steady profile";
-      if (bestBall && bestBall.avgAfter >= 15) summary = `After ${bestBall.cut}+ balls (${bestBall.countAfter}x): Avg ${bestBall.avgBefore} → ${bestBall.avgAfter} (${bestBall.c30}% 30+ / ${bestBall.c50}% 50+)`;
-      else if (avgDismissalBall > 0 && outs >= 1) summary = `Out early — Avg dismissal at ${avgDismissalBall} balls`;
-      if (bestRun && bestRun.convPct >= 50 && bestRun.avgFinal >= 25) summary += ` • After ${bestRun.rCut}+ runs: ${bestRun.convPct}% reach ${bestRun.nextGoal}+`;
+      let summary = "Consistent / steady scoring pattern";
+      if (bestBall && bestBall.avgAfter >= 15) {
+        summary = `Once he survives ${bestBall.cut}+ balls (${bestBall.countAfter} times), his average jumps from ${bestBall.avgBefore} to ${bestBall.avgAfter} runs (${bestBall.c30}% chance of 30+ runs, ${bestBall.c50}% chance of 50+ runs)`;
+      } else if (avgDismissalBall > 0 && outs >= 1) {
+        summary = `Usually gets out early around ${avgDismissalBall} balls — attack him in his first over`;
+      }
+      if (bestRun && bestRun.convPct >= 50 && bestRun.avgFinal >= 25) {
+        summary += `. When he crosses ${bestRun.rCut} runs, he reaches ${bestRun.nextGoal}+ runs ${bestRun.convPct}% of the time`;
+      }
 
       return {
         bestBallCut: bestBall?.cut || null, avgBeforeBall: bestBall?.avgBefore || 0, avgAfterBall: bestBall?.avgAfter || 0,
@@ -4153,7 +4426,7 @@
     function discoverBowlerSpellPattern(spellLog = [], totalWkts = 0, totalBalls = 1) {
       if (!spellLog.length) {
         const sr = totalWkts > 0 ? Number((totalBalls / totalWkts).toFixed(1)) : 999;
-        return { peakWindow: sr < 900 ? `1 wkt/${sr}b` : "—", ballsPerWkt: sr, bestSpell: "—", buckets: {}, spellProfile: sr < 900 ? `Strike rate: 1 wkt every ${sr} balls` : "Contain / Support Bowler" };
+        return { peakWindow: sr < 900 ? `1 wkt every ${sr}b` : "—", ballsPerWkt: sr, bestSpell: "—", buckets: {}, spellProfile: sr < 900 ? `Takes 1 wicket every ${sr} balls` : "Contains runs / support bowler" };
       }
       const buckets = { "1–12 balls": { balls: 0, wkts: 0 }, "13–18 balls": { balls: 0, wkts: 0 }, "19–24 balls": { balls: 0, wkts: 0 }, "25+ balls": { balls: 0, wkts: 0 } };
       let best = { wkts: -1, runs: 999 };
@@ -4164,13 +4437,13 @@
       });
       const bestBucket = Object.entries(buckets).filter(([, v]) => v.balls > 0).sort((a, b) => (b[1].wkts - a[1].wkts) || ((a[1].balls / Math.max(1, a[1].wkts)) - (b[1].balls / Math.max(1, b[1].wkts))))[0];
       const ballsPerWkt = totalWkts > 0 ? Number((totalBalls / totalWkts).toFixed(1)) : 999;
-      const peakWindow = bestBucket && bestBucket[1].wkts > 0 ? `${bestBucket[0]} (${bestBucket[1].wkts} wkt${bestBucket[1].wkts > 1 ? 's' : ''})` : "Low Wkt Rate";
+      const peakWindow = bestBucket && bestBucket[1].wkts > 0 ? `${bestBucket[0]} (${bestBucket[1].wkts} wickets)` : "Low wicket rate";
       const openWkts = spellLog.filter(s => s.order <= 1).reduce((s, x) => s + x.wkts, 0), lateWkts = totalWkts - openWkts;
 
-      let spellProfile = `Peak: ${peakWindow}`;
-      if (totalWkts >= 2 && ballsPerWkt <= 15) spellProfile = `⚡ Strike Threat (1 wkt/${ballsPerWkt}b) • Peak in ${peakWindow}`;
-      else if (openWkts > lateWkts && openWkts >= 1) spellProfile = `🚀 Early-Order Striker (${Math.round((openWkts / Math.max(1, totalWkts)) * 100)}% wkts opening) • ${peakWindow}`;
-      else if (lateWkts > openWkts && lateWkts >= 1) spellProfile = `🕰️ Middle/Death Striker • ${peakWindow}`;
+      let spellProfile = `Takes most wickets in ${peakWindow}`;
+      if (totalWkts >= 2 && ballsPerWkt <= 15) spellProfile = `Takes 1 wicket every ${ballsPerWkt} balls — most dangerous in ${peakWindow}`;
+      else if (openWkts > lateWkts && openWkts >= 1) spellProfile = `New-ball threat (${Math.round((openWkts / Math.max(1, totalWkts)) * 100)}% of wickets early) — peak in ${peakWindow}`;
+      else if (lateWkts > openWkts && lateWkts >= 1) spellProfile = `Middle/Death overs specialist — peak in ${peakWindow}`;
 
       return { peakWindow, ballsPerWkt, bestSpell: best.wkts >= 0 ? `${best.wkts}/${best.runs}` : "0/0", buckets, spellProfile };
     }
@@ -4201,12 +4474,7 @@
           cur.inningsLog.push({ r, bl, out: !b.notOut });
           if (!b.notOut) {
             const dType = parseDismissalType(b.status);
-            if (dType) {
-              totalWktsLost++;
-              dismissals[dType] = (dismissals[dType] || 0) + 1;
-              cur.disBreakdown[dType] = (cur.disBreakdown[dType] || 0) + 1;
-              cur.dismissals.push(dType);
-            }
+            if (dType) { totalWktsLost++; dismissals[dType] = (dismissals[dType] || 0) + 1; cur.disBreakdown[dType] = (cur.disBreakdown[dType] || 0) + 1; cur.dismissals.push(dType); }
           }
           battersMap.set(key, cur);
         });
@@ -4249,57 +4517,58 @@
       const leakyBowlers = [...bowlers].filter(bw => bw.overs >= 1).sort((a, b) => b.econ - a.econ);
       const avgScored = matchCount ? Math.round(totalRunsScored / matchCount) : 0, avgConceded = matchCount ? Math.round(totalRunsConceded / matchCount) : 0, avgExtras = matchCount ? (totalExtrasConceded / matchCount).toFixed(1) : 0;
 
-      // NEW Deep ICC Inflection Findings
+      // Easy-to-understand, self-explanatory ICC Insights
       const iccInsights = [];
       const breakoutBats = batters.filter(b => b.breakout?.bestBallCut && b.breakout.avgAfterBall >= 20).sort((a, b) => (b.breakout.avgAfterBall - b.breakout.avgBeforeBall) - (a.breakout.avgAfterBall - a.breakout.avgBeforeBall));
-      if (breakoutBats.length) iccInsights.push(`🔥 <strong>Discovered Batter Inflection (${esc(breakoutBats[0].name)}):</strong> ${esc(breakoutBats[0].breakout.summary)}. Dismiss before <strong>${breakoutBats[0].breakout.bestBallCut} balls</strong>!`);
-      if (mostNotOutPlayers.length) iccInsights.push(`🧱 <strong>Most Not-Out Finisher:</strong> <strong>${esc(mostNotOutPlayers[0].name)}</strong> unbeaten <strong>${mostNotOutPlayers[0].notOuts}/${mostNotOutPlayers[0].inn} times (${mostNotOutPlayers[0].notOutPct}%)</strong> (${mostNotOutPlayers[0].runs} runs).`);
-      if (mostStandingPlayers.length) iccInsights.push(`🛡️ <strong>Most Standing Anchor:</strong> <strong>${esc(mostStandingPlayers[0].name)}</strong> stays longest at crease (<strong>${mostStandingPlayers[0].balls} balls</strong>, ${mostStandingPlayers[0].ballsPerInn}b/inn, max ${mostStandingPlayers[0].maxBalls}b).`);
+      if (breakoutBats.length) {
+        const tb = breakoutBats[0];
+        iccInsights.push(`🔥 <strong>Danger After Settling — ${esc(tb.name)}:</strong> ${esc(tb.breakout.summary)}. <strong>Gameplan:</strong> Attack him right away before he reaches <strong>${tb.breakout.bestBallCut} balls</strong>!`);
+      }
+      if (mostNotOutPlayers.length) {
+        const mn = mostNotOutPlayers[0];
+        iccInsights.push(`🧱 <strong>Hardest to Dismiss (Most Not-Out) — ${esc(mn.name)}:</strong> Remained unbeaten in <strong>${mn.notOuts} out of ${mn.inn} innings (${mn.notOutPct}%)</strong> scoring <strong>${mn.runs} runs</strong>. Keep your best death/yorker bowler ready for him!`);
+      }
+      if (mostStandingPlayers.length) {
+        const ms = mostStandingPlayers[0];
+        iccInsights.push(`🛡️ <strong>Longest Crease Anchor (Most Standing) — ${esc(ms.name)}:</strong> Faced the most deliveries (<strong>${ms.balls} total balls</strong>, averaging <strong>${ms.ballsPerInn} balls per match</strong>, longest stay ${ms.maxBalls} balls). Dry up singles to force a risky shot.`);
+      }
       const strikeBowlers = bowlers.filter(bw => bw.wickets >= 2);
-      if (strikeBowlers.length) iccInsights.push(`⚡ <strong>Discovered Bowler Window (${esc(strikeBowlers[0].name)}):</strong> ${esc(strikeBowlers[0].spellProfile)}.`);
+      if (strikeBowlers.length) {
+        const sb = strikeBowlers[0];
+        iccInsights.push(`⚡ <strong>Main Strike Bowler — ${esc(sb.name)}:</strong> ${esc(sb.spellProfile)}. <strong>Gameplan:</strong> Respect his good balls and avoid risky shots during his peak spell.`);
+      }
 
-      // PRESERVED Original Detailed Strategy Findings (Overall + Batting + Bowling)
       const overallStrat = [];
       if (batFirstGames > 0 && chaseGames > 0) {
         const bfPct = Math.round((batFirstWins / batFirstGames) * 100), chPct = Math.round((chaseWins / chaseGames) * 100);
         overallStrat.push(bfPct > chPct
-          ? `<strong>Toss Strategy — Bowl First!</strong> ${targetName} wins ${bfPct}% defending vs ${chPct}% chasing. Restrict them early and chase.`
+          ? `<strong>Toss Strategy — Bowl First!</strong> ${targetName} wins ${bfPct}% when defending vs ${chPct}% when chasing. Restrict them early and chase.`
           : `<strong>Toss Strategy — Bat First & Defend!</strong> ${targetName} prefers chasing (${chPct}% win rate). Put ${avgScored + 15}+ runs on the board to pressure them.`);
-      } else {
-        overallStrat.push(`<strong>Score Benchmark:</strong> ${targetName} averages <strong>${avgScored} runs</strong> with the bat and concedes <strong>${avgConceded} runs</strong>. Aim for <strong>${Math.max(avgScored + 15, 110)}+</strong> to control the match.`);
-      }
-      if (Number(avgExtras) >= 6) overallStrat.push(`<strong>Patience Pays:</strong> Their bowlers concede <strong>${avgExtras} extras per match</strong>. Leave wide deliveries and punish loose balls.`);
-      if (allRounders.length) overallStrat.push(`<strong>Key Threat Neutralization:</strong> Watch out for All-Rounder <strong>${esc(allRounders[0].name)}</strong> (${allRounders[0].runs} runs & ${allRounders[0].wickets} wkts). Stopping him cuts 40% of their match impact.`);
+      } else overallStrat.push(`<strong>Score Benchmark:</strong> ${targetName} averages <strong>${avgScored} runs</strong> batting and concedes <strong>${avgConceded} runs</strong> bowling. Target <strong>${Math.max(avgScored + 15, 110)}+</strong> to control the match.`);
+      if (Number(avgExtras) >= 6) overallStrat.push(`<strong>Patience Pays:</strong> Their bowlers give away <strong>${avgExtras} extra runs per match</strong>. Leave wide balls alone.`);
+      if (allRounders.length) overallStrat.push(`<strong>Stop Their #1 Impact All-Rounder:</strong> <strong>${esc(allRounders[0].name)}</strong> (${allRounders[0].runs} runs & ${allRounders[0].wickets} wickets). Stopping him cuts 40% of their strength.`);
 
       const batStrat = [], topDisType = Object.entries(dismissals).sort((a, b) => b[1] - a[1])[0];
       if (topDisType && topDisType[1] > 0) {
-        if (topDisType[0] === "Caught") batStrat.push(`<strong>Field Placement:</strong> ${topDisType[1]} of their dismissals are <strong>Caught</strong>. Keep boundary riders at Deep Mid-Wicket & Long-On to tempt big hits.`);
-        else if (topDisType[0] === "Bowled" || topDisType[0] === "LBW") batStrat.push(`<strong>Line & Length:</strong> High <strong>Bowled/LBW</strong> rate. Bowl wicket-to-wicket on top of off-stump and bring yorkers early.`);
-        else batStrat.push(`<strong>Team Dismissal Pattern:</strong> Most common dismissal is <strong>${topDisType[0]} (${topDisType[1]}x)</strong>.`);
+        if (topDisType[0] === "Caught") batStrat.push(`<strong>Team Field Plan:</strong> Most of their batters get out <strong>Caught (${topDisType[1]} times)</strong>. Keep catchers at Deep Mid-Wicket & Long-On.`);
+        else if (topDisType[0] === "Bowled" || topDisType[0] === "LBW") batStrat.push(`<strong>Team Line Plan:</strong> Many wickets fall <strong>Bowled/LBW</strong>. Bowl straight at the stumps!`);
+        else batStrat.push(`<strong>Team Weakness:</strong> Most common dismissal is <strong>${topDisType[0]} (${topDisType[1]} times)</strong>.`);
       }
-      batters.slice(0, 3).forEach(b => {
-        const weak = b.dismissals?.length ? b.dismissals[0] : "Early movement";
-        const plan = b.sr >= 135
-          ? `Ultra-aggressive (SR ${b.sr}). Deny width, bowl slower cutters into the pitch and keep deep catchers.`
-          : `Anchor style (${b.ballsPerInn} balls/inn, Avg ${b.avg}). Dry up singles with straight lines to force risky lofted shots.`;
-        batStrat.push(`<strong>vs ${esc(b.name)} (${b.runs} runs, Avg ${b.avg}):</strong> ${plan} <em>(Past Dismissal: ${weak} • ${esc(b.dangerTag)})</em>.`);
+      batters.slice(0, 4).forEach(b => {
+        const plan = b.sr >= 135 ? `Fast scorer (SR ${b.sr}) — take pace off and protect the boundary.` : `Steady batter (${b.ballsPerInn} balls/inn, Avg ${b.avg}) — block singles with straight lines.`;
+        batStrat.push(`<strong>vs ${esc(b.name)} (${b.runs}r, Avg ${b.avg}):</strong> ${plan} <em>(Main out way: ${b.primaryWeakness})</em>.`);
       });
-      if (standingBatsmen[0] && !batters.slice(0, 3).some(x => x.name === standingBatsmen[0].name)) {
-        batStrat.push(`<strong>Standing Batter — ${esc(standingBatsmen[0].name)}:</strong> Holds one end (${standingBatsmen[0].notOuts} not-outs). Attack him immediately on arrival before he settles.`);
-      }
 
       const bowlStrat = [];
-      if (bowlers[0]) bowlStrat.push(`<strong>Respect Strike Bowler — ${esc(bowlers[0].name)} (${bowlers[0].wickets} Wkts, Econ ${bowlers[0].econ}):</strong> Their top wicket-taker (${esc(bowlers[0].spellProfile)}). Play with straight bat, respect good balls, and rotate strike with soft singles.`);
-      if (economyBowlers[0] && economyBowlers[0].name !== bowlers[0]?.name) bowlStrat.push(`<strong>Handle Economy Bowler — ${esc(economyBowlers[0].name)} (Econ ${economyBowlers[0].econ}, ${economyBowlers[0].dotPct}% dots):</strong> Don't get bogged down by dots; step out or sweep gently to break his rhythm.`);
-      if (leakyBowlers[0] && leakyBowlers[0].econ >= 6.5) bowlStrat.push(`<strong>Target Weak Link — ${esc(leakyBowlers[0].name)} (Econ ${leakyBowlers[0].econ}):</strong> Most expensive bowler. Target his overs for boundaries and 10+ runs per over!`);
+      if (bowlers[0]) bowlStrat.push(`<strong>Careful vs Strike Bowler — ${esc(bowlers[0].name)} (${bowlers[0].wickets} wkts, Econ ${bowlers[0].econ}):</strong> ${esc(bowlers[0].spellProfile)}. Rotate singles safely.`);
+      if (economyBowlers[0] && economyBowlers[0].name !== bowlers[0]?.name) bowlStrat.push(`<strong>Break Pressure vs Economy Bowler — ${esc(economyBowlers[0].name)} (Econ ${economyBowlers[0].econ}, ${economyBowlers[0].dotPct}% dots):</strong> Use soft hands and quick singles so dot balls don't pile up.`);
+      if (leakyBowlers[0] && leakyBowlers[0].econ >= 6.5) bowlStrat.push(`<strong>Attack Expensive Bowler — ${esc(leakyBowlers[0].name)} (Econ ${leakyBowlers[0].econ}):</strong> Target his overs for 4s and 6s!`);
 
       return { teamName: targetName, matchesAnalyzed: matchCount, wins, losses, avgScored, avgConceded, avgExtras, batters, bowlers, allRounders, standingBatsmen, mostNotOutPlayers, mostStandingPlayers, economyBowlers, dismissals, iccInsights, strategies: { overall: overallStrat, batting: batStrat, bowling: bowlStrat }, updatedAt: Date.now() };
     }
 
-    // Automatically upgrades OLD saved Firestore reports on the fly so nothing ever renders 0 or blank!
     function hydrateOpponentReport(rawRep) {
       if (!rawRep) return rawRep;
-      // 1. If matching scorecard matches already exist in Match History and report lacks deep data, re-analyze cleanly in memory!
       const oppLow = (rawRep.teamName || "").toLowerCase().trim();
       const matchingSaved = matches.filter(m => (m.opponent || "").toLowerCase().trim() === oppLow && m.scorecard);
       const needsDeepRebuild = !(rawRep.batters || []).some(b => b.disBreakdown && Object.values(b.disBreakdown).some(v => v > 0)) && !(rawRep.mostStandingPlayers?.length);
@@ -4311,40 +4580,31 @@
           inn2: m.scorecard?.inn2 || { teamName: m.opponent, batting: m.scorecard?.inn2Batting || [], bowling: m.scorecard?.inn2Bowling || [], fow: m.scorecard?.fow2 || [] }
         }));
         const rebuilt = analyzeOpponentData(rawRep.teamName, oppMatches);
-        if (rebuilt.matchesAnalyzed >= (rawRep.matchesAnalyzed || 1)) return rebuilt;
+        if (rebuilt.matchesAnalyzed >= (rawRep.matchesAnalyzed || 1)) {
+          rebuilt.matchSnapshots = oppMatches;
+          // Auto-sync Firestore so Vault Card count & Full Report match 100%!
+          if (isAdmin && rawRep.id) setDoc(doc(db, "opponentScouting", rawRep.id), rebuilt).catch(() => {});
+          return rebuilt;
+        }
       }
 
-      // 2. Otherwise hydrate missing new fields directly from existing rep.batters / rep.bowlers
       const rep = JSON.parse(JSON.stringify(rawRep));
       rep.batters = (rep.batters || []).map(b => {
-        const inn = Number(b.inn || 1), no = Number(b.notOuts || 0), outs = Math.max(0, inn - no);
-        const balls = Number(b.balls || 0), bpi = b.ballsPerInn || Number((balls / inn).toFixed(1));
+        const inn = Number(b.inn || 1), no = Number(b.notOuts || 0), outs = Math.max(0, inn - no), balls = Number(b.balls || 0), bpi = b.ballsPerInn || Number((balls / inn).toFixed(1));
         const notOutPct = b.notOutPct ?? (inn > 0 ? Math.round((no / inn) * 100) : 0);
         let disB = b.disBreakdown;
-        if (!disB) {
-          disB = { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0, "C&B": 0 };
-          (b.dismissals || []).forEach(d => { const t = parseDismissalType(d) || (disB[d] !== undefined ? d : "Caught"); disB[t] = (disB[t] || 0) + 1; });
-        }
+        if (!disB) { disB = { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0, "C&B": 0 }; (b.dismissals || []).forEach(d => { const t = parseDismissalType(d) || (disB[d] !== undefined ? d : "Caught"); disB[t] = (disB[t] || 0) + 1; }); }
         const breakout = b.breakout || discoverBatterBreakout(b.inningsLog || [], outs, { runs: b.runs || 0, balls, inn, notOuts: no, avg: b.avg || 0, sr: b.sr || 0 });
-        const maxBalls = b.maxBalls || Math.round(bpi);
-        const standingScore = b.standingScore || (balls * 1.1 + bpi * 2.0 + no * 18 + maxBalls * 0.6);
+        const maxBalls = b.maxBalls || Math.round(bpi), standingScore = b.standingScore || (balls * 1.1 + bpi * 2.0 + no * 18 + maxBalls * 0.6);
         return { ...b, ballsPerInn: bpi, maxBalls, notOutPct, disBreakdown: disB, breakout, dangerTag: b.dangerTag || breakout.summary, standingScore };
       });
-      rep.bowlers = (rep.bowlers || []).map(bw => {
-        const balls = bw.balls || oversToBalls(bw.overs) || 1;
-        const pat = bw.spellProfile ? bw : { ...bw, ...discoverBowlerSpellPattern(bw.spellLog || [], bw.wickets || 0, balls) };
-        return pat;
-      });
-      if (!rep.mostNotOutPlayers || !rep.mostNotOutPlayers.length) {
-        rep.mostNotOutPlayers = [...rep.batters].filter(b => (b.notOuts || 0) > 0).sort((a, b) => b.notOuts - a.notOuts || b.notOutPct - a.notOutPct || b.runs - a.runs);
-      }
-      if (!rep.mostStandingPlayers || !rep.mostStandingPlayers.length) {
-        rep.mostStandingPlayers = [...rep.batters].sort((a, b) => b.standingScore - a.standingScore || b.balls - a.balls);
-      }
-      if (!rep.iccInsights || !rep.iccInsights.length) {
+      rep.bowlers = (rep.bowlers || []).map(bw => bw.spellProfile ? bw : { ...bw, ...discoverBowlerSpellPattern(bw.spellLog || [], bw.wickets || 0, bw.balls || oversToBalls(bw.overs) || 1) });
+      if (!rep.mostNotOutPlayers?.length) rep.mostNotOutPlayers = [...rep.batters].filter(b => (b.notOuts || 0) > 0).sort((a, b) => b.notOuts - a.notOuts || b.notOutPct - a.notOutPct || b.runs - a.runs);
+      if (!rep.mostStandingPlayers?.length) rep.mostStandingPlayers = [...rep.batters].sort((a, b) => b.standingScore - a.standingScore || b.balls - a.balls);
+      if (!rep.iccInsights?.length) {
         rep.iccInsights = [];
-        if (rep.mostNotOutPlayers[0]) rep.iccInsights.push(`🧱 <strong>Most Not-Out Finisher:</strong> <strong>${esc(rep.mostNotOutPlayers[0].name)}</strong> unbeaten <strong>${rep.mostNotOutPlayers[0].notOuts}/${rep.mostNotOutPlayers[0].inn} times (${rep.mostNotOutPlayers[0].notOutPct}%)</strong>.`);
-        if (rep.mostStandingPlayers[0]) rep.iccInsights.push(`🛡️ <strong>Most Standing Anchor:</strong> <strong>${esc(rep.mostStandingPlayers[0].name)}</strong> (${rep.mostStandingPlayers[0].balls} balls faced, ${rep.mostStandingPlayers[0].ballsPerInn}b/inn).`);
+        if (rep.mostNotOutPlayers[0]) rep.iccInsights.push(`🧱 <strong>Hardest to Dismiss (Most Not-Out) — ${esc(rep.mostNotOutPlayers[0].name)}:</strong> Unbeaten <strong>${rep.mostNotOutPlayers[0].notOuts}/${rep.mostNotOutPlayers[0].inn} innings (${rep.mostNotOutPlayers[0].notOutPct}%)</strong>.`);
+        if (rep.mostStandingPlayers[0]) rep.iccInsights.push(`🛡️ <strong>Longest Crease Anchor (Most Standing) — ${esc(rep.mostStandingPlayers[0].name)}:</strong> Faced <strong>${rep.mostStandingPlayers[0].balls} balls</strong> (${rep.mostStandingPlayers[0].ballsPerInn} balls/match).`);
       }
       return rep;
     }
@@ -4364,69 +4624,61 @@
               <div class="sc-kpi"><small>Top Batsman</small><strong style="color:#059669;">${topBat ? `${esc(topBat.name)} (${topBat.runs}r)` : "—"}</strong></div>
               <div class="sc-kpi"><small>Most Not-Out</small><strong style="color:#0284c7;">${mostNO ? `${esc(mostNO.name)} (${mostNO.notOuts} NO)` : "—"}</strong></div>
               <div class="sc-kpi"><small>Most Standing</small><strong style="color:#d97706;">${mostStand ? `${esc(mostStand.name)} (${mostStand.balls}b)` : "—"}</strong></div>
-              <div class="sc-kpi"><small>Hard Wicket Taker</small><strong style="color:#7c3aed;">${topBowl ? `${esc(topBowl.name)} (${topBowl.wickets}w)` : "—"}</strong></div>
+              <div class="sc-kpi"><small>Top Bowler</small><strong style="color:#7c3aed;">${topBowl ? `${esc(topBowl.name)} (${topBowl.wickets}w)` : "—"}</strong></div>
               <div class="sc-kpi"><small>Top All-Rounder</small><strong style="color:#d97706;">${topAR ? esc(topAR.name) : "—"}</strong></div>
             </div>
           </div>
         </div>
 
-        ${(rep.iccInsights || []).length ? `<div class="strat-box" style="border-color:#7c3aed;background:#f5f3ff;"><h4 style="color:#6d28d9;">🔬 Data-Discovered ICC Inflections &amp; Thresholds</h4><ul class="strat-list">${rep.iccInsights.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+        ${(rep.iccInsights || []).length ? `<div class="strat-box" style="border-color:#7c3aed;background:#f5f3ff;"><h4 style="color:#6d28d9;">🔬 Plain-English ICC Scouting Findings</h4><ul class="strat-list">${rep.iccInsights.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
 
-        <div class="chart-section-hdr" style="color:var(--violet);">📊 Visual Intelligence &amp; ICC Threat Graphs</div>
+        <div class="chart-section-hdr" style="color:var(--violet);">📊 Visual Intelligence &amp; Threat Graphs (Click ⓘ on any chart to understand it)</div>
         <div class="chart-grid">
-          <div class="chart-card"><h4>🏏 Top Batsmen (Runs &amp; Batting Average)</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBat"></canvas></div></div>
-          <div class="chart-card"><h4>🧱 Most Standing (Balls Faced) &amp; Most Not-Out</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartStanding"></canvas></div></div>
-          <div class="chart-card"><h4>🎯 Wicket Takers &amp; Bowling Economy</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBowl"></canvas></div></div>
-          <div class="chart-card"><h4>⚡ Bowler Dot-Ball % &amp; Balls/Wkt Strike Rate</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDot"></canvas></div></div>
-          <div class="chart-card"><h4>🔍 Per-Player Dismissal Modes (Caught, Bowled, LBW, RO, St)</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartPlayerDis"></canvas></div></div>
-          <div class="chart-card"><h4>🔥 Batter Breakout Inflection (Avg Before vs After)</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChart20Plus"></canvas></div></div>
-          <div class="chart-card"><h4>💥 Batting Dismissal Weaknesses</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDis"></canvas></div></div>
-          <div class="chart-card"><h4>🌟 Key All-Rounders &amp; Impact Players Score</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartAR"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🏏 Top Batsmen (Runs &amp; Avg)</h4>${chartInfoBtnHtml("bat", "Top Batsmen (Runs & Avg)")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBat"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🧱 Most Standing (Balls) &amp; Most Not-Out</h4>${chartInfoBtnHtml("standing", "Most Standing & Most Not-Out")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartStanding"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🎯 Wicket Takers &amp; Economy</h4>${chartInfoBtnHtml("bowl", "Wicket Takers & Economy")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBowl"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>⚡ Bowler Dot % &amp; Balls/Wicket</h4>${chartInfoBtnHtml("dot", "Bowler Dot % & Balls/Wicket")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDot"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🔍 Per-Player Dismissal Modes</h4>${chartInfoBtnHtml("playerDis", "Per-Player Dismissal Modes")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartPlayerDis"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🔥 Batter Breakout (Before vs After)</h4>${chartInfoBtnHtml("breakout", "Batter Breakout Inflection")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChart20Plus"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>💥 Team Dismissal Breakdown</h4>${chartInfoBtnHtml("teamDis", "Team Dismissal Breakdown")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDis"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🌟 All-Rounders Impact Score</h4>${chartInfoBtnHtml("ar", "All-Rounders Impact Score")}</div><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartAR"></canvas></div></div>
         </div>
 
         <div class="chart-section-hdr" style="color:var(--emerald);">🧠 SFCC Winning Battle Plan &amp; Tactical Strategies</div>
-        <div class="strat-box win"><h4 style="color:#059669;">🏆 Overall Strategy to Win Against ${esc(rep.teamName)}</h4><ul class="strat-list">${(rep.strategies?.overall || []).map(s => `<li>${s}</li>`).join("")}</ul></div>
+        <div class="strat-box win"><h4 style="color:#059669;">🏆 Overall Strategy vs ${esc(rep.teamName)}</h4><ul class="strat-list">${(rep.strategies?.overall || []).map(s => `<li>${s}</li>`).join("")}</ul></div>
+        <div class="grid-2"><div class="strat-box bat"><h4 style="color:#e11d48;">🎯 How to Dismiss Their Batsmen</h4><ul class="strat-list">${(rep.strategies?.batting || []).map(s => `<li>${s}</li>`).join("")}</ul></div><div class="strat-box bowl"><h4 style="color:#0284c7;">🏏 How to Handle Their Bowlers</h4><ul class="strat-list">${(rep.strategies?.bowling || []).map(s => `<li>${s}</li>`).join("")}</ul></div></div>
+
         <div class="grid-2">
-          <div class="strat-box bat"><h4 style="color:#e11d48;">🎯 How to Dismiss Their Batsmen</h4><ul class="strat-list">${(rep.strategies?.batting || []).map(s => `<li>${s}</li>`).join("")}</ul></div>
-          <div class="strat-box bowl"><h4 style="color:#0284c7;">🏏 How to Handle Their Bowlers</h4><ul class="strat-list">${(rep.strategies?.bowling || []).map(s => `<li>${s}</li>`).join("")}</ul></div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title">Batting Leaderboard (${esc(rep.teamName)})</h4></div></div><div class="table-wrap"><table><thead><tr><th>Player</th><th>Inn</th><th>NO</th><th>Runs</th><th>Avg</th><th>SR</th><th>HS</th></tr></thead><tbody>${rep.batters.map(b => `<tr><td><strong>${esc(b.name)}</strong>${anchor && anchor.name === b.name ? ` <span class="badge badge-fit">Anchor</span>` : ""}</td><td>${b.inn}</td><td>${b.notOuts}</td><td><strong style="color:var(--emerald);">${b.runs}</strong></td><td><strong>${b.avg}</strong></td><td>${b.sr}</td><td>${b.hs}</td></tr>`).join("")}</tbody></table></div></div>
+          <div class="card"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title">Bowling &amp; All-Rounders (${esc(rep.teamName)})</h4></div></div><div class="table-wrap"><table><thead><tr><th>Bowler</th><th>Ov</th><th>Wkts</th><th>Runs</th><th>Econ</th><th>Dot%</th></tr></thead><tbody>${rep.bowlers.map(bw => `<tr><td><strong>${esc(bw.name)}</strong>${bestEcon && bestEcon.name === bw.name ? ` <span class="badge badge-bat">Econ</span>` : ""}</td><td>${bw.overs}</td><td><strong style="color:var(--violet);">${bw.wickets}</strong></td><td>${bw.runs}</td><td><strong>${bw.econ}</strong></td><td>${bw.dotPct}%</td></tr>`).join("")}</tbody></table></div></div>
         </div>
 
-        <!-- PRESERVED ORIGINAL BATTING & BOWLING LEADERBOARDS -->
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title">Batting Leaderboard (${esc(rep.teamName)})</h4></div></div>
-            <div class="table-wrap"><table><thead><tr><th>Player</th><th>Inn</th><th>NO</th><th>Runs</th><th>Avg</th><th>SR</th><th>HS</th></tr></thead><tbody>
-              ${rep.batters.map(b => `<tr><td><strong>${esc(b.name)}</strong>${anchor && anchor.name === b.name ? ` <span class="badge badge-fit">Anchor</span>` : ""}</td><td>${b.inn}</td><td>${b.notOuts}</td><td><strong style="color:var(--emerald);">${b.runs}</strong></td><td><strong>${b.avg}</strong></td><td>${b.sr}</td><td>${b.hs}</td></tr>`).join("")}
-            </tbody></table></div>
-          </div>
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title">Bowling &amp; All-Rounders (${esc(rep.teamName)})</h4></div></div>
-            <div class="table-wrap"><table><thead><tr><th>Bowler</th><th>Ov</th><th>Wkts</th><th>Runs</th><th>Econ</th><th>Dot%</th></tr></thead><tbody>
-              ${rep.bowlers.map(bw => `<tr><td><strong>${esc(bw.name)}</strong>${bestEcon && bestEcon.name === bw.name ? ` <span class="badge badge-bat">Econ</span>` : ""}</td><td>${bw.overs}</td><td><strong style="color:var(--violet);">${bw.wickets}</strong></td><td>${bw.runs}</td><td><strong>${bw.econ}</strong></td><td>${bw.dotPct}%</td></tr>`).join("")}
-            </tbody></table></div>
-          </div>
-        </div>
-
-        <!-- NEW MOST NOT-OUT & MOST STANDING TABLES -->
         <div class="grid-2">
           <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🧱</span><h4 class="card-title">Most Not-Out Players</h4></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Inn</th><th>Not Outs</th><th>NO %</th><th>Runs (HS)</th></tr></thead><tbody>${(rep.mostNotOutPlayers || []).map((b, i) => `<tr><td>${i + 1}</td><td><strong>${esc(b.name)}</strong></td><td>${b.inn}</td><td><strong style="color:var(--emerald);">${b.notOuts}</strong></td><td><strong>${b.notOutPct}%</strong></td><td>${b.runs} (${b.hs})</td></tr>`).join("") || `<tr><td colspan="6" style="color:var(--muted);">No not-outs recorded.</td></tr>`}</tbody></table></div></div>
           <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">🛡️</span><h4 class="card-title">Most Standing (Crease Anchor) Players</h4></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Total Balls</th><th>Avg Balls/Inn</th><th>Max Stay</th><th>Runs</th></tr></thead><tbody>${(rep.mostStandingPlayers || []).slice(0, 8).map((b, i) => `<tr><td>${i + 1}</td><td><strong>${esc(b.name)}</strong></td><td><strong style="color:var(--cyan);">${b.balls}b</strong></td><td>${b.ballsPerInn}b</td><td>${b.maxBalls || 0}b</td><td>${b.runs}</td></tr>`).join("") || `<tr><td colspan="6" style="color:var(--muted);">No batting data.</td></tr>`}</tbody></table></div></div>
         </div>
 
-        <!-- NEW PER-PLAYER DISMISSAL & BOWLER SPELL TABLES -->
-        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">🔍</span><h4 class="card-title">Every Batter's Dismissal Breakdown &amp; Dynamic Breakout Point</h4></div></div><div class="table-wrap"><table><thead><tr><th>Batter</th><th>Inn (NO)</th><th>Runs (Avg / SR)</th><th>Caught</th><th>Bowled</th><th>LBW</th><th>Run Out</th><th>Stumped</th><th>Discovered Breakout / Danger Point</th></tr></thead><tbody>${rep.batters.map(b => { const d = b.disBreakdown || {}; return `<tr><td><strong>${esc(b.name)}</strong></td><td>${b.inn} (${b.notOuts})</td><td><strong style="color:var(--emerald);">${b.runs}</strong> (${b.avg} / ${b.sr})</td><td>${d.Caught || 0}</td><td>${d.Bowled || 0}</td><td>${d.LBW || 0}</td><td>${d["Run Out"] || 0}</td><td>${d.Stumped || 0}</td><td style="font-size:11.5px;">${esc(b.dangerTag || "—")}</td></tr>`; }).join("")}</tbody></table></div></div>
-        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title">Every Bowler's Discovered Wicket Window &amp; Spell Stats</h4></div></div><div class="table-wrap"><table><thead><tr><th>Bowler</th><th>Inn / Ov</th><th>Wkts (Best)</th><th>Econ</th><th>Balls / Wkt</th><th>Dot %</th><th>Discovered Wicket Window</th></tr></thead><tbody>${rep.bowlers.map(bw => `<tr><td><strong>${esc(bw.name)}</strong></td><td>${bw.inn} / ${bw.overs}</td><td><strong style="color:var(--violet);">${bw.wickets}</strong> (${esc(bw.bestSpell || "—")})</td><td><strong>${bw.econ}</strong></td><td>${bw.sr < 900 ? bw.sr + "b" : "—"}</td><td>${bw.dotPct}%</td><td style="font-size:12px;">${esc(bw.spellProfile || "—")}</td></tr>`).join("")}</tbody></table></div></div>`;
+        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">🔍</span><h4 class="card-title">Every Batter's Dismissal Modes &amp; Breakout Point</h4></div></div><div class="table-wrap"><table><thead><tr><th>Batter</th><th>Inn (NO)</th><th>Runs (Avg / SR)</th><th>Caught</th><th>Bowled</th><th>LBW</th><th>Run Out</th><th>Stumped</th><th>Plain-English Breakout Finding</th></tr></thead><tbody>${rep.batters.map(b => { const d = b.disBreakdown || {}; return `<tr><td><strong>${esc(b.name)}</strong></td><td>${b.inn} (${b.notOuts})</td><td><strong style="color:var(--emerald);">${b.runs}</strong> (${b.avg} / ${b.sr})</td><td>${d.Caught || 0}</td><td>${d.Bowled || 0}</td><td>${d.LBW || 0}</td><td>${d["Run Out"] || 0}</td><td>${d.Stumped || 0}</td><td style="font-size:11.5px;">${esc(b.dangerTag || "—")}</td></tr>`; }).join("")}</tbody></table></div></div>
+        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title">Every Bowler's Wicket Window &amp; Spell Stats</h4></div></div><div class="table-wrap"><table><thead><tr><th>Bowler</th><th>Inn / Ov</th><th>Wkts (Best)</th><th>Econ</th><th>Balls / Wkt</th><th>Dot %</th><th>Plain-English Bowler Finding</th></tr></thead><tbody>${rep.bowlers.map(bw => `<tr><td><strong>${esc(bw.name)}</strong></td><td>${bw.inn} / ${bw.overs}</td><td><strong style="color:var(--violet);">${bw.wickets}</strong> (${esc(bw.bestSpell || "—")})</td><td><strong>${bw.econ}</strong></td><td>${bw.sr < 900 ? bw.sr + "b" : "—"}</td><td>${bw.dotPct}%</td><td style="font-size:12px;">${esc(bw.spellProfile || "—")}</td></tr>`).join("")}</tbody></table></div></div>`;
 
       const legendOpt = { position: 'bottom', labels: { boxWidth: 12, color: '#0f172a', font: { weight: 'bold', size: 11 }, padding: 10 } }, gridOpt = { color: 'rgba(15, 23, 42, 0.08)' }, ticksOpt = { color: '#1e293b', font: { weight: '700', size: 10.5 } };
       const topB = rep.batters.slice(0, 8), topBw = rep.bowlers.slice(0, 8), topStand = (rep.mostStandingPlayers || rep.batters).slice(0, 8);
       const c1 = document.getElementById(`${chartPrefix}_oppChartBat`)?.getContext("2d");
       if (c1) oppCharts[`${chartPrefix}_1`] = new Chart(c1, { type: 'bar', data: { labels: topB.map(b => b.name), datasets: [{ label: 'Runs', data: topB.map(b => b.runs), backgroundColor: '#0284c7', borderRadius: 6 }, { label: 'Batting Avg', data: topB.map(b => b.avg), backgroundColor: '#10b981', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
+
+      // Dual Y-Axis Chart: Left = Total Balls Faced, Right = Exact Not Outs (No x10!)
       const cSt = document.getElementById(`${chartPrefix}_oppChartStanding`)?.getContext("2d");
-      if (cSt) oppCharts[`${chartPrefix}_st`] = new Chart(cSt, { type: 'bar', data: { labels: topStand.map(b => b.name), datasets: [{ label: 'Total Balls Faced', data: topStand.map(b => b.balls), backgroundColor: '#f59e0b', borderRadius: 6 }, { label: 'Not Outs (x10)', data: topStand.map(b => (b.notOuts || 0) * 10), backgroundColor: '#059669', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
+      if (cSt) oppCharts[`${chartPrefix}_st`] = new Chart(cSt, {
+        type: 'bar',
+        data: { labels: topStand.map(b => b.name), datasets: [{ label: 'Total Balls Faced', data: topStand.map(b => b.balls), backgroundColor: '#f59e0b', borderRadius: 6, yAxisID: 'y' }, { label: 'Not Out Innings', data: topStand.map(b => b.notOuts || 0), backgroundColor: '#059669', borderRadius: 6, yAxisID: 'y1' }] },
+        plugins: [barValuePlugin],
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'Balls Faced', color: '#b45309', font: { size: 10, weight: 'bold' } }, grid: gridOpt, ticks: ticksOpt }, y1: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'Not Outs', color: '#059669', font: { size: 10, weight: 'bold' } }, grid: { drawOnChartArea: false }, ticks: { ...ticksOpt, stepSize: 1 } }, x: { grid: { display: false }, ticks: ticksOpt } } }
+      });
+
       const c2 = document.getElementById(`${chartPrefix}_oppChartBowl`)?.getContext("2d");
       if (c2) oppCharts[`${chartPrefix}_2`] = new Chart(c2, { type: 'bar', data: { labels: topBw.map(b => b.name), datasets: [{ label: 'Wickets', data: topBw.map(b => b.wickets), backgroundColor: '#7c3aed', borderRadius: 6 }, { label: 'Economy', data: topBw.map(b => b.econ), backgroundColor: '#f59e0b', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
       const c4 = document.getElementById(`${chartPrefix}_oppChartDot`)?.getContext("2d");
-      if (c4) oppCharts[`${chartPrefix}_4`] = new Chart(c4, { type: 'bar', data: { labels: topBw.map(b => b.name), datasets: [{ label: 'Dot Ball %', data: topBw.map(b => b.dotPct), backgroundColor: '#059669', borderRadius: 6 }, { label: 'Balls/Wkt (SR)', data: topBw.map(b => (b.sr && b.sr < 900) ? b.sr : 0), backgroundColor: '#e11d48', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
+      if (c4) oppCharts[`${chartPrefix}_4`] = new Chart(c4, { type: 'bar', data: { labels: topBw.map(b => b.name), datasets: [{ label: 'Dot Ball %', data: topBw.map(b => b.dotPct), backgroundColor: '#059669', borderRadius: 6 }, { label: 'Balls per Wicket', data: topBw.map(b => (b.sr && b.sr < 900) ? b.sr : 0), backgroundColor: '#e11d48', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
       const cPDis = document.getElementById(`${chartPrefix}_oppChartPlayerDis`)?.getContext("2d");
       if (cPDis) oppCharts[`${chartPrefix}_pdis`] = new Chart(cPDis, { type: 'bar', data: { labels: topB.map(b => b.name), datasets: [{ label: 'Caught', data: topB.map(b => b.disBreakdown?.Caught || 0), backgroundColor: '#0284c7' }, { label: 'Bowled', data: topB.map(b => b.disBreakdown?.Bowled || 0), backgroundColor: '#e11d48' }, { label: 'LBW', data: topB.map(b => b.disBreakdown?.LBW || 0), backgroundColor: '#f59e0b' }, { label: 'Run Out', data: topB.map(b => b.disBreakdown?.["Run Out"] || 0), backgroundColor: '#10b981' }, { label: 'Stumped', data: topB.map(b => b.disBreakdown?.Stumped || 0), backgroundColor: '#7c3aed' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { x: { stacked: true, grid: { display: false }, ticks: ticksOpt }, y: { stacked: true, beginAtZero: true, grid: gridOpt, ticks: ticksOpt } } } });
       const c20 = document.getElementById(`${chartPrefix}_oppChart20Plus`)?.getContext("2d");
@@ -4434,7 +4686,7 @@
       const disKeys = Object.keys(rep.dismissals || {}).filter(k => rep.dismissals[k] > 0), c3 = document.getElementById(`${chartPrefix}_oppChartDis`)?.getContext("2d");
       if (c3) oppCharts[`${chartPrefix}_3`] = new Chart(c3, { type: 'doughnut', data: { labels: disKeys.map(k => `${k} (${rep.dismissals[k]})`), datasets: [{ data: disKeys.map(k => rep.dismissals[k]), backgroundColor: ['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#7c3aed', '#ec4899'], borderWidth: 2, borderColor: '#ffffff' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt } } });
       const topARs = (rep.allRounders?.length ? rep.allRounders : rep.batters.slice(0, 5).map(b => ({ name: b.name, impactScore: b.runs }))), c5 = document.getElementById(`${chartPrefix}_oppChartAR`)?.getContext("2d");
-      if (c5) oppCharts[`${chartPrefix}_5`] = new Chart(c5, { type: 'bar', data: { labels: topARs.map(a => a.name), datasets: [{ label: 'Overall Impact Score (Batting + Bowling)', data: topARs.map(a => a.impactScore), backgroundColor: '#d97706', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
+      if (c5) oppCharts[`${chartPrefix}_5`] = new Chart(c5, { type: 'bar', data: { labels: topARs.map(a => a.name), datasets: [{ label: 'Overall Impact Score', data: topARs.map(a => a.impactScore), backgroundColor: '#d97706', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
     }
     runOppAnalysisBtn.onclick = () => {
       showErr("oppAnalysisErr", "");
@@ -4457,17 +4709,21 @@
     };
 
     saveOppReportBtn.onclick = async () => {
-      if (!latestOppReport) return;
-      saveOppReportBtn.disabled = true;
+      if (!latestOppReport) return; saveOppReportBtn.disabled = true;
       try {
-        const docId = latestOppReport.teamName.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-        await setDoc(doc(db, "opponentScouting", docId), latestOppReport);
-        showToast(`Saved "${latestOppReport.teamName}" to Opponent Team Vault!`);
-      } catch (err) {
-        showErr("oppAnalysisErr", "Failed to save report: " + err.message);
-      } finally {
-        saveOppReportBtn.disabled = false;
-      }
+        const oppName = latestOppReport.teamName, oppLow = oppName.toLowerCase().trim(), docId = oppLow.replace(/[^a-z0-9]+/g, "_");
+        const existingVault = savedOpponents.find(o => o.id === docId || (o.teamName || "").toLowerCase() === oppLow);
+        const poolMap = new Map();
+        (existingVault?.matchSnapshots || []).forEach(s => poolMap.set(`${s.date}_${s.teamA}_${s.teamB}`, s));
+        oppUploadedWorkbooks.forEach(w => poolMap.set(`${w.date || "nd"}_${w.teamA}_${w.teamB}`, w));
+        const mergedList = [...poolMap.values()];
+        const finalReport = mergedList.length ? analyzeOpponentData(oppName, mergedList) : latestOppReport;
+        finalReport.matchSnapshots = mergedList.map(w => ({ date: w.date || "", toss: w.toss || "", margin: w.margin || "", scoreA: w.scoreA || "", scoreB: w.scoreB || "", teamA: w.teamA || "", teamB: w.teamB || "", inn1: w.inn1, inn2: w.inn2 }));
+        await setDoc(doc(db, "opponentScouting", docId), finalReport);
+        latestOppReport = finalReport;
+        renderOpponentReportHtml(finalReport, document.getElementById("oppAnalysisOutput"), "live");
+        showToast(`Saved & merged "${oppName}" (${finalReport.matchesAnalyzed} total matches) into Opponent Vault!`);
+      } catch (err) { showErr("oppAnalysisErr", "Failed to save report: " + err.message); } finally { saveOppReportBtn.disabled = false; }
     };
 
     function renderSavedOpponents() {
@@ -4540,7 +4796,215 @@
         alert("Delete failed: " + err.message);
       }
     };
-    
+    // =========================================================================
+    // 📊 TAB 15: SFCC FULL TEAM ANALYTICS, BEST ROLES, ORDER & FUTURE STRATEGY
+    // =========================================================================
+    let sfccCharts = {}, muCharts = {};
+    function buildSfccTeamReport() {
+      const sfccMatches = matches.filter(m => m.scorecard && (isOurTeamName(m.ourTeam || clubDisplayName) || isOurTeamName(m.scorecard?.inn1?.teamName) || isOurTeamName(m.scorecard?.inn2?.teamName))).map(m => ({
+        date: m.date, toss: m.toss || "", margin: m.margin || "",
+        scoreA: m.scorecard?.inn1?.scoreStr || m.ourScore || "", scoreB: m.scorecard?.inn2?.scoreStr || m.oppScore || "",
+        inn1: m.scorecard?.inn1 || { teamName: m.ourTeam || clubDisplayName, batting: m.scorecard?.batting || [], bowling: m.scorecard?.bowling || [], fow: m.scorecard?.fow1 || [] },
+        inn2: m.scorecard?.inn2 || { teamName: m.opponent, batting: m.scorecard?.inn2Batting || [], bowling: m.scorecard?.inn2Bowling || [], fow: m.scorecard?.fow2 || [] }
+      }));
+
+      // Run exact ICC analyzer on SFCC's scorecard matches
+      const ourName = clubDisplayName || "Star Friends Cricket Club";
+      let rep = analyzeOpponentData(ourName, sfccMatches);
+
+      // Merge any SFCC squad players from `players` who aren't yet in scorecard matches
+      const mergedMap = new Map(rep.batters.map(b => [normalizePlayerKey(b.name), b]));
+      players.forEach(p => {
+        const k = normalizePlayerKey(p.name);
+        if (!mergedMap.has(k) && (p.runs > 0 || p.matches > 0)) {
+          const avg = parseFloat(calcBatAvg(p)) || 0, sr = parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0;
+          const bpi = (p.innings || p.matches || 1) > 0 ? Number(((p.balls || 0) / Math.max(1, p.innings || p.matches || 1)).toFixed(1)) : 0;
+          const noPct = (p.innings || p.matches || 1) > 0 ? Math.round(((p.notOuts || 0) / Math.max(1, p.innings || p.matches || 1)) * 100) : 0;
+          mergedMap.set(k, {
+            name: p.name, inn: p.innings || p.matches || 0, notOuts: p.notOuts || 0, runs: p.runs || 0, balls: p.balls || 0,
+            hs: p.highScore || 0, maxBalls: Math.round(bpi), fours: p.fours || 0, sixes: p.sixes || 0,
+            avg, sr, ballsPerInn: bpi, notOutPct: noPct,
+            disBreakdown: { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0, "C&B": 0 },
+            breakout: discoverBatterBreakout([], 0, { runs: p.runs || 0, balls: p.balls || 0, inn: p.innings || p.matches || 1, notOuts: p.notOuts || 0, avg, sr }),
+            dangerTag: `Career Avg ${avg}, SR ${sr}`, standingScore: (p.balls || 0) * 1.1 + bpi * 2 + (p.notOuts || 0) * 18
+          });
+        }
+      });
+
+      const bowlMap = new Map(rep.bowlers.map(b => [normalizePlayerKey(b.name), b]));
+      players.forEach(p => {
+        const k = normalizePlayerKey(p.name);
+        if (!bowlMap.has(k) && (p.wickets > 0 || p.overs > 0)) {
+          const bl = oversToBalls(p.overs || 0) || 1, econ = Number(calcEcon(p.conceded || 0, p.overs || 0)), sr = p.wickets > 0 ? Number((bl / p.wickets).toFixed(1)) : 999;
+          bowlMap.set(k, { name: p.name, inn: p.matches || 0, overs: p.overs || 0, wickets: p.wickets || 0, runs: p.conceded || 0, dots: 0, dotPct: 0, econ, sr, bestSpell: p.bbi || "—", spellProfile: p.wickets > 0 ? `Takes 1 wicket every ${sr} balls` : "Support bowler" });
+        }
+      });
+
+      rep.batters = [...mergedMap.values()].sort((a, b) => b.runs - a.runs);
+      rep.bowlers = [...bowlMap.values()].sort((a, b) => b.wickets - a.wickets || a.econ - b.econ);
+      rep.mostNotOutPlayers = [...rep.batters].filter(b => (b.notOuts || 0) > 0).sort((a, b) => b.notOuts - a.notOuts || b.notOutPct - a.notOutPct || b.runs - a.runs);
+      rep.mostStandingPlayers = [...rep.batters].sort((a, b) => (b.standingScore || 0) - (a.standingScore || 0) || b.balls - a.balls);
+
+      // Determine Best Wicketkeeper & Best Defender (Fielder) from Squad
+      const bestWK = [...players].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper" || (p.stumpings || 0) > 0)
+        .sort((a, b) => ((b.stumpings || 0) * 10 + (b.catches || 0) * 3 + (b.runs || 0) * 0.1) - ((a.stumpings || 0) * 10 + (a.catches || 0) * 3 + (a.runs || 0) * 0.1))[0] || null;
+      const bestDefender = [...players].sort((a, b) => ((b.catches || 0) * 2 + (b.runOuts || 0) * 4 + (b.stumpings || 0) * 3) - ((a.catches || 0) * 2 + (a.runOuts || 0) * 4 + (a.stumpings || 0) * 3))[0] || null;
+
+      // Recommended SFCC Batting Order (1-11)
+      const fitPool = players.filter(p => p.status !== "Injured");
+      const openers = [...fitPool].sort((a, b) => (((b.batPos || "").includes("Opener") || (b.role || "").includes("Opening") ? 45 : 0) + (parseFloat(calcBatAvg(b)) || 0) * 1.3 + (parseFloat(calcSR(b.runs || 0, b.balls || 0)) || 0) * 0.3) - (((a.batPos || "").includes("Opener") || (a.role || "").includes("Opening") ? 45 : 0) + (parseFloat(calcBatAvg(a)) || 0) * 1.3 + (parseFloat(calcSR(a.runs || 0, a.balls || 0)) || 0) * 0.3)).slice(0, 2);
+      const used = new Set(openers.map(p => p.id));
+      const anchors = [...fitPool].filter(p => !used.has(p.id)).sort((a, b) => ((parseFloat(calcBatAvg(b)) || 0) * 1.6 + (b.balls || 0) * 0.15) - ((parseFloat(calcBatAvg(a)) || 0) * 1.6 + (a.balls || 0) * 0.15)).slice(0, 3);
+      anchors.forEach(p => used.add(p.id));
+      const finishers = [...fitPool].filter(p => !used.has(p.id)).sort((a, b) => ((parseFloat(calcSR(b.runs || 0, b.balls || 0)) || 0) * 0.9 + (b.notOuts || 0) * 8 + (b.sixes || 0) * 3) - ((parseFloat(calcSR(a.runs || 0, a.balls || 0)) || 0) * 0.9 + (a.notOuts || 0) * 8 + (a.sixes || 0) * 3)).slice(0, 3);
+      finishers.forEach(p => used.add(p.id));
+      const tail = [...fitPool].filter(p => !used.has(p.id)).sort((a, b) => (b.wickets || 0) - (a.wickets || 0)).slice(0, 3);
+      const batOrder = [...openers, ...anchors, ...finishers, ...tail].slice(0, 11);
+
+      // Recommended SFCC Bowling Order (Powerplay, Middle, Death)
+      const sfccBowlers = [...fitPool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder" || (p.wickets || 0) > 0);
+      const ppBowlers = [...sfccBowlers].sort((a, b) => ((/fast|medium/i.test(b.bowlStyle || "") ? 20 : 0) + (b.wickets || 0) * 2 - (parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) || 7.5) * 2) - ((/fast|medium/i.test(a.bowlStyle || "") ? 20 : 0) + (a.wickets || 0) * 2 - (parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) || 7.5) * 2)).slice(0, 2);
+      const midBowlers = [...sfccBowlers].sort((a, b) => ((/spin|orthodox|off|leg/i.test(b.bowlStyle || "") ? 20 : 5) - (parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) || 7.5) * 3) - ((/spin|orthodox|off|leg/i.test(a.bowlStyle || "") ? 20 : 5) - (parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) || 7.5) * 3)).slice(0, 3);
+      const deathBowlers = [...sfccBowlers].sort((a, b) => ((b.wickets || 0) * 2.5 - (parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) || 7.5) * 3) - ((a.wickets || 0) * 2.5 - (parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) || 7.5) * 3)).slice(0, 2);
+
+      // Future Strategies for SFCC
+      const futureStrategies = [];
+      const topCaught = rep.batters.filter(b => (b.disBreakdown?.Caught || 0) >= 2);
+      if (topCaught.length) futureStrategies.push(`<strong>Reduce Lofted Caught Outs:</strong> ${topCaught.slice(0, 3).map(b => `${esc(b.name)} (${b.disBreakdown.Caught}x Caught)`).join(", ")} get out caught frequently. Play along the ground in middle overs.`);
+      const topBowled = rep.batters.filter(b => ((b.disBreakdown?.Bowled || 0) + (b.disBreakdown?.LBW || 0)) >= 2);
+      if (topBowled.length) futureStrategies.push(`<strong>Protect Your Stumps:</strong> ${topBowled.slice(0, 3).map(b => esc(b.name)).join(", ")} get out Bowled/LBW often. Play straight down the V for your first 6 balls.`);
+      if (rep.mostStandingPlayers[0]) futureStrategies.push(`<strong>Build Around Your Anchor:</strong> Keep <strong>${esc(rep.mostStandingPlayers[0].name)}</strong> (${rep.mostStandingPlayers[0].balls} balls faced) at #3/#4 so aggressive hitters can play freely around him.`);
+      if (rep.mostNotOutPlayers[0]) futureStrategies.push(`<strong>Finisher Role:</strong> <strong>${esc(rep.mostNotOutPlayers[0].name)}</strong> stays unbeaten (${rep.mostNotOutPlayers[0].notOuts}/${rep.mostNotOutPlayers[0].inn}) — send him at #5/#6 to finish chases.`);
+
+      return { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies };
+    }
+
+    window.renderSfccAnalysis = () => {
+      const container = $("sfccAnalysisBody"); if (!container) return;
+      Object.keys(sfccCharts).forEach(k => { try { sfccCharts[k].destroy(); } catch {} delete sfccCharts[k]; });
+      const data = buildSfccTeamReport();
+      const { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies } = data;
+      const topBat = rep.batters[0], topBowl = rep.bowlers[0], mostNO = rep.mostNotOutPlayers[0], mostStand = rep.mostStandingPlayers[0];
+
+      container.innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Best Batsman</span><span>🏏</span></div><div class="kpi-value" style="font-size:26px;">${topBat ? esc(topBat.name) : "—"}</div><div class="kpi-sub">${topBat ? `${topBat.runs} Runs • Avg ${topBat.avg} • SR ${topBat.sr}` : ""}</div></div>
+          <div class="kpi-card cyan"><div class="kpi-top"><span class="kpi-label">Best Bowler</span><span>🎯</span></div><div class="kpi-value" style="font-size:26px;">${topBowl ? esc(topBowl.name) : "—"}</div><div class="kpi-sub">${topBowl ? `${topBowl.wickets} Wkts • Econ ${topBowl.econ}` : ""}</div></div>
+          <div class="kpi-card gold"><div class="kpi-top"><span class="kpi-label">Best Wicketkeeper</span><span>🧤</span></div><div class="kpi-value" style="font-size:26px;">${bestWK ? esc(bestWK.name) : "—"}</div><div class="kpi-sub">${bestWK ? `${bestWK.stumpings || 0} St • ${bestWK.catches || 0} Ct` : ""}</div></div>
+          <div class="kpi-card coral"><div class="kpi-top"><span class="kpi-label">Best Defender / Fielder</span><span>🛡️</span></div><div class="kpi-value" style="font-size:26px;">${bestDefender ? esc(bestDefender.name) : "—"}</div><div class="kpi-sub">${bestDefender ? `${bestDefender.catches || 0} Ct • ${bestDefender.runOuts || 0} RO` : ""}</div></div>
+          <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Most Standing Batsman</span><span>⏳</span></div><div class="kpi-value" style="font-size:26px;">${mostStand ? esc(mostStand.name) : "—"}</div><div class="kpi-sub">${mostStand ? `${mostStand.balls} Balls • ${mostStand.ballsPerInn}b/inn` : ""}</div></div>
+          <div class="kpi-card cyan"><div class="kpi-top"><span class="kpi-label">Most Not-Out Batsman</span><span>🧱</span></div><div class="kpi-value" style="font-size:26px;">${mostNO ? esc(mostNO.name) : "—"}</div><div class="kpi-sub">${mostNO ? `${mostNO.notOuts}/${mostNO.inn} Unbeaten (${mostNO.notOutPct}%)` : ""}</div></div>
+        </div>
+
+        <div class="order-grid">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🏏</span><h4 class="card-title">Suggested SFCC Batting Order (1–11)</h4></div></div>
+            ${batOrder.map((p, idx) => `<div class="order-row"><div style="display:flex;align-items:center;gap:8px;"><span class="order-num">${idx + 1}</span><strong>${esc(p.name)}</strong><span class="badge ${roleClass(p.role)}">${idx < 2 ? "Opener" : idx < 5 ? "Anchor" : idx < 8 ? "Finisher" : "Lower"}</span></div><span style="font-size:12px;color:var(--muted);">Avg ${calcBatAvg(p)} • SR ${calcSR(p.runs || 0, p.balls || 0)}</span></div>`).join("")}
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title">Suggested SFCC Bowling Rotation</h4></div></div>
+            <div class="strat-box bowl" style="margin-bottom:10px;"><strong style="color:#0284c7;">🔥 Powerplay (Overs 1–6):</strong><div style="margin-top:4px;">${ppBowlers.map(b => `<strong>${esc(b.name)}</strong> (${b.bowlStyle || "Pace"}, Econ ${calcEcon(b.conceded || 0, b.overs || 0)})`).join(" & ") || "—"}</div></div>
+            <div class="strat-box" style="margin-bottom:10px;border-color:#7c3aed;background:#f5f3ff;"><strong style="color:#6d28d9;">⏳ Middle Overs (Overs 7–15):</strong><div style="margin-top:4px;">${midBowlers.map(b => `<strong>${esc(b.name)}</strong> (${b.bowlStyle || "Spin/Med"}, Econ ${calcEcon(b.conceded || 0, b.overs || 0)})`).join(" • ") || "—"}</div></div>
+            <div class="strat-box bat" style="margin-bottom:0;"><strong style="color:#e11d48;">💣 Death Overs (Overs 16–20):</strong><div style="margin-top:4px;">${deathBowlers.map(b => `<strong>${esc(b.name)}</strong> (${b.wickets || 0}w, Econ ${calcEcon(b.conceded || 0, b.overs || 0)})`).join(" & ") || "—"}</div></div>
+          </div>
+        </div>
+
+        <div class="strat-box win" style="margin-top:16px;"><h4 style="color:#059669;">🚀 Future Strategies SFCC Should Follow</h4><ul class="strat-list">${(futureStrategies.length ? futureStrategies : ["Keep importing match Excels so SFCC dismissal & breakout insights become sharper!"]).map(s => `<li>${s}</li>`).join("")}</ul></div>
+
+        <div id="sfccDeepReportSlot"></div>
+      `;
+      renderOpponentReportHtml(rep, $("sfccDeepReportSlot"), "sfcc");
+    };
+
+    document.querySelector('[data-tab="sfccanalysis"]')?.addEventListener("click", renderSfccAnalysis);
+    $("refreshSfccAnalysisBtn")?.addEventListener("click", () => { renderSfccAnalysis(); showToast("SFCC Analytics refreshed!"); });
+    $("sfccAskGeminiBtn")?.addEventListener("click", () => { toggleAiDrawer(true); submitAiAgentMessage("Analyze Star Friends Cricket Club's full team strengths, weaknesses, best batting & bowling order, and future strategies with a chart and table."); });
+
+    // =========================================================================
+    // ⚔️ TAB 16: SFCC VS OPPONENT MATCHUP & GAMEPLAN ENGINE
+    // =========================================================================
+    function populateMatchupOpponents() {
+      const sel = $("muOpponentSelect"); if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">-- Select Opponent Team (${savedOpponents.length}) --</option>` +
+        savedOpponents.map(o => `<option value="${esc(o.id)}">${esc(o.teamName)} (${o.matchesAnalyzed || 0} matches)</option>`).join("");
+      if (cur) sel.value = cur;
+    }
+    document.querySelector('[data-tab="matchup"]')?.addEventListener("click", populateMatchupOpponents);
+
+    window.renderMatchupPlanner = () => {
+      const oppId = $("muOpponentSelect")?.value, out = $("matchupOutput");
+      if (!oppId || !out) return;
+      const rawOpp = savedOpponents.find(o => o.id === oppId); if (!rawOpp) return;
+      const opp = hydrateOpponentReport(rawOpp);
+      const sfcc = buildSfccTeamReport();
+      Object.keys(muCharts).forEach(k => { try { muCharts[k].destroy(); } catch {} delete muCharts[k]; });
+
+      out.innerHTML = `
+        <div class="match-center-hero" style="border-color:#e11d48;background:linear-gradient(135deg,#ffffff 0%,#ecfdf5 50%,#fff1f2 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div><span class="badge badge-cap">Head-to-Head Battle Plan</span><div class="mc-title-opp">${esc(clubDisplayName)} <span style="color:#e11d48;">VS</span> ${esc(opp.teamName)}</div><div style="font-size:13px;color:#475569;font-weight:700;">Based on ${sfcc.rep.matchesAnalyzed} SFCC matches &amp; ${opp.matchesAnalyzed} ${esc(opp.teamName)} matches</div></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <div class="sc-kpi"><small>SFCC Avg Score</small><strong style="color:#059669;">${sfcc.rep.avgScored || "—"}</strong></div>
+              <div class="sc-kpi"><small>${esc(opp.teamName)} Avg Score</small><strong style="color:#e11d48;">${opp.avgScored || "—"}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid">
+          <div class="chart-card"><div class="chart-hdr-row"><h4>⚔️ Team Strength: SFCC vs ${esc(opp.teamName)}</h4>${chartInfoBtnHtml("bat", "Team Comparison")}</div><div class="chart-wrap"><canvas id="muChartComp"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🎯 ${esc(opp.teamName)} Dismissal Vulnerabilities</h4>${chartInfoBtnHtml("teamDis", "Opponent Dismissal Vulnerabilities")}</div><div class="chart-wrap"><canvas id="muChartOppWeak"></canvas></div></div>
+        </div>
+
+        <div class="order-grid">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-emerald">🏏</span><h4 class="card-title">Tailored SFCC Batting Order vs ${esc(opp.teamName)}</h4></div></div>
+            ${sfcc.batOrder.map((p, idx) => `<div class="order-row"><div style="display:flex;align-items:center;gap:8px;"><span class="order-num">${idx + 1}</span><strong>${esc(p.name)}</strong></div><span style="font-size:11.5px;color:var(--muted);">${idx < 2 ? `See off ${esc(opp.bowlers[0]?.name || "new ball")}` : idx < 5 ? `Anchor vs ${esc(opp.economyBowlers?.[0]?.name || "middle overs")}` : `Target ${esc(opp.bowlers[opp.bowlers.length - 1]?.name || "death overs")}`}</span></div>`).join("")}
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">🎯</span><h4 class="card-title">Tailored SFCC Bowling Order vs ${esc(opp.teamName)}</h4></div></div>
+            <div class="strat-box bowl" style="margin-bottom:10px;"><strong>Powerplay (1–6):</strong> ${sfcc.ppBowlers.map(b => esc(b.name)).join(" & ")} — <em>Target ${esc(opp.batters[0]?.name || "openers")} early before they settle!</em></div>
+            <div class="strat-box" style="margin-bottom:10px;border-color:#7c3aed;background:#f5f3ff;"><strong>Middle (7–15):</strong> ${sfcc.midBowlers.map(b => esc(b.name)).join(" • ")} — <em>Trap ${esc((opp.mostStandingPlayers || [])[0]?.name || "anchors")} with dot-ball pressure.</em></div>
+            <div class="strat-box bat" style="margin-bottom:0;"><strong>Death (16–20):</strong> ${sfcc.deathBowlers.map(b => esc(b.name)).join(" & ")} — <em>Bowl yorkers/wide lines vs Not-Out finisher ${esc((opp.mostNotOutPlayers || [])[0]?.name || "finisher")}.</em></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">🎯</span><h4 class="card-title">Player-by-Player Plan vs EVERY ${esc(opp.teamName)} Batsman</h4></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Opponent Batter</th><th>Runs (Avg / SR)</th><th>Main Dismissal</th><th>Breakout Point</th><th>Recommended SFCC Bowling &amp; Field Plan</th></tr></thead><tbody>
+            ${opp.batters.map(b => {
+              const d = b.disBreakdown || {}, topDis = Object.entries(d).sort((a, x) => x[1] - a[1])[0]?.[0] || "Early movement";
+              const fieldPlan = topDis === "Caught" ? `Bowl pace-off / wide outside off; set deep catchers at Mid-Wicket & Long-On.` : (topDis === "Bowled" || topDis === "LBW") ? `Attack stumps with full/good length (${esc(sfcc.ppBowlers[0]?.name || "pacer")}).` : `Build dot balls early; bring ${esc(sfcc.midBowlers[0]?.name || "spinner")} immediately.`;
+              return `<tr><td><strong>${esc(b.name)}</strong></td><td>${b.runs} (${b.avg} / ${b.sr})</td><td><span class="badge badge-lost">${esc(b.primaryWeakness)}</span></td><td style="font-size:11.5px;">${esc(b.dangerTag)}</td><td style="font-size:12px;">${fieldPlan}</td></tr>`;
+            }).join("")}
+          </tbody></table></div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title">Player-by-Player Plan vs EVERY ${esc(opp.teamName)} Bowler</h4></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Opponent Bowler</th><th>Ov / Wkts</th><th>Econ / Dot%</th><th>Wicket Window</th><th>Recommended SFCC Batting Plan</th></tr></thead><tbody>
+            ${opp.bowlers.map(bw => {
+              const batPlan = bw.econ <= 6.0 || bw.wickets >= 3
+                ? `⚠️ High threat (${bw.wickets}w, Econ ${bw.econ}). Play straight, no risky lofts, rotate 1s/2s.`
+                : `💥 Attackable (${bw.econ} Econ). Step out or target gaps for 10+ runs per over!`;
+              return `<tr><td><strong>${esc(bw.name)}</strong></td><td>${bw.overs} Ov / <strong>${bw.wickets}w</strong></td><td>${bw.econ} / ${bw.dotPct}%</td><td style="font-size:11.5px;">${esc(bw.spellProfile)}</td><td style="font-size:12px;">${batPlan}</td></tr>`;
+            }).join("")}
+          </tbody></table></div>
+        </div>
+      `;
+
+      const cComp = $("muChartComp")?.getContext("2d");
+      if (cComp) muCharts.comp = new Chart(cComp, { type: 'bar', data: { labels: ['Avg Runs Scored', 'Avg Runs Conceded', 'Top Batter Runs', 'Top Bowler Wkts'], datasets: [{ label: clubDisplayName, data: [sfcc.rep.avgScored || 0, sfcc.rep.avgConceded || 0, sfcc.rep.batters[0]?.runs || 0, sfcc.rep.bowlers[0]?.wickets || 0], backgroundColor: '#059669', borderRadius: 6 }, { label: opp.teamName, data: [opp.avgScored || 0, opp.avgConceded || 0, opp.batters[0]?.runs || 0, opp.bowlers[0]?.wickets || 0], backgroundColor: '#e11d48', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+      const disKeys = Object.keys(opp.dismissals || {}).filter(k => opp.dismissals[k] > 0), cWk = $("muChartOppWeak")?.getContext("2d");
+      if (cWk) muCharts.weak = new Chart(cWk, { type: 'doughnut', data: { labels: disKeys.map(k => `${k} (${opp.dismissals[k]})`), datasets: [{ data: disKeys.map(k => opp.dismissals[k]), backgroundColor: ['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#7c3aed'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+    };
+
+    $("muGenerateBtn")?.addEventListener("click", renderMatchupPlanner);
+    $("muAskGeminiBtn")?.addEventListener("click", () => {
+      const oppName = $("muOpponentSelect")?.selectedOptions?.[0]?.textContent || "selected opponent";
+      toggleAiDrawer(true);
+      submitAiAgentMessage(`Give a complete SFCC vs ${oppName} matchup strategy, exact batting order, bowling rotation, and chart + table for their top threats.`);
+    });
     // =========================================================================
     // CRICHEROES-PRO LIVE MATCH ENGINE (PERSISTENT BACKGROUND + SUB-PAGES)
     // =========================================================================
@@ -5041,6 +5505,7 @@
       return `You are "SFCC Gemini AI Agent", an elite ICC-level Cricket Tactician & Analyst inside the ${clubDisplayName} Portal with FULL live access to all club data.
 
 RULES:
+- RESPONSE LANGUAGE: Reply in ${currentLang === "ta" ? "Tamil (தமிழ் script, natural cricket terms allowed)" : "English"}.
 - For casual greetings ("hi", "hello", "thanks"), reply warmly & briefly in 1–2 sentences. Do NOT dump strategy on greetings.
 - NEVER assume hardcoded thresholds like "20+ balls"; always inspect each player's actual \`breakout\`, \`inningsLog\`, \`buckets\`, and \`spellLog\` to report exact data-driven numbers, plus highlight Most Not-Out & Most Standing players when relevant.
 - Strictly enforce T20 bowling rules when suggesting next bowler: exclude \`lastCompletedOverBowler\` and bowlers with overs >= \`maxPerBowler\`.
@@ -5214,7 +5679,7 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
             if (v.labels?.length && v.datasets?.length) {
               const card = document.createElement("div"); card.className = "ai-chart-card";
               const cid = `aiChart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${vIdx}`;
-              card.innerHTML = `<h5>${esc(v.title || "Visual Analysis")}</h5><div class="ai-chart-wrap"><canvas id="${cid}"></canvas></div>`;
+              card.innerHTML = `<div class="chart-hdr-row"><h5>${esc(v.title || "Visual Analysis")}</h5>${chartInfoBtnHtml("bat", v.title || "AI Chart")}</div><div class="ai-chart-wrap"><canvas id="${cid}"></canvas></div>`;
               el.appendChild(card);
               setTimeout(() => {
                 const ctx = document.getElementById(cid)?.getContext("2d"); if (!ctx) return;
