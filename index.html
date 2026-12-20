@@ -4085,289 +4085,231 @@
       return cleanPlayerName(name).toLowerCase().replace(/\s+/g, " ").trim();
     }
 
-    function analyzeOpponentData(targetName, matchList) {
-      const tLow = targetName.toLowerCase().trim();
-      const isTarget = (name = "") => {
-        const n = name.toLowerCase().trim();
-        return n === tLow || n.includes(tLow) || tLow.includes(n);
-      };
+    function discoverBatterBreakout(inningsLog = [], outs = 0) {
+      if (!inningsLog.length) {
+        return { bestBallCut: null, avgBeforeBall: 0, avgAfterBall: 0, conv30AfterBall: 0, conv50AfterBall: 0, bestRunCut: null, convNextRun: 0, avgDismissalBall: 0, summary: "No batting data" };
+      }
+      const outBalls = inningsLog.filter(x => x.out && x.bl > 0).map(x => x.bl);
+      const avgDismissalBall = outBalls.length ? Number((outBalls.reduce((a, b) => a + b, 0) / outBalls.length).toFixed(1)) : 0;
 
-      const battersMap = new Map();
-      const bowlersMap = new Map();
-      const dismissals = { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0 };
-      let wins = 0, losses = 0, totalRunsScored = 0, totalRunsConceded = 0, totalWktsLost = 0, totalWktsTaken = 0;
-      let totalExtrasConceded = 0, matchCount = 0;
-      let batFirstWins = 0, batFirstGames = 0, chaseWins = 0, chaseGames = 0;
+      const ballCands = [6, 10, 12, 15, 18, 20, 25, 30];
+      let bestBall = null;
+      for (const cut of ballCands) {
+        const after = inningsLog.filter(x => x.bl >= cut), before = inningsLog.filter(x => x.bl < cut);
+        if (!after.length) continue;
+        const avgAfter = Number((after.reduce((s, x) => s + x.r, 0) / after.length).toFixed(1));
+        const avgBefore = before.length ? Number((before.reduce((s, x) => s + x.r, 0) / before.length).toFixed(1)) : 0;
+        const c30 = Math.round((after.filter(x => x.r >= 30).length / after.length) * 100);
+        const c50 = Math.round((after.filter(x => x.r >= 50).length / after.length) * 100);
+        const score = (avgAfter - avgBefore) * 1.3 + c30 * 0.35 + c50 * 0.45 + (before.length > 0 ? 10 : 0);
+        if (!bestBall || score > bestBall.score) bestBall = { cut, avgBefore, avgAfter, c30, c50, countAfter: after.length, score };
+      }
+
+      const runCands = [10, 15, 20, 25, 30];
+      let bestRun = null;
+      for (const rCut of runCands) {
+        const reached = inningsLog.filter(x => x.r >= rCut);
+        if (!reached.length) continue;
+        const nextGoal = rCut < 20 ? 30 : 50;
+        const convPct = Math.round((reached.filter(x => x.r >= nextGoal).length / reached.length) * 100);
+        const avgFinal = Number((reached.reduce((s, x) => s + x.r, 0) / reached.length).toFixed(1));
+        if (!bestRun || (convPct >= 50 && rCut < bestRun.rCut) || convPct > bestRun.convPct) bestRun = { rCut, nextGoal, convPct, avgFinal, reachedCount: reached.length };
+      }
+
+      let summary = "Steady profile";
+      if (bestBall && bestBall.avgAfter >= 15) summary = `After ${bestBall.cut}+ balls (${bestBall.countAfter}x): Avg ${bestBall.avgBefore} → ${bestBall.avgAfter} (${bestBall.c30}% 30+ / ${bestBall.c50}% 50+)`;
+      else if (avgDismissalBall > 0 && outs >= 1) summary = `Out early — Avg dismissal at ${avgDismissalBall} balls`;
+      if (bestRun && bestRun.convPct >= 50 && bestRun.avgFinal >= 25) summary += ` • After ${bestRun.rCut}+ runs: ${bestRun.convPct}% reach ${bestRun.nextGoal}+`;
+
+      return {
+        bestBallCut: bestBall?.cut || null, avgBeforeBall: bestBall?.avgBefore || 0, avgAfterBall: bestBall?.avgAfter || 0,
+        conv30AfterBall: bestBall?.c30 || 0, conv50AfterBall: bestBall?.c50 || 0,
+        bestRunCut: bestRun?.rCut || null, nextRunGoal: bestRun?.nextGoal || 30, convNextRun: bestRun?.convPct || 0,
+        avgFinalAfterRunCut: bestRun?.avgFinal || 0, avgDismissalBall, summary
+      };
+    }
+
+    function discoverBowlerSpellPattern(spellLog = [], totalWkts = 0, totalBalls = 1) {
+      if (!spellLog.length) return { peakWindow: "—", ballsPerWkt: 999, bestSpell: "0/0", buckets: {}, spellProfile: "No spells logged" };
+      const buckets = { "1–12 balls": { balls: 0, wkts: 0 }, "13–18 balls": { balls: 0, wkts: 0 }, "19–24 balls": { balls: 0, wkts: 0 }, "25+ balls": { balls: 0, wkts: 0 } };
+      let best = { wkts: -1, runs: 999 };
+      spellLog.forEach(s => {
+        if (s.wkts > best.wkts || (s.wkts === best.wkts && s.runs < best.runs)) best = { wkts: s.wkts, runs: s.runs };
+        const bKey = s.balls <= 12 ? "1–12 balls" : s.balls <= 18 ? "13–18 balls" : s.balls <= 24 ? "19–24 balls" : "25+ balls";
+        buckets[bKey].balls += s.balls; buckets[bKey].wkts += s.wkts;
+      });
+      const bestBucket = Object.entries(buckets).filter(([, v]) => v.balls > 0).sort((a, b) => (b[1].wkts - a[1].wkts) || ((a[1].balls / Math.max(1, a[1].wkts)) - (b[1].balls / Math.max(1, b[1].wkts))))[0];
+      const ballsPerWkt = totalWkts > 0 ? Number((totalBalls / totalWkts).toFixed(1)) : 999;
+      const peakWindow = bestBucket && bestBucket[1].wkts > 0 ? `${bestBucket[0]} (${bestBucket[1].wkts} wkt${bestBucket[1].wkts > 1 ? 's' : ''})` : "Low Wkt Rate";
+      const openWkts = spellLog.filter(s => s.order <= 1).reduce((s, x) => s + x.wkts, 0), lateWkts = totalWkts - openWkts;
+
+      let spellProfile = `Peak: ${peakWindow}`;
+      if (totalWkts >= 2 && ballsPerWkt <= 15) spellProfile = `⚡ Strike Threat (1 wkt/${ballsPerWkt}b) • Peak in ${peakWindow}`;
+      else if (openWkts > lateWkts && openWkts >= 1) spellProfile = `🚀 Early-Order Striker (${Math.round((openWkts / Math.max(1, totalWkts)) * 100)}% wkts opening) • ${peakWindow}`;
+      else if (lateWkts > openWkts && lateWkts >= 1) spellProfile = `🕰️ Middle/Death Striker • ${peakWindow}`;
+
+      return { peakWindow, ballsPerWkt, bestSpell: best.wkts >= 0 ? `${best.wkts}/${best.runs}` : "0/0", buckets, spellProfile };
+    }
+
+    function analyzeOpponentData(targetName, matchList) {
+      const tLow = targetName.toLowerCase().trim(), isTarget = (name = "") => { const n = name.toLowerCase().trim(); return n === tLow || n.includes(tLow) || tLow.includes(n); };
+      const battersMap = new Map(), bowlersMap = new Map(), dismissals = { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0, "C&B": 0 };
+      let wins = 0, losses = 0, totalRunsScored = 0, totalRunsConceded = 0, totalWktsLost = 0, totalWktsTaken = 0, totalExtrasConceded = 0, matchCount = 0, batFirstWins = 0, batFirstGames = 0, chaseWins = 0, chaseGames = 0;
 
       matchList.forEach(m => {
-        const targetInn1 = isTarget(m.inn1.teamName);
-        const targetInn2 = isTarget(m.inn2.teamName);
+        const targetInn1 = isTarget(m.inn1?.teamName), targetInn2 = isTarget(m.inn2?.teamName);
         if (!targetInn1 && !targetInn2) return;
-
         matchCount++;
-        const targetBatInn = targetInn1 ? m.inn1 : m.inn2;
-        const oppBatInn = targetInn1 ? m.inn2 : m.inn1; // Target's bowlers are in oppBatInn.bowling
-
-        const tScore = parseScoreStr(targetBatInn.scoreStr || (targetInn1 ? m.scoreA : m.scoreB));
-        const oScore = parseScoreStr(oppBatInn.scoreStr || (targetInn1 ? m.scoreB : m.scoreA));
-        const tRuns = tScore.runs || targetBatInn.batting.reduce((s, b) => s + (b.runs || 0), 0);
-        const oRuns = oScore.runs || oppBatInn.batting.reduce((s, b) => s + (b.runs || 0), 0);
-
-        totalRunsScored += tRuns;
-        totalRunsConceded += oRuns;
-
+        const targetBatInn = targetInn1 ? m.inn1 : m.inn2, oppBatInn = targetInn1 ? m.inn2 : m.inn1;
+        const tScore = parseScoreStr(targetBatInn.scoreStr || (targetInn1 ? m.scoreA : m.scoreB)), oScore = parseScoreStr(oppBatInn.scoreStr || (targetInn1 ? m.scoreB : m.scoreA));
+        const tRuns = tScore.runs || (targetBatInn.batting || []).reduce((s, b) => s + (b.runs || 0), 0), oRuns = oScore.runs || (oppBatInn.batting || []).reduce((s, b) => s + (b.runs || 0), 0);
+        totalRunsScored += tRuns; totalRunsConceded += oRuns;
         const wonMatch = m.margin ? isTarget(m.margin.split(/\s+won\b/i)[0]) : (tRuns > oRuns);
         if (wonMatch) wins++; else losses++;
-        if (targetInn1) { batFirstGames++; if (wonMatch) batFirstWins++; }
-        else { chaseGames++; if (wonMatch) chaseWins++; }
+        if (targetInn1) { batFirstGames++; if (wonMatch) batFirstWins++; } else { chaseGames++; if (wonMatch) chaseWins++; }
 
-        // Aggregate Target Batting
         (targetBatInn.batting || []).forEach(b => {
-          const key = normalizePlayerKey(b.name);
-          if (!key) return;
-          const cur = battersMap.get(key) || { name: b.name, inn: 0, notOuts: 0, runs: 0, balls: 0, hs: 0, fours: 0, sixes: 0, dismissals: [] };
-          cur.inn += 1;
-          if (b.notOut) cur.notOuts += 1;
-          cur.runs += (b.runs || 0);
-          cur.balls += (b.balls || 0);
-          cur.fours += (b.fours || 0);
-          cur.sixes += (b.sixes || 0);
-          if ((b.runs || 0) > cur.hs) cur.hs = b.runs;
-
+          const key = normalizePlayerKey(b.name); if (!key) return;
+          const cur = battersMap.get(key) || { name: b.name, inn: 0, notOuts: 0, runs: 0, balls: 0, hs: 0, maxBalls: 0, fours: 0, sixes: 0, dismissals: [], inningsLog: [], disBreakdown: { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0, "C&B": 0 } };
+          const r = Number(b.runs || 0), bl = Number(b.balls || 0);
+          cur.inn++; if (b.notOut) cur.notOuts++; cur.runs += r; cur.balls += bl; cur.fours += (b.fours || 0); cur.sixes += (b.sixes || 0);
+          if (r > cur.hs) cur.hs = r; if (bl > cur.maxBalls) cur.maxBalls = bl;
+          cur.inningsLog.push({ r, bl, out: !b.notOut });
           const st = String(b.status || "").toLowerCase();
           if (!b.notOut && st) {
             totalWktsLost++;
-            if (/run\s*out/i.test(st)) { dismissals["Run Out"]++; cur.dismissals.push("Run Out"); }
-            else if (/\bst\b/i.test(st)) { dismissals["Stumped"]++; cur.dismissals.push("Stumped"); }
-            else if (/lbw/i.test(st)) { dismissals["LBW"]++; cur.dismissals.push("LBW"); }
-            else if (/\bc\s+|\bc&b/i.test(st)) { dismissals["Caught"]++; cur.dismissals.push("Caught"); }
-            else if (/\bb\s+/i.test(st)) { dismissals["Bowled"]++; cur.dismissals.push("Bowled"); }
+            if (/run\s*out/i.test(st)) { dismissals["Run Out"]++; cur.disBreakdown["Run Out"]++; cur.dismissals.push("Run Out"); }
+            else if (/\bst\b/i.test(st)) { dismissals["Stumped"]++; cur.disBreakdown["Stumped"]++; cur.dismissals.push("Stumped"); }
+            else if (/lbw/i.test(st)) { dismissals["LBW"]++; cur.disBreakdown["LBW"]++; cur.dismissals.push("LBW"); }
+            else if (/c\s*&\s*b/i.test(st)) { dismissals["C&B"]++; cur.disBreakdown["C&B"]++; cur.dismissals.push("C&B"); }
+            else if (/\bc\s+/i.test(st)) { dismissals["Caught"]++; cur.disBreakdown["Caught"]++; cur.dismissals.push("Caught"); }
+            else if (/\bb\s+/i.test(st)) { dismissals["Bowled"]++; cur.disBreakdown["Bowled"]++; cur.dismissals.push("Bowled"); }
           }
           battersMap.set(key, cur);
         });
 
-        // Aggregate Target Bowling
-        (oppBatInn.bowling || []).forEach(bw => {
-          const key = normalizePlayerKey(bw.name);
-          if (!key) return;
-          const cur = bowlersMap.get(key) || { name: bw.name, inn: 0, overs: 0, maidens: 0, runs: 0, wickets: 0, dots: 0, wd: 0, nb: 0 };
-          cur.inn += 1;
-          cur.overs = addOvers(cur.overs, bw.overs);
-          cur.maidens += (bw.maidens || 0);
-          cur.runs += (bw.conceded || 0);
-          cur.wickets += (bw.wickets || 0);
-          cur.dots += (bw.dots || 0);
-          cur.wd += (bw.wd || 0);
-          cur.nb += (bw.nb || 0);
-          totalWktsTaken += (bw.wickets || 0);
-          totalExtrasConceded += (bw.wd || 0) + (bw.nb || 0);
+        (oppBatInn.bowling || []).forEach((bw, bwIdx) => {
+          const key = normalizePlayerKey(bw.name); if (!key) return;
+          const cur = bowlersMap.get(key) || { name: bw.name, inn: 0, overs: 0, maidens: 0, runs: 0, wickets: 0, dots: 0, wd: 0, nb: 0, spellLog: [] };
+          const bl = oversToBalls(bw.overs), wk = Number(bw.wickets || 0);
+          cur.inn++; cur.overs = addOvers(cur.overs, bw.overs); cur.maidens += (bw.maidens || 0); cur.runs += (bw.conceded || 0); cur.wickets += wk; cur.dots += (bw.dots || 0); cur.wd += (bw.wd || 0); cur.nb += (bw.nb || 0);
+          cur.spellLog.push({ balls: bl, wkts: wk, runs: Number(bw.conceded || 0), dots: Number(bw.dots || 0), order: bwIdx });
+          totalWktsTaken += wk; totalExtrasConceded += (bw.wd || 0) + (bw.nb || 0);
           bowlersMap.set(key, cur);
         });
       });
 
       const batters = [...battersMap.values()].map(b => {
-        const outs = b.inn - b.notOuts;
-        const avg = outs > 0 ? Number((b.runs / outs).toFixed(1)) : b.runs;
-        const sr = b.balls > 0 ? Number(((b.runs / b.balls) * 100).toFixed(1)) : 0;
-        const ballsPerInn = Number((b.balls / b.inn).toFixed(1));
-        const anchorScore = avg * 0.55 + ballsPerInn * 0.45 + b.notOuts * 6;
-        return { ...b, avg, sr, ballsPerInn, anchorScore };
+        const outs = b.inn - b.notOuts, avg = outs > 0 ? Number((b.runs / outs).toFixed(1)) : b.runs, sr = b.balls > 0 ? Number(((b.runs / b.balls) * 100).toFixed(1)) : 0, ballsPerInn = Number((b.balls / b.inn).toFixed(1));
+        const notOutPct = b.inn > 0 ? Math.round((b.notOuts / b.inn) * 100) : 0, breakout = discoverBatterBreakout(b.inningsLog, outs);
+        const topDis = Object.entries(b.disBreakdown).sort((a, b) => b[1] - a[1])[0], primaryWeakness = topDis && topDis[1] > 0 ? `${topDis[0]} (${Math.round((topDis[1] / Math.max(1, outs)) * 100)}%)` : "Unbeaten";
+        const standingScore = b.balls * 1.1 + ballsPerInn * 2.0 + b.notOuts * 18 + b.maxBalls * 0.6;
+        return { ...b, avg, sr, ballsPerInn, outs, notOutPct, breakout, primaryWeakness, dangerTag: breakout.summary, anchorScore: avg * 0.55 + ballsPerInn * 0.45 + b.notOuts * 6, standingScore };
       }).sort((a, b) => b.runs - a.runs);
 
       const bowlers = [...bowlersMap.values()].map(bw => {
-        const balls = oversToBalls(bw.overs) || 1;
-        const econ = Number((bw.runs / (balls / 6)).toFixed(2));
-        const sr = bw.wickets > 0 ? Number((balls / bw.wickets).toFixed(1)) : 999;
-        const dotPct = Math.round((bw.dots / balls) * 100);
-        return { ...bw, balls, econ, sr, dotPct };
+        const balls = oversToBalls(bw.overs) || 1, econ = Number((bw.runs / (balls / 6)).toFixed(2)), dotPct = Math.round((bw.dots / balls) * 100), pattern = discoverBowlerSpellPattern(bw.spellLog, bw.wickets, balls);
+        return { ...bw, balls, econ, sr: pattern.ballsPerWkt, dotPct, ...pattern };
       }).sort((a, b) => b.wickets - a.wickets || a.econ - b.econ);
 
-      // All-Rounders Detection
       const allRounders = [];
       batters.forEach(bat => {
-        const k = normalizePlayerKey(bat.name);
-        const bowl = bowlers.find(bw => normalizePlayerKey(bw.name) === k);
-        if (bowl && (bat.runs >= 10 || bowl.wickets >= 1)) {
-          const impactScore = Math.round(bat.runs * 1.2 + bowl.wickets * 22 + bowl.dots * 0.4);
-          allRounders.push({ name: bat.name, runs: bat.runs, avg: bat.avg, sr: bat.sr, wickets: bowl.wickets, econ: bowl.econ, overs: bowl.overs, impactScore });
-        }
+        const bowl = bowlers.find(bw => normalizePlayerKey(bw.name) === normalizePlayerKey(bat.name));
+        if (bowl && (bat.runs >= 10 || bowl.wickets >= 1)) allRounders.push({ name: bat.name, runs: bat.runs, avg: bat.avg, sr: bat.sr, wickets: bowl.wickets, econ: bowl.econ, overs: bowl.overs, impactScore: Math.round(bat.runs * 1.2 + bowl.wickets * 22 + bowl.dots * 0.4) });
       });
       allRounders.sort((a, b) => b.impactScore - a.impactScore);
 
-      const standingBatsmen = [...batters].filter(b => b.inn >= 1 && b.balls >= 6).sort((a, b) => b.anchorScore - a.anchorScore);
+      const mostNotOutPlayers = [...batters].filter(b => b.notOuts > 0).sort((a, b) => b.notOuts - a.notOuts || b.notOutPct - a.notOutPct || b.runs - a.runs);
+      const mostStandingPlayers = [...batters].sort((a, b) => b.standingScore - a.standingScore || b.balls - a.balls);
+      const standingBatsmen = mostStandingPlayers.filter(b => b.balls >= 6);
       const economyBowlers = [...bowlers].filter(bw => bw.overs >= 2).sort((a, b) => a.econ - b.econ || b.dotPct - a.dotPct);
       const leakyBowlers = [...bowlers].filter(bw => bw.overs >= 1).sort((a, b) => b.econ - a.econ);
+      const avgScored = matchCount ? Math.round(totalRunsScored / matchCount) : 0, avgConceded = matchCount ? Math.round(totalRunsConceded / matchCount) : 0, avgExtras = matchCount ? (totalExtrasConceded / matchCount).toFixed(1) : 0;
 
-      // GENERATE REAL STRATEGIC BATTLE PLAN FOR SFCC
-      const avgScored = matchCount ? Math.round(totalRunsScored / matchCount) : 0;
-      const avgConceded = matchCount ? Math.round(totalRunsConceded / matchCount) : 0;
-      const avgExtras = matchCount ? (totalExtrasConceded / matchCount).toFixed(1) : 0;
+      const iccInsights = [];
+      const breakoutBats = batters.filter(b => b.breakout?.bestBallCut && b.breakout.avgAfterBall >= 20).sort((a, b) => (b.breakout.avgAfterBall - b.breakout.avgBeforeBall) - (a.breakout.avgAfterBall - a.breakout.avgBeforeBall));
+      if (breakoutBats.length) iccInsights.push(`🔥 <strong>Discovered Batter Inflection (${esc(breakoutBats[0].name)}):</strong> ${esc(breakoutBats[0].breakout.summary)}. Dismiss before <strong>${breakoutBats[0].breakout.bestBallCut} balls</strong>!`);
+      if (mostNotOutPlayers.length) iccInsights.push(`🧱 <strong>Most Not-Out Finisher:</strong> <strong>${esc(mostNotOutPlayers[0].name)}</strong> unbeaten <strong>${mostNotOutPlayers[0].notOuts}/${mostNotOutPlayers[0].inn} times (${mostNotOutPlayers[0].notOutPct}%)</strong> (${mostNotOutPlayers[0].runs} runs).`);
+      if (mostStandingPlayers.length) iccInsights.push(`🛡️ <strong>Most Standing Anchor:</strong> <strong>${esc(mostStandingPlayers[0].name)}</strong> stays longest at crease (<strong>${mostStandingPlayers[0].balls} balls</strong>, ${mostStandingPlayers[0].ballsPerInn}b/inn, max ${mostStandingPlayers[0].maxBalls}b).`);
+      const strikeBowlers = bowlers.filter(bw => bw.wickets >= 2);
+      if (strikeBowlers.length) iccInsights.push(`⚡ <strong>Discovered Bowler Window (${esc(strikeBowlers[0].name)}):</strong> ${esc(strikeBowlers[0].spellProfile)}.`);
 
       const overallStrat = [];
       if (batFirstGames > 0 && chaseGames > 0) {
-        const bfPct = Math.round((batFirstWins / batFirstGames) * 100);
-        const chPct = Math.round((chaseWins / chaseGames) * 100);
-        overallStrat.push(bfPct > chPct
-          ? `<strong>Toss Strategy — Bowl First!</strong> ${targetName} wins ${bfPct}% defending vs ${chPct}% chasing. Restrict them early and chase.`
-          : `<strong>Toss Strategy — Bat First & Defend!</strong> ${targetName} prefers chasing (${chPct}% win rate). Put ${avgScored + 15}+ runs on the board to pressure them.`);
-      } else {
-        overallStrat.push(`<strong>Score Benchmark:</strong> ${targetName} averages <strong>${avgScored} runs</strong> with the bat and concedes <strong>${avgConceded} runs</strong>. Aim for <strong>${Math.max(avgScored + 15, 110)}+</strong> to control the match.`);
-      }
-      if (Number(avgExtras) >= 6) overallStrat.push(`<strong>Patience Pays:</strong> Their bowlers concede <strong>${avgExtras} extras per match</strong>. Leave wide deliveries and punish loose balls.`);
-      if (allRounders.length) overallStrat.push(`<strong>Key Threat Neutralization:</strong> Watch out for All-Rounder <strong>${esc(allRounders[0].name)}</strong> (${allRounders[0].runs} runs & ${allRounders[0].wickets} wkts). Stopping him cuts 40% of their match impact.`);
+        const bfPct = Math.round((batFirstWins / batFirstGames) * 100), chPct = Math.round((chaseWins / chaseGames) * 100);
+        overallStrat.push(bfPct > chPct ? `<strong>Toss Strategy — Bowl First!</strong> ${targetName} wins ${bfPct}% defending vs ${chPct}% chasing.` : `<strong>Toss Strategy — Bat First & Defend!</strong> ${targetName} prefers chasing (${chPct}% win rate). Target ${avgScored + 15}+.`);
+      } else overallStrat.push(`<strong>Score Benchmark:</strong> ${targetName} averages <strong>${avgScored} runs</strong> and concedes <strong>${avgConceded} runs</strong>.`);
+      if (Number(avgExtras) >= 6) overallStrat.push(`<strong>Extras Edge:</strong> Concedes <strong>${avgExtras} extras/match</strong>.`);
+      if (allRounders.length) overallStrat.push(`<strong>Neutralize #1 Impact Player:</strong> <strong>${esc(allRounders[0].name)}</strong> (${allRounders[0].runs}r & ${allRounders[0].wickets}w).`);
 
-      const batStrat = [];
-      const topDisType = Object.entries(dismissals).sort((a, b) => b[1] - a[1])[0];
-      if (topDisType && topDisType[1] > 0) {
-        if (topDisType[0] === "Caught") batStrat.push(`<strong>Field Placement:</strong> ${topDisType[1]} of their dismissals are <strong>Caught</strong>. Keep boundary riders at Deep Mid-Wicket & Long-On to tempt big hits.`);
-        else if (topDisType[0] === "Bowled" || topDisType[0] === "LBW") batStrat.push(`<strong>Line & Length:</strong> High <strong>Bowled/LBW</strong> rate. Bowl wicket-to-wicket on top of off-stump and bring yorkers early.`);
-      }
-      batters.slice(0, 3).forEach(b => {
-        const weak = b.dismissals.length ? b.dismissals[0] : "Early movement";
-        const plan = b.sr >= 135
-          ? `Ultra-aggressive (SR ${b.sr}). Deny width, bowl slower cutters into the pitch and keep deep catchers.`
-          : `Anchor style (${b.ballsPerInn} balls/inn, Avg ${b.avg}). Dry up singles with straight lines to force risky lofted shots.`;
-        batStrat.push(`<strong>vs ${esc(b.name)} (${b.runs} runs, Avg ${b.avg}):</strong> ${plan} <em>(Past Dismissal: ${weak})</em>.`);
-      });
-      if (standingBatsmen[0] && !batters.slice(0, 3).some(x => x.name === standingBatsmen[0].name)) {
-        batStrat.push(`<strong>Standing Batter — ${esc(standingBatsmen[0].name)}:</strong> Holds one end (${standingBatsmen[0].notOuts} not-outs). Attack him immediately on arrival before he settles.`);
-      }
+      const batStrat = [], topDisType = Object.entries(dismissals).sort((a, b) => b[1] - a[1])[0];
+      if (topDisType && topDisType[1] > 0) batStrat.push(`<strong>Team Dismissal Pattern:</strong> Most common dismissal is <strong>${topDisType[0]} (${topDisType[1]}x)</strong>.`);
+      batters.slice(0, 5).forEach(b => batStrat.push(`<strong>vs ${esc(b.name)}:</strong> ${esc(b.dangerTag)} • Main out mode: <em>${b.primaryWeakness}</em>.`));
 
       const bowlStrat = [];
-      if (bowlers[0]) bowlStrat.push(`<strong>Respect Strike Bowler — ${esc(bowlers[0].name)} (${bowlers[0].wickets} Wkts, Econ ${bowlers[0].econ}):</strong> Their top wicket-taker. Play with straight bat, respect good balls, and rotate strike with soft singles.`);
-      if (economyBowlers[0] && economyBowlers[0].name !== bowlers[0]?.name) bowlStrat.push(`<strong>Handle Economy Bowler — ${esc(economyBowlers[0].name)} (Econ ${economyBowlers[0].econ}, ${economyBowlers[0].dotPct}% dots):</strong> Don't get bogged down by dots; step out or sweep gently to break his rhythm.`);
-      if (leakyBowlers[0] && leakyBowlers[0].econ >= 6.5) bowlStrat.push(`<strong>Target Weak Link — ${esc(leakyBowlers[0].name)} (Econ ${leakyBowlers[0].econ}):</strong> Most expensive bowler. Target his overs for boundaries and 10+ runs per over!`);
+      bowlers.slice(0, 3).forEach(bw => bowlStrat.push(`<strong>${esc(bw.name)} (${bw.wickets}w, Econ ${bw.econ}):</strong> ${esc(bw.spellProfile)}.`));
+      if (leakyBowlers[0] && leakyBowlers[0].econ >= 6.5) bowlStrat.push(`<strong>Attack Weak Link — ${esc(leakyBowlers[0].name)} (Econ ${leakyBowlers[0].econ}):</strong> Target his overs!`);
 
-      return {
-        teamName: targetName,
-        matchesAnalyzed: matchCount,
-        wins, losses, avgScored, avgConceded, avgExtras,
-        batters, bowlers, allRounders, standingBatsmen, economyBowlers,
-        dismissals,
-        strategies: { overall: overallStrat, batting: batStrat, bowling: bowlStrat },
-        updatedAt: Date.now()
-      };
+      return { teamName: targetName, matchesAnalyzed: matchCount, wins, losses, avgScored, avgConceded, avgExtras, batters, bowlers, allRounders, standingBatsmen, mostNotOutPlayers, mostStandingPlayers, economyBowlers, dismissals, iccInsights, strategies: { overall: overallStrat, batting: batStrat, bowling: bowlStrat }, updatedAt: Date.now() };
     }
 
-    function destroyOppCharts() {
-      Object.keys(oppCharts).forEach(k => { try { oppCharts[k].destroy(); } catch {} delete oppCharts[k]; });
-    }
+    function destroyOppCharts() { Object.keys(oppCharts).forEach(k => { try { oppCharts[k].destroy(); } catch {} delete oppCharts[k]; }); }
 
     function renderOpponentReportHtml(rep, containerEl, chartPrefix = "live") {
-      const topBat = rep.batters[0], topBowl = rep.bowlers[0], bestEcon = rep.economyBowlers[0], anchor = rep.standingBatsmen[0], topAR = rep.allRounders[0];
-
+      const topBat = rep.batters[0], topBowl = rep.bowlers[0], bestEcon = rep.economyBowlers[0], mostNO = (rep.mostNotOutPlayers || [])[0], mostStand = (rep.mostStandingPlayers || [])[0];
       containerEl.innerHTML = `
         <div class="match-center-hero" style="border-color:#7c3aed;background:linear-gradient(135deg,#ffffff 0%,#f5f3ff 55%,#eff6ff 100%);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-            <div>
-              <span class="badge badge-bowl">Scouting Report • ${rep.matchesAnalyzed} Match${rep.matchesAnalyzed > 1 ? 'es' : ''} Analyzed</span>
-              <div class="mc-title-opp">${esc(rep.teamName)}</div>
-              <div style="font-size:13px;color:#475569;font-weight:700;">Record: ${rep.wins}W - ${rep.losses}L &bull; Avg Score: ${rep.avgScored} &bull; Avg Conceded: ${rep.avgConceded}</div>
-            </div>
+            <div><span class="badge badge-bowl">ICC Scouting Report • ${rep.matchesAnalyzed} Match${rep.matchesAnalyzed > 1 ? 'es' : ''}</span><div class="mc-title-opp">${esc(rep.teamName)}</div><div style="font-size:13px;color:#475569;font-weight:700;">Record: ${rep.wins}W - ${rep.losses}L &bull; Avg Score: ${rep.avgScored} &bull; Avg Conceded: ${rep.avgConceded}</div></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <div class="sc-kpi"><small>Top Batsman</small><strong style="color:#059669;">${topBat ? `${esc(topBat.name)} (${topBat.runs}r)` : "—"}</strong></div>
-              <div class="sc-kpi"><small>Hard Wicket Taker</small><strong style="color:#7c3aed;">${topBowl ? `${esc(topBowl.name)} (${topBowl.wickets}w)` : "—"}</strong></div>
-              <div class="sc-kpi"><small>Top All-Rounder</small><strong style="color:#d97706;">${topAR ? esc(topAR.name) : "—"}</strong></div>
+              <div class="sc-kpi"><small>Top Scorer</small><strong style="color:#059669;">${topBat ? `${esc(topBat.name)} (${topBat.runs}r)` : "—"}</strong></div>
+              <div class="sc-kpi"><small>Most Not-Out</small><strong style="color:#0284c7;">${mostNO ? `${esc(mostNO.name)} (${mostNO.notOuts} NO)` : "—"}</strong></div>
+              <div class="sc-kpi"><small>Most Standing</small><strong style="color:#d97706;">${mostStand ? `${esc(mostStand.name)} (${mostStand.balls}b)` : "—"}</strong></div>
+              <div class="sc-kpi"><small>Top Bowler</small><strong style="color:#7c3aed;">${topBowl ? `${esc(topBowl.name)} (${topBowl.wickets}w)` : "—"}</strong></div>
             </div>
           </div>
         </div>
-
-        <!-- 5 VISUAL SCOUTING CHARTS (WHITE BACKGROUND) -->
-        <div class="chart-section-hdr" style="color:var(--violet);">📊 Visual Intelligence & Threat Graphs</div>
+        ${(rep.iccInsights || []).length ? `<div class="strat-box" style="border-color:#7c3aed;background:#f5f3ff;"><h4 style="color:#6d28d9;">🔬 Data-Discovered ICC Inflections &amp; Thresholds</h4><ul class="strat-list">${rep.iccInsights.map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+        <div class="chart-section-hdr" style="color:var(--violet);">📊 ICC Visual Intelligence &amp; Threat Graphs</div>
         <div class="chart-grid">
-          <div class="chart-card"><h4>🏏 Top Batsmen (Runs & Batting Average)</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBat"></canvas></div></div>
-          <div class="chart-card"><h4>🎯 Wicket Takers & Bowling Economy</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBowl"></canvas></div></div>
-          <div class="chart-card"><h4>💥 Batting Dismissal Weaknesses</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDis"></canvas></div></div>
-          <div class="chart-card"><h4>⚡ Bowler Dot-Ball Pressure % vs Economy</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDot"></canvas></div></div>
-        </div>
-        <div class="chart-card" style="margin-bottom:18px;">
-          <h4>🌟 Key All-Rounders & Impact Players Score</h4>
-          <div class="chart-wrap" style="height:220px;"><canvas id="${chartPrefix}_oppChartAR"></canvas></div>
-        </div>
-
-        <!-- WINNING STRATEGIES FOR STAR FRIENDS CC -->
-        <div class="chart-section-hdr" style="color:var(--emerald);">🧠 SFCC Winning Battle Plan & Tactical Strategies</div>
-        <div class="strat-box win">
-          <h4 style="color:#059669;">🏆 Overall Strategy to Win Against ${esc(rep.teamName)}</h4>
-          <ul class="strat-list">${rep.strategies.overall.map(s => `<li>${s}</li>`).join("")}</ul>
+          <div class="chart-card"><h4>🏏 Top Batsmen (Runs &amp; Batting Avg)</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBat"></canvas></div></div>
+          <div class="chart-card"><h4>🧱 Most Standing (Balls Faced) &amp; Most Not-Out</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartStanding"></canvas></div></div>
+          <div class="chart-card"><h4>🔍 Per-Player Dismissal Modes (Caught, Bowled, LBW, RO, St)</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartPlayerDis"></canvas></div></div>
+          <div class="chart-card"><h4>🔥 Batter Breakout Inflection (Avg Before vs After)</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChart20Plus"></canvas></div></div>
+          <div class="chart-card"><h4>🎯 Wicket Takers &amp; Bowling Economy</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartBowl"></canvas></div></div>
+          <div class="chart-card"><h4>⚡ Bowler Dot-Ball % &amp; Balls/Wkt Strike Rate</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDot"></canvas></div></div>
+          <div class="chart-card"><h4>💥 Team Dismissal Types</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartDis"></canvas></div></div>
+          <div class="chart-card"><h4>🌟 Key All-Rounders &amp; Impact Score</h4><div class="chart-wrap"><canvas id="${chartPrefix}_oppChartAR"></canvas></div></div>
         </div>
         <div class="grid-2">
-          <div class="strat-box bat">
-            <h4 style="color:#e11d48;">🎯 How to Dismiss Their Batsmen</h4>
-            <ul class="strat-list">${rep.strategies.batting.map(s => `<li>${s}</li>`).join("")}</ul>
-          </div>
-          <div class="strat-box bowl">
-            <h4 style="color:#0284c7;">🏏 How to Handle Their Bowlers</h4>
-            <ul class="strat-list">${rep.strategies.bowling.map(s => `<li>${s}</li>`).join("")}</ul>
-          </div>
+          <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🧱</span><h4 class="card-title">Most Not-Out Players</h4></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Inn</th><th>Not Outs</th><th>NO %</th><th>Runs (HS)</th></tr></thead><tbody>${(rep.mostNotOutPlayers || []).map((b, i) => `<tr><td>${i + 1}</td><td><strong>${esc(b.name)}</strong></td><td>${b.inn}</td><td><strong style="color:var(--emerald);">${b.notOuts}</strong></td><td><strong>${b.notOutPct}%</strong></td><td>${b.runs} (${b.hs})</td></tr>`).join("") || `<tr><td colspan="6" style="color:var(--muted);">No not-outs recorded.</td></tr>`}</tbody></table></div></div>
+          <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-amber">🛡️</span><h4 class="card-title">Most Standing (Crease Anchor) Players</h4></div></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Total Balls</th><th>Avg Balls/Inn</th><th>Max Stay</th><th>Runs</th></tr></thead><tbody>${(rep.mostStandingPlayers || []).slice(0, 8).map((b, i) => `<tr><td>${i + 1}</td><td><strong>${esc(b.name)}</strong></td><td><strong style="color:var(--cyan);">${b.balls}b</strong></td><td>${b.ballsPerInn}b</td><td>${b.maxBalls || 0}b</td><td>${b.runs}</td></tr>`).join("") || `<tr><td colspan="6" style="color:var(--muted);">No batting data.</td></tr>`}</tbody></table></div></div>
         </div>
+        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-coral">🔍</span><h4 class="card-title">Every Batter's Dismissal Breakdown &amp; Dynamic Breakout Point</h4></div></div><div class="table-wrap"><table><thead><tr><th>Batter</th><th>Inn (NO)</th><th>Runs (Avg / SR)</th><th>Caught</th><th>Bowled</th><th>LBW</th><th>Run Out</th><th>Stumped</th><th>Discovered Breakout / Danger Point</th></tr></thead><tbody>${rep.batters.map(b => { const d = b.disBreakdown || {}; return `<tr><td><strong>${esc(b.name)}</strong></td><td>${b.inn} (${b.notOuts})</td><td><strong style="color:var(--emerald);">${b.runs}</strong> (${b.avg} / ${b.sr})</td><td>${d.Caught || 0}</td><td>${d.Bowled || 0}</td><td>${d.LBW || 0}</td><td>${d["Run Out"] || 0}</td><td>${d.Stumped || 0}</td><td style="font-size:11.5px;">${esc(b.dangerTag)}</td></tr>`; }).join("")}</tbody></table></div></div>
+        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title">Every Bowler's Discovered Wicket Window &amp; Spell Stats</h4></div></div><div class="table-wrap"><table><thead><tr><th>Bowler</th><th>Inn / Ov</th><th>Wkts (Best)</th><th>Econ</th><th>Balls / Wkt</th><th>Dot %</th><th>Discovered Wicket Window</th></tr></thead><tbody>${rep.bowlers.map(bw => `<tr><td><strong>${esc(bw.name)}</strong>${bestEcon && bestEcon.name === bw.name ? ` <span class="badge badge-bat">Econ</span>` : ""}</td><td>${bw.inn} / ${bw.overs}</td><td><strong style="color:var(--violet);">${bw.wickets}</strong> (${esc(bw.bestSpell || "—")})</td><td><strong>${bw.econ}</strong></td><td>${bw.sr < 900 ? bw.sr + "b" : "—"}</td><td>${bw.dotPct}%</td><td style="font-size:12px;">${esc(bw.spellProfile || "—")}</td></tr>`).join("")}</tbody></table></div></div>
+        <div class="chart-section-hdr" style="color:var(--emerald);">🧠 SFCC Winning Battle Plan</div>
+        <div class="strat-box win"><h4 style="color:#059669;">🏆 Overall Strategy vs ${esc(rep.teamName)}</h4><ul class="strat-list">${rep.strategies.overall.map(s => `<li>${s}</li>`).join("")}</ul></div>
+        <div class="grid-2"><div class="strat-box bat"><h4 style="color:#e11d48;">🎯 How to Dismiss Their Batsmen</h4><ul class="strat-list">${rep.strategies.batting.map(s => `<li>${s}</li>`).join("")}</ul></div><div class="strat-box bowl"><h4 style="color:#0284c7;">🏏 How to Handle Their Bowlers</h4><ul class="strat-list">${rep.strategies.bowling.map(s => `<li>${s}</li>`).join("")}</ul></div></div>`;
 
-        <!-- AGGREGATED BATTING & BOWLING TABLES -->
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">🏏</span><h4 class="card-title">Batting Leaderboard (${esc(rep.teamName)})</h4></div></div>
-            <div class="table-wrap"><table><thead><tr><th>Player</th><th>Inn</th><th>NO</th><th>Runs</th><th>Avg</th><th>SR</th><th>HS</th></tr></thead><tbody>
-              ${rep.batters.map(b => `<tr><td><strong>${esc(b.name)}</strong>${anchor && anchor.name === b.name ? ` <span class="badge badge-fit">Anchor</span>` : ""}</td><td>${b.inn}</td><td>${b.notOuts}</td><td><strong style="color:var(--emerald);">${b.runs}</strong></td><td><strong>${b.avg}</strong></td><td>${b.sr}</td><td>${b.hs}</td></tr>`).join("")}
-            </tbody></table></div>
-          </div>
-          <div class="card">
-            <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-violet">🎯</span><h4 class="card-title">Bowling & All-Rounders (${esc(rep.teamName)})</h4></div></div>
-            <div class="table-wrap"><table><thead><tr><th>Bowler</th><th>Ov</th><th>Wkts</th><th>Runs</th><th>Econ</th><th>Dot%</th></tr></thead><tbody>
-              ${rep.bowlers.map(bw => `<tr><td><strong>${esc(bw.name)}</strong>${bestEcon && bestEcon.name === bw.name ? ` <span class="badge badge-bat">Econ</span>` : ""}</td><td>${bw.overs}</td><td><strong style="color:var(--violet);">${bw.wickets}</strong></td><td>${bw.runs}</td><td><strong>${bw.econ}</strong></td><td>${bw.dotPct}%</td></tr>`).join("")}
-            </tbody></table></div>
-          </div>
-        </div>
-      `;
-
-      // RENDER THE 5 CHARTS
-      const legendOpt = { position: 'bottom', labels: { boxWidth: 14, color: '#0f172a', font: { weight: 'bold', size: 12 }, padding: 12 } };
-      const gridOpt = { color: 'rgba(15, 23, 42, 0.08)' };
-      const ticksOpt = { color: '#1e293b', font: { weight: '700', size: 11 } };
-
-      const topB = rep.batters.slice(0, 8);
+      const legendOpt = { position: 'bottom', labels: { boxWidth: 12, color: '#0f172a', font: { weight: 'bold', size: 11 }, padding: 10 } }, gridOpt = { color: 'rgba(15, 23, 42, 0.08)' }, ticksOpt = { color: '#1e293b', font: { weight: '700', size: 10.5 } };
+      const topB = rep.batters.slice(0, 8), topBw = rep.bowlers.slice(0, 8), topStand = (rep.mostStandingPlayers || rep.batters).slice(0, 8);
       const c1 = document.getElementById(`${chartPrefix}_oppChartBat`)?.getContext("2d");
-      if (c1) oppCharts[`${chartPrefix}_1`] = new Chart(c1, {
-        type: 'bar',
-        data: { labels: topB.map(b => b.name), datasets: [{ label: 'Runs', data: topB.map(b => b.runs), backgroundColor: '#0284c7', borderRadius: 6 }, { label: 'Batting Avg', data: topB.map(b => b.avg), backgroundColor: '#10b981', borderRadius: 6 }] },
-        plugins: [barValuePlugin],
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } }
-      });
-
-      const topBw = rep.bowlers.slice(0, 8);
+      if (c1) oppCharts[`${chartPrefix}_1`] = new Chart(c1, { type: 'bar', data: { labels: topB.map(b => b.name), datasets: [{ label: 'Runs', data: topB.map(b => b.runs), backgroundColor: '#0284c7', borderRadius: 6 }, { label: 'Avg', data: topB.map(b => b.avg), backgroundColor: '#10b981', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
+      const cSt = document.getElementById(`${chartPrefix}_oppChartStanding`)?.getContext("2d");
+      if (cSt) oppCharts[`${chartPrefix}_st`] = new Chart(cSt, { type: 'bar', data: { labels: topStand.map(b => b.name), datasets: [{ label: 'Total Balls Faced', data: topStand.map(b => b.balls), backgroundColor: '#f59e0b', borderRadius: 6 }, { label: 'Not Outs (x10)', data: topStand.map(b => b.notOuts * 10), backgroundColor: '#059669', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
+      const cPDis = document.getElementById(`${chartPrefix}_oppChartPlayerDis`)?.getContext("2d");
+      if (cPDis) oppCharts[`${chartPrefix}_pdis`] = new Chart(cPDis, { type: 'bar', data: { labels: topB.map(b => b.name), datasets: [{ label: 'Caught', data: topB.map(b => b.disBreakdown?.Caught || 0), backgroundColor: '#0284c7' }, { label: 'Bowled', data: topB.map(b => b.disBreakdown?.Bowled || 0), backgroundColor: '#e11d48' }, { label: 'LBW', data: topB.map(b => b.disBreakdown?.LBW || 0), backgroundColor: '#f59e0b' }, { label: 'Run Out', data: topB.map(b => b.disBreakdown?.["Run Out"] || 0), backgroundColor: '#10b981' }, { label: 'Stumped', data: topB.map(b => b.disBreakdown?.Stumped || 0), backgroundColor: '#7c3aed' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { x: { stacked: true, grid: { display: false }, ticks: ticksOpt }, y: { stacked: true, beginAtZero: true, grid: gridOpt, ticks: ticksOpt } } } });
+      const c20 = document.getElementById(`${chartPrefix}_oppChart20Plus`)?.getContext("2d");
+      if (c20) oppCharts[`${chartPrefix}_20`] = new Chart(c20, { type: 'bar', data: { labels: topB.map(b => `${b.name}${b.breakout?.bestBallCut ? ` (${b.breakout.bestBallCut}b+)` : ''}`), datasets: [{ label: 'Avg Before Threshold', data: topB.map(b => b.breakout?.avgBeforeBall || 0), backgroundColor: '#94a3b8', borderRadius: 5 }, { label: 'Avg After Threshold', data: topB.map(b => b.breakout?.avgAfterBall || 0), backgroundColor: '#e11d48', borderRadius: 5 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
       const c2 = document.getElementById(`${chartPrefix}_oppChartBowl`)?.getContext("2d");
-      if (c2) oppCharts[`${chartPrefix}_2`] = new Chart(c2, {
-        type: 'bar',
-        data: { labels: topBw.map(b => b.name), datasets: [{ label: 'Wickets', data: topBw.map(b => b.wickets), backgroundColor: '#7c3aed', borderRadius: 6 }, { label: 'Economy', data: topBw.map(b => b.econ), backgroundColor: '#f59e0b', borderRadius: 6 }] },
-        plugins: [barValuePlugin],
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } }
-      });
-
-      const disKeys = Object.keys(rep.dismissals).filter(k => rep.dismissals[k] > 0);
-      const c3 = document.getElementById(`${chartPrefix}_oppChartDis`)?.getContext("2d");
-      if (c3) oppCharts[`${chartPrefix}_3`] = new Chart(c3, {
-        type: 'doughnut',
-        data: { labels: disKeys.map(k => `${k} (${rep.dismissals[k]})`), datasets: [{ data: disKeys.map(k => rep.dismissals[k]), backgroundColor: ['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#7c3aed'], borderWidth: 2, borderColor: '#ffffff' }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt } }
-      });
-
+      if (c2) oppCharts[`${chartPrefix}_2`] = new Chart(c2, { type: 'bar', data: { labels: topBw.map(b => b.name), datasets: [{ label: 'Wickets', data: topBw.map(b => b.wickets), backgroundColor: '#7c3aed', borderRadius: 6 }, { label: 'Economy', data: topBw.map(b => b.econ), backgroundColor: '#f59e0b', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
       const c4 = document.getElementById(`${chartPrefix}_oppChartDot`)?.getContext("2d");
-      if (c4) oppCharts[`${chartPrefix}_4`] = new Chart(c4, {
-        type: 'bar',
-        data: { labels: topBw.map(b => b.name), datasets: [{ label: 'Dot Ball %', data: topBw.map(b => b.dotPct), backgroundColor: '#059669', borderRadius: 6 }, { label: 'Economy (x5 scale)', data: topBw.map(b => Number((b.econ * 5).toFixed(1))), backgroundColor: '#e11d48', borderRadius: 6 }] },
-        plugins: [barValuePlugin],
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } }
-      });
-
-      const topARs = (rep.allRounders.length ? rep.allRounders : rep.batters.slice(0, 5).map(b => ({ name: b.name, impactScore: b.runs })));
-      const c5 = document.getElementById(`${chartPrefix}_oppChartAR`)?.getContext("2d");
-      if (c5) oppCharts[`${chartPrefix}_5`] = new Chart(c5, {
-        type: 'bar',
-        data: { labels: topARs.map(a => a.name), datasets: [{ label: 'Overall Impact Score (Batting + Bowling)', data: topARs.map(a => a.impactScore), backgroundColor: '#d97706', borderRadius: 6 }] },
-        plugins: [barValuePlugin],
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } }
-      });
+      if (c4) oppCharts[`${chartPrefix}_4`] = new Chart(c4, { type: 'bar', data: { labels: topBw.map(b => b.name), datasets: [{ label: 'Dot Ball %', data: topBw.map(b => b.dotPct), backgroundColor: '#059669', borderRadius: 6 }, { label: 'Balls/Wkt (SR)', data: topBw.map(b => b.sr < 900 ? b.sr : 0), backgroundColor: '#e11d48', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
+      const disKeys = Object.keys(rep.dismissals).filter(k => rep.dismissals[k] > 0), c3 = document.getElementById(`${chartPrefix}_oppChartDis`)?.getContext("2d");
+      if (c3) oppCharts[`${chartPrefix}_3`] = new Chart(c3, { type: 'doughnut', data: { labels: disKeys.map(k => `${k} (${rep.dismissals[k]})`), datasets: [{ data: disKeys.map(k => rep.dismissals[k]), backgroundColor: ['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#7c3aed', '#ec4899'], borderWidth: 2, borderColor: '#ffffff' }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt } } });
+      const topARs = (rep.allRounders.length ? rep.allRounders : rep.batters.slice(0, 5).map(b => ({ name: b.name, impactScore: b.runs }))), c5 = document.getElementById(`${chartPrefix}_oppChartAR`)?.getContext("2d");
+      if (c5) oppCharts[`${chartPrefix}_5`] = new Chart(c5, { type: 'bar', data: { labels: topARs.map(a => a.name), datasets: [{ label: 'Overall Impact Score', data: topARs.map(a => a.impactScore), backgroundColor: '#d97706', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt }, scales: { y: { beginAtZero: true, grid: gridOpt, ticks: ticksOpt }, x: { grid: { display: false }, ticks: ticksOpt } } } });
     }
-
     runOppAnalysisBtn.onclick = () => {
       showErr("oppAnalysisErr", "");
       const target = oppTargetNameInput.value.trim();
@@ -4428,6 +4370,29 @@
       }).join("") || `<p style="color:var(--muted);">No opponent scouting reports saved yet.</p>`;
     }
     document.getElementById("searchSavedOpp")?.addEventListener("input", renderSavedOpponents);
+    function populateSavedOppMatchDropdown() {
+      const sel = document.getElementById("oppSavedMatchSelect"); if (!sel) return;
+      const opps = [...new Set(matches.filter(m => m.opponent && m.scorecard).map(m => m.opponent.trim()))];
+      sel.innerHTML = `<option value="">-- Select Opponent (${opps.length} found in Match History) --</option>` + opps.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
+    }
+    document.querySelector('[data-tab="oppanalysis"]')?.addEventListener("click", populateSavedOppMatchDropdown);
+    document.getElementById("oppBuildFromSavedBtn")?.addEventListener("click", async () => {
+      const oppName = document.getElementById("oppSavedMatchSelect").value;
+      if (!oppName) return showErr("oppAnalysisErr", "Select an opponent from Match History first.");
+      const oppLow = oppName.toLowerCase();
+      const oppMatches = matches.filter(m => (m.opponent || "").toLowerCase() === oppLow && m.scorecard).map(m => ({
+        date: m.date, toss: m.toss || "", margin: m.margin || "",
+        scoreA: m.scorecard?.inn1?.scoreStr || m.ourScore || "", scoreB: m.scorecard?.inn2?.scoreStr || m.oppScore || "",
+        inn1: m.scorecard?.inn1 || { teamName: m.ourTeam || clubDisplayName, batting: m.scorecard?.batting || [], bowling: m.scorecard?.bowling || [], fow: m.scorecard?.fow1 || [] },
+        inn2: m.scorecard?.inn2 || { teamName: m.opponent, batting: m.scorecard?.inn2Batting || [], bowling: m.scorecard?.inn2Bowling || [], fow: m.scorecard?.fow2 || [] }
+      }));
+      const rep = analyzeOpponentData(oppName, oppMatches);
+      if (!rep.matchesAnalyzed) return showErr("oppAnalysisErr", "No scorecard data found for " + oppName);
+      latestOppReport = rep; const outEl = document.getElementById("oppAnalysisOutput"); outEl.style.display = "block";
+      destroyOppCharts(); renderOpponentReportHtml(rep, outEl, "live"); saveOppReportBtn.disabled = false;
+      await setDoc(doc(db, "opponentScouting", oppName.toLowerCase().replace(/[^a-z0-9]+/g, "_")), rep);
+      showToast(`Built & saved ${oppName} Scouting Report from ${rep.matchesAnalyzed} saved matches!`);
+    });
 
     window.viewSavedOpponentReport = (id) => {
       const rep = savedOpponents.find(x => x.id === id);
@@ -4895,414 +4860,251 @@
     // 🤖 ADVANCED AGENTIC AI CRICKET TACTICIAN (SFCC AI AGENT)
     // =========================================================================
     // =========================================================================
-    // 🤖 FULL GEMINI AI AGENT PLUGIN (FUNCTION CALLING + LIVE CONTEXT)
+    // 🤖 FULL GEMINI 3.5 AI AGENT PLUGIN (FULL DATA + CHARTS & TABLES IN CHAT)
     // =========================================================================
-    const AI_CHAT_STORAGE = "sfcc_gemini_chat_v1";
-    const AI_KEY_STORAGE = "sfcc_gemini_api_key";
-    const AI_MODEL_STORAGE = "sfcc_gemini_model";
+    const AI_CHAT_STORAGE = "sfcc_gemini_chat_v1", AI_KEY_STORAGE = "sfcc_gemini_api_key", AI_MODEL_STORAGE = "sfcc_gemini_model";
     const aiSettingsDoc = doc(db, "settings", "ai");
+    let aiChatHistory = [], aiChatCharts = [], clubGeminiKey = "", clubGeminiModel = "gemini-3.5-flash-lite";
 
-    let aiChatHistory = [];
-    let clubGeminiKey = "";
-    let clubGeminiModel = "gemini-3.5-flash-lite";
-
-    try {
-      const saved = JSON.parse(localStorage.getItem(AI_CHAT_STORAGE) || "null");
-      if (Array.isArray(saved) && saved.length) aiChatHistory = saved;
-    } catch {}
-
+    try { const saved = JSON.parse(localStorage.getItem(AI_CHAT_STORAGE) || "null"); if (Array.isArray(saved) && saved.length) aiChatHistory = saved; } catch {}
     if (!aiChatHistory.length) {
-      aiChatHistory = [{
-        sender: "ai",
-        text: "Hey Captain! I am **🤖 SFCC Gemini AI Agent**.\n\nChat with me naturally or ask me to analyze live match situations, bowler quotas, batter matchups, Opponent Scouting reports, or execute actions like auto-selecting your Playing XI or setting the next bowler.\n\n*(If you haven't added your Gemini API key yet, click **⚙️** in the top-right of this chat!)*"
-      }];
+      aiChatHistory = [{ sender: "ai", text: "Hey Captain! I am **🤖 SFCC Gemini AI Agent** with full access to your Squad, Live Scorer, Matches, Treasury, and ICC Scouting Vault.\n\nAsk anything naturally—I can also generate **charts and tables** right inside this chat!" }];
     }
 
     onAuthStateChanged(auth, (user) => {
-      if (user) {
-        onSnapshot(aiSettingsDoc, (snap) => {
-          if (snap.exists()) {
-            const d = snap.data();
-            if (d.apiKey) clubGeminiKey = d.apiKey;
-            if (d.model) clubGeminiModel = d.model;
-            updateAiHeaderModel();
-          }
-        });
-      }
+      if (user) onSnapshot(aiSettingsDoc, (snap) => { if (snap.exists()) { const d = snap.data(); if (d.apiKey) clubGeminiKey = d.apiKey; if (d.model) clubGeminiModel = d.model; updateAiHeaderModel(); } });
     });
 
-    function getActiveGeminiKey() {
-      return (localStorage.getItem(AI_KEY_STORAGE) || clubGeminiKey || "").trim();
-    }
+    function getActiveGeminiKey() { return (localStorage.getItem(AI_KEY_STORAGE) || clubGeminiKey || "").trim(); }
     function getActiveGeminiModel() {
       let m = (localStorage.getItem(AI_MODEL_STORAGE) || clubGeminiModel || "gemini-3.5-flash-lite").trim();
-      if (m === "gemini-2.5-flash" || m === "gemini-2.5-pro") {
-        m = "gemini-3.5-flash-lite";
-        localStorage.setItem(AI_MODEL_STORAGE, m);
-      }
+      if (m === "gemini-2.5-flash" || m === "gemini-2.5-pro") { m = "gemini-3.5-flash-lite"; localStorage.setItem(AI_MODEL_STORAGE, m); }
       return m;
     }
-    function updateAiHeaderModel() {
-      const sub = $("aiModelSub");
-      if (!sub) return;
-      const hasKey = Boolean(getActiveGeminiKey());
-      sub.textContent = hasKey ? `${getActiveGeminiModel()} • Live Agent Tools Ready` : `⚙️ Click gear icon to add Gemini API Key`;
-    }
+    function updateAiHeaderModel() { const sub = $("aiModelSub"); if (sub) sub.textContent = getActiveGeminiKey() ? `${getActiveGeminiModel()} • Full Data + Visual Charts` : `⚙️ Click gear icon to add Gemini API Key`; }
     updateAiHeaderModel();
 
-    function saveAiChat() {
-      try { localStorage.setItem(AI_CHAT_STORAGE, JSON.stringify(aiChatHistory.slice(-30))); } catch {}
-    }
-
-    function sfccSwitchTabByName(tabName) {
-      const btn = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
-      if (btn) btn.click();
-    }
+    function saveAiChat() { try { localStorage.setItem(AI_CHAT_STORAGE, JSON.stringify(aiChatHistory.slice(-25))); } catch {} }
+    function sfccSwitchTabByName(tabName) { const btn = document.querySelector(`.nav-btn[data-tab="${tabName}"]`); if (btn) btn.click(); }
 
     function getLiveMatchContextSnapshot() {
-      const m = activeLiveData && activeLiveData.status === "live"
-        ? activeLiveData
-        : activeLiveMatches.find(x => x.status === "live") || null;
+      const m = activeLiveData && activeLiveData.status === "live" ? activeLiveData : activeLiveMatches.find(x => x.status === "live") || null;
       if (!m) return null;
-
-      const innKey = m.innings === 1 ? "inn1" : "inn2";
-      const inn = m[innKey];
-      const maxOvers = Number(m.maxOvers || 20);
-      const maxPerBowler = Number(m.maxPerBowler || 4);
-      const ballsBowled = oversToBalls(inn.overs);
-      const remBalls = Math.max(0, maxOvers * 6 - ballsBowled);
-      const crr = ballsBowled > 0 ? Number((inn.runs / (ballsBowled / 6)).toFixed(2)) : 0;
-      const target = m.innings === 2 ? (m.inn1.runs + 1) : 0;
-      const runsNeeded = target ? Math.max(0, target - inn.runs) : 0;
-      const rrr = (target && remBalls > 0) ? Number((runsNeeded / (remBalls / 6)).toFixed(2)) : 0;
-
-      let prevOverBowler = "";
-      const comm = inn.commentary || [];
-      const currentOverIdx = Math.floor(ballsBowled / 6);
+      const innKey = m.innings === 1 ? "inn1" : "inn2", inn = m[innKey], maxOvers = Number(m.maxOvers || 20), maxPerBowler = Number(m.maxPerBowler || 4), ballsBowled = oversToBalls(inn.overs), remBalls = Math.max(0, maxOvers * 6 - ballsBowled);
+      const crr = ballsBowled > 0 ? Number((inn.runs / (ballsBowled / 6)).toFixed(2)) : 0, target = m.innings === 2 ? (m.inn1.runs + 1) : 0, runsNeeded = target ? Math.max(0, target - inn.runs) : 0, rrr = (target && remBalls > 0) ? Number((runsNeeded / (remBalls / 6)).toFixed(2)) : 0;
+      let prevOverBowler = ""; const comm = inn.commentary || [], currentOverIdx = Math.floor(ballsBowled / 6);
       if (ballsBowled > 0 && ballsBowled % 6 === 0) prevOverBowler = inn.currentBowler || "";
-      else if (currentOverIdx > 0) {
-        const prevLine = [...comm].reverse().find(c => c.startsWith(`${currentOverIdx - 1}.`) && c.includes(" to "));
-        if (prevLine) { const mb = prevLine.match(/^\d+\.\d+:\s*(.+?)\s+to\s+/); if (mb) prevOverBowler = mb[1].trim(); }
-      }
-
-      return {
-        code: m.code, innings: m.innings, matchType: m.matchType, ballType: m.ballType, pitchType: m.pitchType,
-        team1: m.team1, team2: m.team2, maxOvers, maxPerBowler,
-        battingTeam: inn.teamName, bowlingTeam: inn.bowlTeamName,
-        score: `${inn.runs}/${inn.wickets}`, overs: inn.overs, crr, target, runsNeeded, remBalls, rrr,
-        striker: inn.striker, nonStriker: inn.nonStriker, currentBowler: inn.currentBowler,
-        lastCompletedOverBowler: prevOverBowler,
-        bowlersUsed: (inn.bowling || []).map(b => ({ name: b.name, overs: b.overs, conceded: b.conceded, wickets: b.wickets, dots: b.dots })),
-        battersInInnings: (inn.batting || []).map(b => ({ name: b.name, runs: b.runs, balls: b.balls, notOut: b.notOut, status: b.status })),
-        recentCommentary: comm.slice(-6)
-      };
+      else if (currentOverIdx > 0) { const prevLine = [...comm].reverse().find(c => c.startsWith(`${currentOverIdx - 1}.`) && c.includes(" to ")); if (prevLine) { const mb = prevLine.match(/^\d+\.\d+:\s*(.+?)\s+to\s+/); if (mb) prevOverBowler = mb[1].trim(); } }
+      return { code: m.code, innings: m.innings, matchType: m.matchType, ballType: m.ballType, pitchType: m.pitchType, team1: m.team1, team2: m.team2, maxOvers, maxPerBowler, battingTeam: inn.teamName, bowlingTeam: inn.bowlTeamName, score: `${inn.runs}/${inn.wickets}`, overs: inn.overs, crr, target, runsNeeded, remBalls, rrr, striker: inn.striker, nonStriker: inn.nonStriker, currentBowler: inn.currentBowler, lastCompletedOverBowler: prevOverBowler, bowlersUsed: (inn.bowling || []).map(b => ({ name: b.name, overs: b.overs, conceded: b.conceded, wickets: b.wickets, dots: b.dots })), battersInInnings: (inn.batting || []).map(b => ({ name: b.name, runs: b.runs, balls: b.balls, notOut: b.notOut, status: b.status })), recentCommentary: comm.slice(-8) };
     }
 
     function buildLivePortalSystemPrompt() {
-      const squadSummary = players.map(p => ({
-        name: p.name, jersey: p.jersey, role: p.role, tier: p.tier || "Main Squad", status: p.status || "Fit",
-        batStyle: p.batStyle, bowlStyle: p.bowlStyle, isWk: p.isWk === "Yes", batPos: p.batPos,
-        inPlayingXI: Boolean(p.inPlayingXI), matches: p.matches || 0, runs: p.runs || 0,
-        batAvg: calcBatAvg(p), sr: calcSR(p.runs || 0, p.balls || 0),
-        wickets: p.wickets || 0, econ: calcEcon(p.conceded || 0, p.overs || 0),
-        catches: p.catches || 0, stumpings: p.stumpings || 0, runOuts: p.runOuts || 0
+      const squadSummary = players.map(p => ({ name: p.name, jersey: p.jersey, role: p.role, tier: p.tier || "Main Squad", status: p.status || "Fit", batStyle: p.batStyle, bowlStyle: p.bowlStyle, isWk: p.isWk === "Yes", batPos: p.batPos, inPlayingXI: Boolean(p.inPlayingXI), matches: p.matches || 0, runs: p.runs || 0, hs: p.highScore || 0, batAvg: calcBatAvg(p), sr: calcSR(p.runs || 0, p.balls || 0), fours: p.fours || 0, sixes: p.sixes || 0, wickets: p.wickets || 0, econ: calcEcon(p.conceded || 0, p.overs || 0), catches: p.catches || 0, stumpings: p.stumpings || 0, runOuts: p.runOuts || 0, potm: p.potm || 0 }));
+      const scoutingSummary = savedOpponents.map(o => ({
+        id: o.id, teamName: o.teamName, matchesAnalyzed: o.matchesAnalyzed, record: `${o.wins}W-${o.losses}L`, avgScored: o.avgScored, avgConceded: o.avgConceded, iccInsights: o.iccInsights || [],
+        mostNotOutPlayers: (o.mostNotOutPlayers || []).slice(0, 5).map(b => ({ name: b.name, notOuts: b.notOuts, inn: b.inn, notOutPct: b.notOutPct, runs: b.runs })),
+        mostStandingPlayers: (o.mostStandingPlayers || []).slice(0, 5).map(b => ({ name: b.name, totalBalls: b.balls, ballsPerInn: b.ballsPerInn, maxStayBalls: b.maxBalls, runs: b.runs })),
+        batters: (o.batters || []).map(b => ({ name: b.name, inn: b.inn, notOuts: b.notOuts, runs: b.runs, balls: b.balls, avg: b.avg, sr: b.sr, dismissals: b.disBreakdown, breakout: b.breakout, inningsLog: b.inningsLog })),
+        bowlers: (o.bowlers || []).map(bw => ({ name: bw.name, inn: bw.inn, overs: bw.overs, wickets: bw.wickets, econ: bw.econ, ballsPerWkt: bw.sr, dotPct: bw.dotPct, bestSpell: bw.bestSpell, spellProfile: bw.spellProfile, buckets: bw.buckets, spellLog: bw.spellLog })),
+        allRounders: o.allRounders || [], dismissals: o.dismissals, strategies: o.strategies
       }));
-
-      const scoutingSummary = savedOpponents.slice(0, 6).map(o => ({
-        id: o.id, teamName: o.teamName, matchesAnalyzed: o.matchesAnalyzed, record: `${o.wins}W-${o.losses}L`,
-        avgScored: o.avgScored, avgConceded: o.avgConceded,
-        topBatters: (o.batters || []).slice(0, 4).map(b => ({ name: b.name, runs: b.runs, avg: b.avg, sr: b.sr })),
-        topBowlers: (o.bowlers || []).slice(0, 4).map(b => ({ name: b.name, wickets: b.wickets, econ: b.econ, dotPct: b.dotPct })),
-        allRounders: (o.allRounders || []).slice(0, 2),
-        dismissals: o.dismissals,
-        strategies: o.strategies
-      }));
-
       const liveSnapshot = getLiveMatchContextSnapshot();
-      const recentMatches = matches.slice(0, 6).map(m => ({ date: m.date, opponent: m.opponent, result: m.result, margin: m.margin, ourScore: m.ourScore, oppScore: m.oppScore }));
+      const recentMatches = matches.slice(0, 15).map(m => ({ date: m.date, opponent: m.opponent, result: m.result, margin: m.margin, ourScore: m.ourScore, oppScore: m.oppScore, motm: m.motm }));
+      const inc = funds.filter(f => f.type === "Income").reduce((s, f) => s + Number(f.amount || 0), 0), exp = funds.filter(f => f.type === "Expense").reduce((s, f) => s + Number(f.amount || 0), 0);
 
-      return `You are "SFCC AI Agent", an elite, conversational AI Cricket Tactician & Team Assistant embedded inside the ${clubDisplayName} Club Portal.
+      return `You are "SFCC Gemini AI Agent", an elite ICC-level Cricket Tactician & Analyst inside the ${clubDisplayName} Portal with FULL live access to all club data.
 
-PERSONALITY & CONVERSATION RULES:
-- Respond naturally like a smart, friendly human cricket coach/assistant.
-- If the user just says "hi", "hello", "thanks", or makes casual small talk, reply warmly and briefly in 1–2 sentences. Do NOT dump unasked strategy walls of text!
-- When asked tactical questions (openers, wicketkeeper, next bowler, next batter, strategy, player comparison), analyze the LIVE DATA below deeply and give concise, decisive, cricket-smart recommendations.
-- Strictly enforce T20/limited-overs bowling rules when recommending the next bowler: never recommend a bowler who bowled the immediately preceding completed over (lastCompletedOverBowler) and never recommend a bowler whose overs >= maxPerBowler.
-- When asked about strategy or matchups, cross-check the Opponent Scouting Vault data.
-- Use your provided tools whenever the user asks you to perform an action (auto-select Playing XI, set live bowler, send batter on strike, open a scouting report, switch tab, or post a notice).
-- Keep formatting clean with short bullet points and bold names.
+RULES:
+- For casual greetings ("hi", "hello", "thanks"), reply warmly & briefly in 1–2 sentences. Do NOT dump strategy on greetings.
+- NEVER assume hardcoded thresholds like "20+ balls"; always inspect each player's actual \`breakout\`, \`inningsLog\`, \`buckets\`, and \`spellLog\` to report exact data-driven numbers, plus highlight Most Not-Out & Most Standing players when relevant.
+- Strictly enforce T20 bowling rules when suggesting next bowler: exclude \`lastCompletedOverBowler\` and bowlers with overs >= \`maxPerBowler\`.
+- WHENEVER answering statistical, comparison, dismissal, quota, scouting, or strategy queries, CALL \`render_visual_insight\` to display an interactive Chart.js graph and/or table directly in the chat!
 
-CURRENT USER ROLE: ${isAdmin ? "Admin / Captain (Can modify Playing XI & post notices)" : "Team Member"}
-
-LIVE MATCH STATE:
-${liveSnapshot ? JSON.stringify(liveSnapshot) : "No live match currently running."}
-
-SFCC SQUAD (${squadSummary.length} players):
-${JSON.stringify(squadSummary)}
-
-OPPONENT SCOUTING VAULT (${scoutingSummary.length} saved reports):
-${JSON.stringify(scoutingSummary)}
-
-RECENT / UPCOMING MATCHES:
-${JSON.stringify(recentMatches)}`;
+USER ROLE: ${isAdmin ? "Admin / Captain" : "Approved Member"}
+TREASURY: Balance ${fmtMoney(inc - exp)} (In ${fmtMoney(inc)}, Out ${fmtMoney(exp)})
+NOTICES: ${JSON.stringify(notices.slice(0, 4).map(n => ({ title: n.title, priority: n.priority, message: n.message })))}
+LIVE MATCH: ${liveSnapshot ? JSON.stringify(liveSnapshot) : "None active"}
+SQUAD (${squadSummary.length}): ${JSON.stringify(squadSummary)}
+OPPONENT SCOUTING VAULT (${scoutingSummary.length}): ${JSON.stringify(scoutingSummary)}
+MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
     }
 
     const GEMINI_TOOLS = [{
       functionDeclarations: [
         {
-          name: "auto_select_playing_xi",
-          description: "Automatically selects the best balanced 11-player Playing XI (including a wicketkeeper and 5+ bowling options) and saves it to Firestore. Requires Admin access.",
-          parameters: { type: "OBJECT", properties: {} }
-        },
-        {
-          name: "set_live_bowler",
-          description: "Sets the specified bowler as the active bowler for the current/next over in the Live Match Scorer.",
-          parameters: {
-            type: "OBJECT",
-            properties: { bowlerName: { type: "STRING", description: "Full name of the bowler" } },
-            required: ["bowlerName"]
-          }
-        },
-        {
-          name: "set_live_striker",
-          description: "Sends the specified batter onto the crease as the striker in the Live Match Scorer.",
-          parameters: {
-            type: "OBJECT",
-            properties: { batterName: { type: "STRING", description: "Full name of the batter" } },
-            required: ["batterName"]
-          }
-        },
-        {
-          name: "open_opponent_report",
-          description: "Opens the full charts & battle-plan modal for a saved opponent team from the Opponent Scouting Vault.",
-          parameters: {
-            type: "OBJECT",
-            properties: { teamName: { type: "STRING", description: "Opponent team name" } },
-            required: ["teamName"]
-          }
-        },
-        {
-          name: "switch_portal_tab",
-          description: "Navigates the user's screen to a specific tab in the portal.",
-          parameters: {
-            type: "OBJECT",
-            properties: {
-              tabName: {
-                type: "STRING",
-                description: "One of: dashboard, squad, playingxi, matches, livescorer, funds, clubhub, leaderboard, oppanalysis, oppteams"
-              }
-            },
-            required: ["tabName"]
-          }
-        },
-        {
-          name: "post_team_notice",
-          description: "Publishes a team announcement to the Notice Board. Requires Admin access.",
+          name: "render_visual_insight",
+          description: "Renders an interactive Chart.js chart and/or structured table directly inside the chat bubble for easy visual understanding.",
           parameters: {
             type: "OBJECT",
             properties: {
               title: { type: "STRING" },
-              message: { type: "STRING" },
-              priority: { type: "STRING", description: "Normal, Important, or Urgent" }
+              chartType: { type: "STRING", description: "bar, line, or doughnut" },
+              labels: { type: "ARRAY", items: { type: "STRING" } },
+              datasets: { type: "ARRAY", items: { type: "OBJECT", properties: { label: { type: "STRING" }, data: { type: "ARRAY", items: { type: "NUMBER" } }, color: { type: "STRING" } } } },
+              tableHeaders: { type: "ARRAY", items: { type: "STRING" } },
+              tableRows: { type: "ARRAY", items: { type: "ARRAY", items: { type: "STRING" } } }
             },
-            required: ["title", "message"]
+            required: ["title"]
           }
-        }
+        },
+        { name: "auto_select_playing_xi", description: "Auto-selects optimal 11-player Playing XI in Firestore (Admin only).", parameters: { type: "OBJECT", properties: {} } },
+        { name: "set_live_bowler", description: "Sets the active bowler in the Live Match Scorer.", parameters: { type: "OBJECT", properties: { bowlerName: { type: "STRING" } }, required: ["bowlerName"] } },
+        { name: "set_live_striker", description: "Sets the batter on strike in the Live Match Scorer.", parameters: { type: "OBJECT", properties: { batterName: { type: "STRING" } }, required: ["batterName"] } },
+        { name: "open_opponent_report", description: "Opens the visual scouting report modal for an opponent team.", parameters: { type: "OBJECT", properties: { teamName: { type: "STRING" } }, required: ["teamName"] } },
+        { name: "switch_portal_tab", description: "Switches portal tab (dashboard, squad, playingxi, matches, livescorer, funds, clubhub, leaderboard, oppanalysis, oppteams).", parameters: { type: "OBJECT", properties: { tabName: { type: "STRING" } }, required: ["tabName"] } },
+        { name: "post_team_notice", description: "Publishes a team notice (Admin only).", parameters: { type: "OBJECT", properties: { title: { type: "STRING" }, message: { type: "STRING" }, priority: { type: "STRING" } }, required: ["title", "message"] } }
       ]
     }];
 
     async function runGeminiTool(name, args = {}) {
       if (name === "auto_select_playing_xi") {
-        if (!isAdmin) return { ok: false, error: "Admin permissions required to update Playing XI." };
+        if (!isAdmin) return { ok: false, error: "Admin permissions required." };
         const fit = players.filter(p => p.status !== "Injured"), pool = fit.length >= 11 ? fit : [...players];
-        if (!pool.length) return { ok: false, error: "Squad is empty." };
+        if (!pool.length) return { ok: false, error: "Squad empty." };
         const score = (p) => (p.tier === "Main Squad" ? 25 : 0) + (parseFloat(calcBatAvg(p)) || 0) * 1.4 + (parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0) * 0.25 + (p.wickets || 0) * 5 + (p.catches || 0) * 3 + (p.stumpings || 0) * 5;
-        const picked = new Set();
-        const wks = [...pool].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper").sort((a, b) => score(b) - score(a));
+        const picked = new Set(), wks = [...pool].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper").sort((a, b) => score(b) - score(a));
         if (wks[0]) picked.add(wks[0].id);
-        const bwls = [...pool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder").sort((a, b) => score(b) - score(a));
-        for (const b of bwls) { if (picked.size >= 5) break; picked.add(b.id); }
+        for (const b of [...pool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder").sort((a, b) => score(b) - score(a))) { if (picked.size >= 5) break; picked.add(b.id); }
         for (const p of [...pool].sort((a, b) => score(b) - score(a))) { if (picked.size >= 11) break; picked.add(p.id); }
         const batch = writeBatch(db);
         players.forEach(p => { const shouldIn = picked.has(p.id); if (Boolean(p.inPlayingXI) !== shouldIn) batch.update(doc(db, "players", p.id), { inPlayingXI: shouldIn }); });
-        await batch.commit();
-        const names = players.filter(p => picked.has(p.id)).map(p => p.name);
-        showToast("Gemini AI updated Playing XI!");
-        return { ok: true, selectedXI: names };
+        await batch.commit(); showToast("Gemini AI updated Playing XI!");
+        return { ok: true, selectedXI: players.filter(p => picked.has(p.id)).map(p => p.name) };
       }
-
       if (name === "set_live_bowler") {
-        if (!activeLiveData || !activeLiveCode) return { ok: false, error: "No match open in Live Scorer. Open the match in Live Scorer first." };
+        if (!activeLiveData || !activeLiveCode) return { ok: false, error: "Open a match in Live Scorer first." };
         const m = JSON.parse(JSON.stringify(activeLiveData)), inn = m.innings === 1 ? m.inn1 : m.inn2, bName = String(args.bowlerName || "").trim();
-        if (!bName) return { ok: false, error: "Missing bowlerName." };
         inn.currentBowler = bName;
-        if (!inn.bowling.some(b => b.name.toLowerCase() === bName.toLowerCase())) {
-          inn.bowling.push({ name: bName, overs: 0, maidens: 0, conceded: 0, wickets: 0, dots: 0, wd: 0, nb: 0, overRuns: 0, legalBallsInOver: 0 });
-        }
-        await pushLiveUpdate(m);
-        showToast(`${bName} set as Live Bowler!`);
+        if (!inn.bowling.some(b => b.name.toLowerCase() === bName.toLowerCase())) inn.bowling.push({ name: bName, overs: 0, maidens: 0, conceded: 0, wickets: 0, dots: 0, wd: 0, nb: 0, overRuns: 0, legalBallsInOver: 0 });
+        await pushLiveUpdate(m); showToast(`${bName} set as Live Bowler!`);
         return { ok: true, currentBowler: bName };
       }
-
       if (name === "set_live_striker") {
-        if (!activeLiveData || !activeLiveCode) return { ok: false, error: "No match open in Live Scorer." };
+        if (!activeLiveData || !activeLiveCode) return { ok: false, error: "Open a match in Live Scorer first." };
         const m = JSON.parse(JSON.stringify(activeLiveData)), inn = m.innings === 1 ? m.inn1 : m.inn2, sName = String(args.batterName || "").trim();
-        if (!sName) return { ok: false, error: "Missing batterName." };
         inn.striker = sName;
-        if (!inn.batting.some(b => b.name.toLowerCase() === sName.toLowerCase())) {
-          inn.batting.push({ name: sName, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: true, status: "not out" });
-        }
-        await pushLiveUpdate(m);
-        showToast(`${sName} set as Striker!`);
+        if (!inn.batting.some(b => b.name.toLowerCase() === sName.toLowerCase())) inn.batting.push({ name: sName, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: true, status: "not out" });
+        await pushLiveUpdate(m); showToast(`${sName} set as Striker!`);
         return { ok: true, striker: sName };
       }
-
       if (name === "open_opponent_report") {
-        const qName = String(args.teamName || "").toLowerCase();
-        const rep = savedOpponents.find(o => (o.teamName || "").toLowerCase().includes(qName) || qName.includes((o.teamName || "").toLowerCase()));
-        if (!rep) return { ok: false, error: `No saved scouting report found matching "${args.teamName}".` };
-        viewSavedOpponentReport(rep.id);
-        return { ok: true, openedReport: rep.teamName };
+        const qName = String(args.teamName || "").toLowerCase(), rep = savedOpponents.find(o => (o.teamName || "").toLowerCase().includes(qName) || qName.includes((o.teamName || "").toLowerCase()));
+        if (!rep) return { ok: false, error: `No scouting report found for "${args.teamName}".` };
+        viewSavedOpponentReport(rep.id); return { ok: true, openedReport: rep.teamName };
       }
-
-      if (name === "switch_portal_tab") {
-        sfccSwitchTabByName(args.tabName);
-        return { ok: true, switchedTo: args.tabName };
-      }
-
+      if (name === "switch_portal_tab") { sfccSwitchTabByName(args.tabName); return { ok: true, switchedTo: args.tabName }; }
       if (name === "post_team_notice") {
-        if (!isAdmin) return { ok: false, error: "Admin permissions required to post notices." };
+        if (!isAdmin) return { ok: false, error: "Admin permissions required." };
         await addDoc(noticesCol, { title: args.title, message: args.message, priority: args.priority || "Normal", createdAt: Date.now() });
-        showToast("Notice published by Gemini AI!");
-        return { ok: true, published: args.title };
+        showToast("Notice published!"); return { ok: true, published: args.title };
       }
-
       return { ok: false, error: "Unknown tool." };
     }
 
     async function callGeminiAgent(userText) {
-      const apiKey = getActiveGeminiKey();
-      const model = getActiveGeminiModel();
-      if (!apiKey) {
-        $("aiSettingsPanel").classList.add("open");
-        return {
-          text: "🔑 **Gemini API Key Needed**\nPlease paste your free Gemini API key in the **⚙️ Settings** panel above (get one free at `aistudio.google.com/apikey`) and click **Save Key** to activate full Gemini AI reasoning & tool execution!"
-        };
-      }
+      const apiKey = getActiveGeminiKey(), model = getActiveGeminiModel();
+      if (!apiKey) { $("aiSettingsPanel").classList.add("open"); return { text: "🔑 **Gemini API Key Needed**\nPaste your free Gemini API key in the **⚙️ Settings** panel above and click **Save Key**!" }; }
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const contents = aiChatHistory
-        .slice(-14)
-        .filter(m => m.text)
-        .map(m => ({ role: m.sender === "user" ? "user" : "model", parts: [{ text: m.text }] }));
-
-      const executedTools = [];
+      const contents = aiChatHistory.slice(-14).filter(m => m.text).map(m => ({ role: m.sender === "user" ? "user" : "model", parts: [{ text: m.text }] }));
+      const executedTools = [], visuals = [];
       let loopCount = 0;
 
       while (loopCount < 4) {
         loopCount++;
         const resp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: buildLivePortalSystemPrompt() }] },
-            contents,
-            tools: GEMINI_TOOLS,
-            generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
-          })
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: buildLivePortalSystemPrompt() }] }, contents, tools: GEMINI_TOOLS, generationConfig: { temperature: 0.7, maxOutputTokens: 1400 } })
         });
-
         const data = await resp.json();
         if (!resp.ok) {
           const errMsg = data?.error?.message || `Gemini API Error (${resp.status})`;
           if (/no longer available|not found/i.test(errMsg) && model !== "gemini-3.5-flash-lite") {
-            localStorage.setItem(AI_MODEL_STORAGE, "gemini-3.5-flash-lite");
-            updateAiHeaderModel();
+            localStorage.setItem(AI_MODEL_STORAGE, "gemini-3.5-flash-lite"); updateAiHeaderModel();
             return callGeminiAgent(userText);
           }
           throw new Error(errMsg);
         }
-
-        const candidate = data?.candidates?.[0];
-        const parts = candidate?.content?.parts || [];
-        const fnCalls = parts.filter(p => p.functionCall);
-
+        const parts = data?.candidates?.[0]?.content?.parts || [], fnCalls = parts.filter(p => p.functionCall);
         if (fnCalls.length > 0) {
           contents.push({ role: "model", parts });
           const responseParts = [];
           for (const part of fnCalls) {
             const { name, args } = part.functionCall;
-            const result = await runGeminiTool(name, args || {});
-            executedTools.push(`⚡ ${name}${result.ok ? " ✓" : " ✗"}`);
-            responseParts.push({ functionResponse: { name, response: { result } } });
+            if (name === "render_visual_insight") {
+              visuals.push(args || {}); executedTools.push("📊 Visual Chart/Table");
+              responseParts.push({ functionResponse: { name, response: { result: { ok: true, rendered: args?.title } } } });
+            } else {
+              const result = await runGeminiTool(name, args || {});
+              executedTools.push(`⚡ ${name}${result.ok ? " ✓" : " ✗"}`);
+              responseParts.push({ functionResponse: { name, response: { result } } });
+            }
           }
           contents.push({ role: "user", parts: responseParts });
           continue;
         }
-
-        const textReply = parts.map(p => p.text || "").join("\n").trim();
-        return {
-          text: textReply || "I'm ready, Captain—how can I help?",
-          toolsUsed: executedTools
-        };
+        return { text: parts.map(p => p.text || "").join("\n").trim() || "Ready, Captain!", toolsUsed: executedTools, visuals };
       }
-
-      return { text: "Action completed!", toolsUsed: executedTools };
+      return { text: "Analysis ready!", toolsUsed: executedTools, visuals };
     }
 
-    function toggleAiDrawer(forceOpen) {
-      const dr = $("aiDrawer"); if (!dr) return;
-      const open = typeof forceOpen === "boolean" ? forceOpen : !dr.classList.contains("open");
-      dr.classList.toggle("open", open);
-      if (open) { renderAiMessages(); updateAiHeaderModel(); $("aiInput")?.focus(); }
-    }
+    function toggleAiDrawer(forceOpen) { const dr = $("aiDrawer"); if (!dr) return; const open = typeof forceOpen === "boolean" ? forceOpen : !dr.classList.contains("open"); dr.classList.toggle("open", open); if (open) { renderAiMessages(); updateAiHeaderModel(); $("aiInput")?.focus(); } }
 
     async function submitAiAgentMessage(text) {
       const clean = String(text || "").trim(); if (!clean) return;
-      aiChatHistory.push({ sender: "user", text: clean });
-      saveAiChat();
-      renderAiMessages();
-
-      const msgBox = $("aiMessages"), sendBtn = $("aiSendBtn");
-      const typing = document.createElement("div");
-      typing.className = "ai-typing";
-      typing.textContent = `🤖 ${getActiveGeminiModel()} is thinking...`;
-      msgBox.appendChild(typing);
-      msgBox.scrollTop = msgBox.scrollHeight;
-      if (sendBtn) sendBtn.disabled = true;
-
+      aiChatHistory.push({ sender: "user", text: clean }); saveAiChat(); renderAiMessages();
+      const msgBox = $("aiMessages"), sendBtn = $("aiSendBtn"), typing = document.createElement("div");
+      typing.className = "ai-typing"; typing.textContent = `🤖 ${getActiveGeminiModel()} is analyzing live data & visuals...`;
+      msgBox.appendChild(typing); msgBox.scrollTop = msgBox.scrollHeight; if (sendBtn) sendBtn.disabled = true;
       try {
         const res = await callGeminiAgent(clean);
-        aiChatHistory.push({ sender: "ai", text: res.text, toolsUsed: res.toolsUsed || [] });
+        aiChatHistory.push({ sender: "ai", text: res.text, toolsUsed: res.toolsUsed || [], visuals: res.visuals || [] });
       } catch (err) {
         aiChatHistory.push({ sender: "ai", text: `⚠️ **Gemini Error:** ${err.message}` });
       } finally {
-        if (sendBtn) sendBtn.disabled = false;
-        saveAiChat();
-        renderAiMessages();
+        if (sendBtn) sendBtn.disabled = false; saveAiChat(); renderAiMessages();
       }
     }
 
     function renderAiMessages() {
       const box = $("aiMessages"); if (!box) return;
+      aiChatCharts.forEach(c => { try { c.destroy(); } catch {} }); aiChatCharts = [];
       box.innerHTML = "";
+      const palette = ["#0284c7", "#10b981", "#e11d48", "#f59e0b", "#7c3aed", "#ec4899"];
+
       aiChatHistory.forEach(msg => {
-        const el = document.createElement("div");
-        el.className = `ai-msg ${msg.sender}`;
+        const el = document.createElement("div"); el.className = `ai-msg ${msg.sender}`;
         const body = document.createElement("div");
-        body.innerHTML = esc(msg.text)
-          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-          .replace(/`([^`]+)`/g, "<code>$1</code>");
+        body.innerHTML = esc(msg.text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
         el.appendChild(body);
+
+        if (msg.visuals && msg.visuals.length) {
+          msg.visuals.forEach((v, vIdx) => {
+            if (v.tableHeaders?.length && v.tableRows?.length) {
+              const tw = document.createElement("div"); tw.className = "ai-table-wrap";
+              tw.innerHTML = `<table><thead><tr>${v.tableHeaders.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${v.tableRows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+              el.appendChild(tw);
+            }
+            if (v.labels?.length && v.datasets?.length) {
+              const card = document.createElement("div"); card.className = "ai-chart-card";
+              const cid = `aiChart_${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${vIdx}`;
+              card.innerHTML = `<h5>${esc(v.title || "Visual Analysis")}</h5><div class="ai-chart-wrap"><canvas id="${cid}"></canvas></div>`;
+              el.appendChild(card);
+              setTimeout(() => {
+                const ctx = document.getElementById(cid)?.getContext("2d"); if (!ctx) return;
+                aiChatCharts.push(new Chart(ctx, {
+                  type: (v.chartType || "bar").toLowerCase(),
+                  data: { labels: v.labels, datasets: v.datasets.map((ds, i) => ({ label: ds.label || "Value", data: ds.data || [], backgroundColor: v.chartType === "doughnut" ? palette : (ds.color || palette[i % palette.length]), borderColor: v.chartType === "line" ? (ds.color || palette[i % palette.length]) : "#ffffff", borderWidth: v.chartType === "line" ? 2.5 : 1, borderRadius: v.chartType === "bar" ? 5 : 0, tension: 0.25 })) },
+                  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10, weight: "bold" } } } } }
+                }));
+              }, 30);
+            }
+          });
+        }
+
         if (msg.toolsUsed && msg.toolsUsed.length) {
           const wrap = document.createElement("div");
-          msg.toolsUsed.forEach(t => {
-            const b = document.createElement("span");
-            b.className = "ai-tool-badge";
-            b.style.marginRight = "6px";
-            b.textContent = t;
-            wrap.appendChild(b);
-          });
+          msg.toolsUsed.forEach(t => { const b = document.createElement("span"); b.className = "ai-tool-badge"; b.style.marginRight = "6px"; b.textContent = t; wrap.appendChild(b); });
           el.appendChild(wrap);
         }
         box.appendChild(el);
@@ -5313,42 +5115,19 @@ ${JSON.stringify(recentMatches)}`;
     $("aiFabBtn")?.addEventListener("click", () => toggleAiDrawer());
     $("topAiAgentBtn")?.addEventListener("click", () => toggleAiDrawer(true));
     $("aiCloseBtn")?.addEventListener("click", () => toggleAiDrawer(false));
-    $("aiClearBtn")?.addEventListener("click", () => {
-      aiChatHistory = [{ sender: "ai", text: "Chat cleared! What's the call, Captain?" }];
-      saveAiChat(); renderAiMessages();
-    });
-    $("aiSettingsBtn")?.addEventListener("click", () => {
-      const p = $("aiSettingsPanel");
-      p.classList.toggle("open");
-      if (p.classList.contains("open")) {
-        setVal("aiGeminiKeyInput", getActiveGeminiKey());
-        setVal("aiGeminiModelSelect", getActiveGeminiModel());
-      }
-    });
+    $("aiExpandBtn")?.addEventListener("click", () => $("aiDrawer")?.classList.toggle("expanded"));
+    $("aiClearBtn")?.addEventListener("click", () => { aiChatHistory = [{ sender: "ai", text: "Chat cleared! What's the call, Captain?" }]; saveAiChat(); renderAiMessages(); });
+    $("aiSettingsBtn")?.addEventListener("click", () => { const p = $("aiSettingsPanel"); p.classList.toggle("open"); if (p.classList.contains("open")) { setVal("aiGeminiKeyInput", getActiveGeminiKey()); setVal("aiGeminiModelSelect", getActiveGeminiModel()); } });
     $("aiCloseSettingsBtn")?.addEventListener("click", () => $("aiSettingsPanel").classList.remove("open"));
     $("aiSaveSettingsBtn")?.addEventListener("click", async () => {
-      const key = $("aiGeminiKeyInput").value.trim();
-      const model = $("aiGeminiModelSelect").value;
-      const scope = $("aiKeyScopeSelect")?.value || "local";
+      const key = $("aiGeminiKeyInput").value.trim(), model = $("aiGeminiModelSelect").value, scope = $("aiKeyScopeSelect")?.value || "local";
       if (!key) return showToast("Enter a Gemini API Key first.");
-      localStorage.setItem(AI_KEY_STORAGE, key);
-      localStorage.setItem(AI_MODEL_STORAGE, model);
-      if (scope === "club" && isAdmin) {
-        try { await setDoc(aiSettingsDoc, { apiKey: key, model, updatedAt: Date.now() }, { merge: true }); }
-        catch (err) { showToast("Saved locally (Firestore sync failed: " + err.message + ")"); }
-      }
-      $("aiSettingsPanel").classList.remove("open");
-      updateAiHeaderModel();
-      showToast("Gemini AI Plugin configured!");
+      localStorage.setItem(AI_KEY_STORAGE, key); localStorage.setItem(AI_MODEL_STORAGE, model);
+      if (scope === "club" && isAdmin) { try { await setDoc(aiSettingsDoc, { apiKey: key, model, updatedAt: Date.now() }, { merge: true }); } catch (err) { showToast("Saved locally (Firestore sync failed: " + err.message + ")"); } }
+      $("aiSettingsPanel").classList.remove("open"); updateAiHeaderModel(); showToast("Gemini AI Plugin configured!");
     });
     document.querySelectorAll(".ai-chip").forEach(chip => chip.addEventListener("click", () => submitAiAgentMessage(chip.dataset.prompt)));
-    $("aiChatForm")?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const inp = $("aiInput"), val = inp.value.trim();
-      if (!val) return;
-      inp.value = "";
-      submitAiAgentMessage(val);
-    });
+    $("aiChatForm")?.addEventListener("submit", (e) => { e.preventDefault(); const inp = $("aiInput"), val = inp.value.trim(); if (!val) return; inp.value = ""; submitAiAgentMessage(val); });
     renderAiMessages();
   </script>
 </body>
