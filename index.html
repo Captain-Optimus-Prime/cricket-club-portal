@@ -477,6 +477,92 @@
     .cel-big { font-family:'Teko',sans-serif; font-size:70px; line-height:0.9; font-weight:800; }
     @keyframes popFlash { from { opacity:0; transform:scale(0.75); } to { opacity:1; transform:scale(1); } }
     @media (max-width:720px) { .ls-vs-row, .crease-grid, .score-pad { grid-template-columns:1fr 1fr; } }
+  /* =====================================================================
+       🤖 SFCC AGENTIC AI CRICKET TACTICIAN CHATBOT
+       ===================================================================== */
+    .ai-fab {
+      position: fixed; bottom: 22px; right: 22px; z-index: 250;
+      background: linear-gradient(135deg, #7c3aed, #0284c7);
+      color: #fff; border: 2px solid rgba(255,255,255,0.28); border-radius: 999px;
+      padding: 12px 20px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 12px 30px rgba(124, 58, 237, 0.4);
+      display: inline-flex; align-items: center; gap: 8px; transition: transform 0.16s ease;
+    }
+    .ai-fab:hover { transform: translateY(-2px); }
+
+    .ai-drawer {
+      position: fixed; bottom: 82px; right: 22px; z-index: 265;
+      width: 440px; max-width: calc(100vw - 24px);
+      height: 610px; max-height: calc(100vh - 108px);
+      background: var(--glass); backdrop-filter: blur(20px);
+      border: 1.5px solid var(--violet); border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .ai-drawer.open { display: flex; animation: fadeIn 0.18s ease; }
+
+    .ai-drawer-head {
+      padding: 13px 16px;
+      background: linear-gradient(135deg, #4c1d95, #0369a1);
+      color: #ffffff;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .ai-live-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+      background: #10b981; margin-right: 6px; box-shadow: 0 0 8px #10b981;
+    }
+    .ai-quick-bar {
+      padding: 8px 12px; background: rgba(128,128,128,0.08);
+      border-bottom: 1px solid var(--border);
+      display: flex; gap: 6px; overflow-x: auto; white-space: nowrap;
+    }
+    .ai-chip {
+      background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; flex-shrink: 0; transition: 0.15s;
+    }
+    .ai-chip:hover { border-color: var(--violet); color: var(--violet); }
+
+    .ai-messages {
+      flex: 1; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .ai-msg {
+      max-width: 92%; padding: 10px 13px; border-radius: 13px;
+      font-size: 13px; line-height: 1.5; white-space: pre-wrap;
+    }
+    .ai-msg.user {
+      align-self: flex-end; background: linear-gradient(135deg, #0284c7, #059669);
+      color: #ffffff; border-bottom-right-radius: 4px;
+    }
+    .ai-msg.ai {
+      align-self: flex-start; background: var(--input-bg);
+      border: 1px solid var(--border); color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .ai-msg-actions {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .ai-act-btn {
+      background: rgba(5, 150, 105, 0.14); border: 1px solid var(--emerald);
+      color: var(--emerald); border-radius: 8px; padding: 5px 10px;
+      font-size: 11.5px; font-weight: 800; cursor: pointer; transition: 0.15s;
+    }
+    .ai-act-btn:hover { background: var(--emerald); color: #ffffff; }
+    .ai-act-btn.violet {
+      background: rgba(124, 58, 237, 0.14); border-color: var(--violet); color: var(--violet);
+    }
+    .ai-act-btn.violet:hover { background: var(--violet); color: #ffffff; }
+
+    .ai-input-bar {
+      padding: 10px 12px; border-top: 1px solid var(--border);
+      background: var(--sidebar-bg); display: flex; gap: 8px; align-items: center;
+    }
+    .ai-typing { font-size: 12px; color: var(--muted); font-style: italic; }
+    @media (max-width: 640px) {
+      .ai-drawer { right: 10px; bottom: 76px; width: calc(100vw - 20px); }
+    }
   </style>
 </head>
 <body class="daylight">
@@ -595,6 +681,7 @@
         <div class="topbar-right">
           <a id="topChLink" href="#" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="display:none;background:#ff5722;color:#fff;border-color:#ff5722;">🏏 CricHeroes</a>
           <button class="btn btn-glass btn-sm theme-toggle-btn">🌙 Night</button>
+          <button type="button" class="btn btn-sm" id="topAiAgentBtn" style="background:linear-gradient(135deg,#7c3aed,#0284c7);color:#fff;">🤖 SFCC AI Agent</button>
 
           <!-- USER DROPDOWN PROFILE -->
           <div class="user-menu-wrap" id="userMenuWrap">
@@ -1092,6 +1179,36 @@
         <div id="liveConsoleView" style="display:none;"></div>
       </section>
     </main>
+    <!-- FLOATING AGENTIC AI CHATBOT WIDGET -->
+    <button type="button" class="ai-fab" id="aiFabBtn">
+      <span>🤖</span>
+      <span>SFCC AI Agent</span>
+    </button>
+
+    <aside id="aiDrawer" class="ai-drawer" aria-label="SFCC AI Tactician Agent">
+      <div class="ai-drawer-head">
+        <div>
+          <div style="font-weight:800;font-size:14.5px;"><span class="ai-live-dot"></span>🤖 SFCC AI Agent</div>
+          <div style="font-size:11px;opacity:0.88;">Real-Time Tactician • Live Match + Squad + Scouting Vault</div>
+        </div>
+        <button type="button" class="btn btn-sm" id="aiCloseBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;">✕</button>
+      </div>
+
+      <div class="ai-quick-bar">
+        <button type="button" class="ai-chip" data-prompt="Who should bowl the next over? Check quota and consecutive-over rules.">Next Bowler?</button>
+        <button type="button" class="ai-chip" data-prompt="Who should be the next batter based on RRR and collapse risk?">Next Batter?</button>
+        <button type="button" class="ai-chip" data-prompt="Recommend our opening batters and opening bowler">Openers?</button>
+        <button type="button" class="ai-chip" data-prompt="Who should be our wicketkeeper?">Wicketkeeper?</button>
+        <button type="button" class="ai-chip" data-prompt="Give me a live winning strategy cross-checked with our Opponent Scouting Vault">Win Strategy</button>
+      </div>
+
+      <div id="aiMessages" class="ai-messages"></div>
+
+      <form class="ai-input-bar" id="aiChatForm">
+        <input id="aiInput" type="text" placeholder="Ask openers, WK, next bowler, next batter, strategy..." autocomplete="off" style="flex:1;" />
+        <button type="submit" class="btn btn-sm" style="background:linear-gradient(135deg,#7c3aed,#0284c7);color:#fff;">Send</button>
+      </form>
+    </aside>
   </div>
 
   <!-- MODAL: EXCEL SCORECARD & MATCH STATS IMPORT (INCLUDES CT, ST, RO FOR BOTH RUNOUT NAMES) -->
@@ -4927,6 +5044,585 @@
       localStorage.removeItem("sfcc_active_live_code");
       showToast("Review live match stats and click Save!");
     };
+    // =========================================================================
+    // 🤖 ADVANCED AGENTIC AI CRICKET TACTICIAN (SFCC AI AGENT)
+    // =========================================================================
+    const AI_CHAT_STORAGE = "sfcc_ai_chat_history_v1";
+    let aiChatHistory = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(AI_CHAT_STORAGE) || "null");
+      if (Array.isArray(saved) && saved.length) aiChatHistory = saved;
+    } catch {}
+
+    if (!aiChatHistory.length) {
+      aiChatHistory = [{
+        sender: "ai",
+        text: "Hello Captain! I am **🤖 SFCC AI Agent** — wired live into your **Team Roster**, **Playing XI**, **Live Match Scorer**, and **Opponent Scouting Vault**.\n\nAsk me in real time about:\n• Opening batters & opening bowler\n• Wicketkeeper selection\n• Next over bowler (strictly enforcing max-over quota & no-consecutive-over rules)\n• Next batter based on RRR & collapse risk\n• Live winning strategy cross-checked with your Opponent Scouting Vault",
+        actions: [
+          { label: "⚡ Auto-Select Optimal Playing XI", type: "AUTO_XI" },
+          { label: "🧠 Audit Live Strategy + Scouting Vault", type: "PROMPT", payload: "Give me a live winning strategy cross-checked with our Opponent Scouting Vault", variant: "violet" }
+        ]
+      }];
+    }
+
+    function saveAiChat() {
+      try { localStorage.setItem(AI_CHAT_STORAGE, JSON.stringify(aiChatHistory.slice(-30))); } catch {}
+    }
+
+    function sfccSwitchTabByName(tabName) {
+      const btn = document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+      if (btn) btn.click();
+    }
+
+    function getMatchingOpponentReport() {
+      if (!savedOpponents || !savedOpponents.length) return null;
+      if (activeLiveData) {
+        const oppName = isOurTeamName(activeLiveData.team1) ? activeLiveData.team2 : activeLiveData.team1;
+        const hit = savedOpponents.find(o => {
+          const a = (o.teamName || "").toLowerCase();
+          const b = (oppName || "").toLowerCase();
+          return a && b && (a.includes(b) || b.includes(a));
+        });
+        if (hit) return hit;
+      }
+      const upcoming = matches.find(m => m.result === "Upcoming");
+      if (upcoming) {
+        const hit = savedOpponents.find(o => {
+          const a = (o.teamName || "").toLowerCase();
+          const b = (upcoming.opponent || "").toLowerCase();
+          return a && b && (a.includes(b) || b.includes(a));
+        });
+        if (hit) return hit;
+      }
+      return savedOpponents[0];
+    }
+
+    function getLiveMatchContext() {
+      const m = activeLiveData && activeLiveData.status === "live"
+        ? activeLiveData
+        : activeLiveMatches.find(x => x.status === "live") || null;
+      if (!m) return null;
+
+      const innKey = m.innings === 1 ? "inn1" : "inn2";
+      const inn = m[innKey];
+      const maxOvers = Number(m.maxOvers || 20);
+      const maxPerBowler = Number(m.maxPerBowler || 4);
+      const ballsBowled = oversToBalls(inn.overs);
+      const totalBalls = maxOvers * 6;
+      const remBalls = Math.max(0, totalBalls - ballsBowled);
+      const crr = ballsBowled > 0 ? (inn.runs / (ballsBowled / 6)) : 0;
+      const target = m.innings === 2 ? (m.inn1.runs + 1) : 0;
+      const runsNeeded = target ? Math.max(0, target - inn.runs) : 0;
+      const rrr = (target && remBalls > 0) ? (runsNeeded / (remBalls / 6)) : 0;
+
+      // Identify the bowler who bowled the last completed over from commentary + currentBowler
+      let prevOverBowler = "";
+      const comm = inn.commentary || [];
+      const currentOverIdx = Math.floor(ballsBowled / 6);
+      const overEndedJustNow = ballsBowled > 0 && ballsBowled % 6 === 0;
+      if (overEndedJustNow) {
+        prevOverBowler = inn.currentBowler || "";
+      } else if (currentOverIdx > 0) {
+        const targetPrefix = `${currentOverIdx - 1}.`;
+        const prevLine = [...comm].reverse().find(c => c.startsWith(targetPrefix) && c.includes(" to "));
+        if (prevLine) {
+          const matchB = prevLine.match(/^\d+\.\d+:\s*(.+?)\s+to\s+/);
+          if (matchB) prevOverBowler = matchB[1].trim();
+        }
+      }
+
+      return { m, innKey, inn, maxOvers, maxPerBowler, ballsBowled, remBalls, crr, target, runsNeeded, rrr, prevOverBowler, overEndedJustNow };
+    }
+
+    function computeOptimalXIIds() {
+      const fitPlayers = players.filter(p => p.status !== "Injured");
+      const pool = fitPlayers.length >= 11 ? fitPlayers : [...players];
+      if (!pool.length) return [];
+
+      const scorePlayer = (p) => {
+        const avg = parseFloat(calcBatAvg(p)) || 0;
+        const sr = parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0;
+        const econ = parseFloat(calcEcon(p.conceded || 0, p.overs || 0)) || 8;
+        const fieldPts = (p.catches || 0) * 3 + (p.stumpings || 0) * 5 + (p.runOuts || 0) * 4;
+        const tierBonus = (p.tier || "Main Squad") === "Main Squad" ? 25 : 0;
+        return tierBonus + avg * 1.4 + sr * 0.25 + (p.wickets || 0) * 5 - (p.overs > 0 ? econ * 1.5 : 0) + fieldPts + (p.potm || 0) * 10;
+      };
+
+      const selected = new Set();
+      // 1. Ensure best Wicket-Keeper
+      const keepers = [...pool].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper")
+        .sort((a, b) => scorePlayer(b) - scorePlayer(a));
+      if (keepers[0]) selected.add(keepers[0].id);
+
+      // 2. Ensure at least 5 bowling options
+      const bowlers = [...pool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
+        .sort((a, b) => scorePlayer(b) - scorePlayer(a));
+      for (const b of bowlers) {
+        if (selected.size >= 5) break;
+        selected.add(b.id);
+      }
+
+      // 3. Fill remaining up to 11 with highest overall impact
+      const rankedAll = [...pool].sort((a, b) => scorePlayer(b) - scorePlayer(a));
+      for (const p of rankedAll) {
+        if (selected.size >= 11) break;
+        selected.add(p.id);
+      }
+      return [...selected];
+    }
+
+    function recommendOpenersAndKeeper() {
+      const xi = players.filter(p => p.inPlayingXI);
+      const pool = xi.length >= 6 ? xi : players.filter(p => p.status !== "Injured");
+      const opp = getMatchingOpponentReport();
+      const oppBatWeak = opp ? JSON.stringify(opp.dismissals || {}).toLowerCase() : "";
+
+      const openers = [...pool].sort((a, b) => {
+        const aOpen = ((a.batPos || "").includes("Opener") || (a.role || "").includes("Opening")) ? 40 : 0;
+        const bOpen = ((b.batPos || "").includes("Opener") || (b.role || "").includes("Opening")) ? 40 : 0;
+        const aScore = aOpen + (parseFloat(calcBatAvg(a)) || 0) * 1.5 + (parseFloat(calcSR(a.runs || 0, a.balls || 0)) || 0) * 0.4;
+        const bScore = bOpen + (parseFloat(calcBatAvg(b)) || 0) * 1.5 + (parseFloat(calcSR(b.runs || 0, b.balls || 0)) || 0) * 0.4;
+        return bScore - aScore;
+      }).slice(0, 2);
+
+      const openBowlers = [...pool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
+        .sort((a, b) => {
+          const aFast = /fast|medium/i.test(a.bowlStyle || "") ? 20 : 8;
+          const bFast = /fast|medium/i.test(b.bowlStyle || "") ? 20 : 8;
+          const aEcon = a.overs > 0 ? parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) : 7.5;
+          const bEcon = b.overs > 0 ? parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) : 7.5;
+          return (bFast + (b.wickets || 0) * 2 - bEcon * 2) - (aFast + (a.wickets || 0) * 2 - aEcon * 2);
+        });
+
+      const keepers = [...pool].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper" || (p.stumpings || 0) > 0)
+        .sort((a, b) => ((b.stumpings || 0) * 8 + (b.catches || 0) * 3 + (b.runs || 0) * 0.1) - ((a.stumpings || 0) * 8 + (a.catches || 0) * 3 + (a.runs || 0) * 0.1));
+
+      return { openers, openBowler: openBowlers[0] || null, keeper: keepers[0] || null, opp, oppBatWeak };
+    }
+
+    function recommendNextOverBowler() {
+      const ctx = getLiveMatchContext();
+      const opp = getMatchingOpponentReport();
+      const xi = players.filter(p => p.inPlayingXI);
+      const squadPool = xi.length >= 6 ? xi : players.filter(p => p.status !== "Injured");
+
+      if (ctx) {
+        const { m, inn, maxOvers, maxPerBowler, ballsBowled, prevOverBowler } = ctx;
+        const nextOv = Math.floor(ballsBowled / 6) + 1;
+        const phase = nextOv <= Math.ceil(maxOvers * 0.3) ? "Powerplay" : nextOv <= Math.ceil(maxOvers * 0.75) ? "Middle Overs" : "Death Overs";
+        const sfccBowling = isOurTeamName(inn.bowlTeamName);
+
+        // Build candidate list from live bowling + squad/team1-team2 list
+        const nameSet = new Set();
+        (inn.bowling || []).forEach(b => nameSet.add(b.name));
+        if (sfccBowling) {
+          squadPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
+            .forEach(p => nameSet.add(p.name));
+        } else {
+          const oppSq = isOurTeamName(m.team1) ? m.squad2 : m.squad1;
+          (oppSq || []).forEach(n => nameSet.add(n));
+        }
+
+        const excluded = [];
+        const eligible = [];
+
+        nameSet.forEach(bName => {
+          const liveStats = (inn.bowling || []).find(b => b.name.toLowerCase() === bName.toLowerCase()) || { name: bName, overs: 0, conceded: 0, wickets: 0, dots: 0 };
+          const ovBalls = oversToBalls(liveStats.overs);
+          const ovDone = Math.floor(ovBalls / 6);
+
+          if (ovBalls >= maxPerBowler * 6) {
+            excluded.push(`${bName} (${liveStats.overs}/${maxPerBowler} ov — Quota Full)`);
+            return;
+          }
+          if (prevOverBowler && bName.toLowerCase() === prevOverBowler.toLowerCase()) {
+            excluded.push(`${bName} (Bowled previous over — Consecutive Over Lock)`);
+            return;
+          }
+
+          const pMeta = players.find(p => p.name.toLowerCase() === bName.toLowerCase());
+          const econ = ovBalls > 0 ? Number(calcEcon(liveStats.conceded, liveStats.overs)) : (pMeta && pMeta.overs > 0 ? Number(calcEcon(pMeta.conceded, pMeta.overs)) : 7.0);
+          let score = (10 - econ) * 4 + (liveStats.wickets * 10) + ((maxPerBowler - ovDone) * 2) + ((liveStats.dots || 0) * 0.6);
+
+          const style = (pMeta?.bowlStyle || "").toLowerCase();
+          if (phase === "Powerplay" && /fast|medium/i.test(style)) score += 12;
+          if (phase === "Middle Overs" && /spin|orthodox|off|leg/i.test(style)) score += 12;
+          if (phase === "Death Overs" && (/fast|medium/i.test(style) || econ <= 7.0)) score += 14;
+
+          eligible.push({
+            name: liveStats.name,
+            oversUsed: liveStats.overs,
+            oversLeft: (maxPerBowler - (ovBalls / 6)).toFixed(1),
+            wickets: liveStats.wickets,
+            econ,
+            style: pMeta?.bowlStyle || "Bowler",
+            score
+          });
+        });
+
+        eligible.sort((a, b) => b.score - a.score);
+        return { live: true, ctx, phase, nextOv, eligible, excluded, opp };
+      }
+
+      // Fallback when no live match is running: rank squad bowlers
+      const bowlers = squadPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder")
+        .map(p => ({
+          name: p.name,
+          style: p.bowlStyle || p.role,
+          wickets: p.wickets || 0,
+          econ: Number(calcEcon(p.conceded || 0, p.overs || 0)) || 7.0,
+          oversUsed: 0,
+          oversLeft: "4.0"
+        }))
+        .sort((a, b) => (b.wickets * 3 - b.econ * 4) - (a.wickets * 3 - a.econ * 4));
+
+      return { live: false, eligible: bowlers, excluded: [], opp };
+    }
+
+    function recommendNextBatter() {
+      const ctx = getLiveMatchContext();
+      const opp = getMatchingOpponentReport();
+      const xi = players.filter(p => p.inPlayingXI);
+      const squadPool = xi.length >= 6 ? xi : players.filter(p => p.status !== "Injured");
+
+      if (ctx) {
+        const { m, inn, maxOvers, rrr, runsNeeded, remBalls } = ctx;
+        const sfccBatting = isOurTeamName(inn.teamName);
+        const alreadyBatted = new Set((inn.batting || []).map(b => b.name.toLowerCase()));
+        const isCollapse = (inn.wickets >= 3 && oversToBalls(inn.overs) < (maxOvers * 6 * 0.55)) || inn.wickets >= 5;
+        const highRRR = rrr >= 9.0 || (remBalls <= 24 && runsNeeded > 30);
+
+        const mode = (isCollapse && !highRRR)
+          ? "Collapse Stabilization (Need Anchor & Strike Rotation)"
+          : highRRR
+            ? "High RRR Acceleration (Need Power-Hitter / Finisher)"
+            : "Balanced Partnership Build";
+
+        let candidates = [];
+        if (sfccBatting) {
+          candidates = squadPool.filter(p => !alreadyBatted.has(p.name.toLowerCase()));
+        } else {
+          const oppSq = isOurTeamName(m.team1) ? m.squad2 : m.squad1;
+          candidates = (oppSq || []).filter(n => !alreadyBatted.has(n.toLowerCase())).map(n => ({ name: n, role: "Batter", runs: 0, balls: 0, matches: 0 }));
+        }
+
+        const ranked = candidates.map(p => {
+          const avg = parseFloat(calcBatAvg(p)) || 20;
+          const sr = parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 120;
+          let score = (isCollapse && !highRRR)
+            ? (avg * 2.0 + sr * 0.3 + ((p.batPos || "").includes("Top") || (p.batPos || "").includes("Middle") ? 15 : 0))
+            : highRRR
+              ? (sr * 1.4 + (p.sixes || 0) * 3 + ((p.role || "").includes("Finisher") ? 20 : 0))
+              : (avg * 1.2 + sr * 0.7);
+          return { p, avg, sr, score };
+        }).sort((a, b) => b.score - a.score);
+
+        return { live: true, ctx, mode, ranked, opp };
+      }
+
+      // No live match: rank top anchors & finishers from squad
+      const ranked = squadPool.map(p => ({
+        p,
+        avg: parseFloat(calcBatAvg(p)) || 0,
+        sr: parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0
+      })).sort((a, b) => (b.avg + b.sr * 0.25) - (a.avg + a.sr * 0.25));
+
+      return { live: false, mode: "Squad Batting Depth Overview", ranked, opp };
+    }
+
+    function generateAiAgentReply(queryText) {
+      const q = queryText.toLowerCase();
+      const actions = [];
+
+      // 1. Opening Batter / Opening Bowler / Wicketkeeper
+      if (q.includes("open") || q.includes("wicketkeeper") || q.includes("keeper") || q.includes("wk")) {
+        const res = recommendOpenersAndKeeper();
+        let text = `🏏 **Opening Pair & Wicketkeeper Recommendation**\n\n`;
+        if (res.openers.length) {
+          text += `• **Opening Batters:** ${res.openers.map(p => `**${p.name}** (${p.batStyle || "Bat"}, Avg ${calcBatAvg(p)}, SR ${calcSR(p.runs || 0, p.balls || 0)})`).join(" & ")}\n`;
+        } else {
+          text += `• **Opening Batters:** Add players to your Team Roster first.\n`;
+        }
+        if (res.openBowler) {
+          text += `• **Opening Bowler:** **${res.openBowler.name}** (${res.openBowler.bowlStyle || res.openBowler.role}, ${res.openBowler.wickets || 0} wkts, Econ ${calcEcon(res.openBowler.conceded || 0, res.openBowler.overs || 0)})\n`;
+          if (getLiveMatchContext()) {
+            actions.push({ label: `🎯 Set ${res.openBowler.name} as Live Bowler`, type: "SET_LIVE_BOWLER", payload: res.openBowler.name });
+          }
+        }
+        if (res.keeper) {
+          text += `• **Wicketkeeper:** **${res.keeper.name}** (${res.keeper.catches || 0} Ct, ${res.keeper.stumpings || 0} St, Avg ${calcBatAvg(res.keeper)})`;
+        } else {
+          text += `• **Wicketkeeper:** No player is currently tagged as WK (\`isWk: Yes\`). Mark your primary keeper in Team & Stats.`;
+        }
+        if (res.opp) {
+          text += `\n\n🕵️ **Opponent Vault Note (${res.opp.teamName}):** Top threat is **${res.opp.batters?.[0]?.name || "Opener"}** — target early movement.`;
+        }
+        actions.push({ label: "⚡ Auto-Select Optimal Playing XI", type: "AUTO_XI" });
+        actions.push({ label: "⭐ Open Playing XI Tab", type: "GO_TAB", payload: "playingxi", variant: "violet" });
+        return { text, actions };
+      }
+
+      // 2. Next Over Bowler (Quota & Consecutive-Over Rules)
+      if (q.includes("bowler") || q.includes("next over") || q.includes("bowl") || q.includes("quota")) {
+        const res = recommendNextOverBowler();
+        if (res.live) {
+          const { ctx, phase, nextOv, eligible, excluded, opp } = res;
+          let text = `🎯 **Next Over Bowler (${ctx.inn.teamName} vs ${ctx.inn.bowlTeamName})**\n`;
+          text += `• **Match Phase:** ${phase} (Over ${nextOv}/${ctx.maxOvers}) • Max Quota: ${ctx.maxPerBowler} overs/bowler\n`;
+          if (excluded.length) {
+            text += `• **Rule Exclusions:** ${excluded.join("; ")}\n`;
+          }
+          if (eligible.length) {
+            const top = eligible[0];
+            text += `\n✅ **Top Pick:** **${top.name}** (${top.style}) — ${top.oversUsed}/${ctx.maxPerBowler} ov bowled (${top.oversLeft} ov left), ${top.wickets} wkts, Econ ${top.econ}.`;
+            actions.push({ label: `🎯 Set ${top.name} as Next Bowler`, type: "SET_LIVE_BOWLER", payload: top.name });
+            if (eligible[1]) {
+              text += `\n🔄 **Backup:** **${eligible[1].name}** (${eligible[1].oversUsed}/${ctx.maxPerBowler} ov, Econ ${eligible[1].econ}).`;
+              actions.push({ label: `🔄 Use Backup: ${eligible[1].name}`, type: "SET_LIVE_BOWLER", payload: eligible[1].name, variant: "violet" });
+            }
+          } else {
+            text += `\n⚠️ No eligible bowlers found under the ${ctx.maxPerBowler}-over quota and consecutive-over rules!`;
+          }
+          if (opp && opp.strategies?.batting?.length) {
+            text += `\n\n🕵️ **Scouting Cross-Check (${opp.teamName}):**\n${opp.strategies.batting[0].replace(/<[^>]+>/g, "")}`;
+          }
+          return { text, actions };
+        } else {
+          let text = `🎯 **Bowler Selection Plan (No Live Match Active)**\n`;
+          text += `Rule Reminder: Max **4 overs/bowler** in T20 and **no consecutive overs**.\n\n`;
+          if (res.eligible.length) {
+            text += `• **Best Strike/Econ Bowlers:** ${res.eligible.slice(0, 3).map((b, i) => `${i + 1}. **${b.name}** (${b.style}, ${b.wickets} wkts, Econ ${b.econ})`).join("\n")}`;
+          }
+          actions.push({ label: "📡 Open Live Scorer", type: "GO_TAB", payload: "livescorer" });
+          return { text, actions };
+        }
+      }
+
+      // 3. Next Batter (RRR / Collapse)
+      if (q.includes("batter") || q.includes("batsman") || q.includes("collapse") || q.includes("rrr") || q.includes("next bat")) {
+        const res = recommendNextBatter();
+        if (res.live) {
+          const { ctx, mode, ranked, opp } = res;
+          let text = `🏏 **Next Batter Tactical Decision**\n`;
+          text += `• **Score:** ${ctx.inn.runs}/${ctx.inn.wickets} (${ctx.inn.overs}/${ctx.maxOvers} ov) • CRR: ${ctx.crr.toFixed(2)}${ctx.target ? ` • RRR: ${ctx.rrr.toFixed(2)} (Need ${ctx.runsNeeded} off ${ctx.remBalls}b)` : ""}\n`;
+          text += `• **Situation Mode:** ${mode}\n\n`;
+          if (ranked.length) {
+            const top = ranked[0];
+            text += `✅ **Send Next:** **${top.p.name}** (${top.p.role || "Batter"} — Avg ${top.avg}, SR ${top.sr}).`;
+            actions.push({ label: `🏏 Send ${top.p.name} on Strike`, type: "SET_LIVE_STRIKER", payload: top.p.name });
+            if (ranked[1]) {
+              text += `\n🔄 **Option #2:** **${ranked[1].p.name}** (Avg ${ranked[1].avg}, SR ${ranked[1].sr}).`;
+            }
+          } else {
+            text += `No remaining un-batted players found in the current squad list.`;
+          }
+          if (opp && opp.strategies?.bowling?.length) {
+            text += `\n\n🕵️ **Against ${opp.teamName} Bowlers:**\n${opp.strategies.bowling[0].replace(/<[^>]+>/g, "")}`;
+          }
+          return { text, actions };
+        } else {
+          let text = `🏏 **Next Batter Strategy (No Live Match Running)**\n`;
+          text += `• **Collapse Stabilizer:** ${res.ranked[0] ? `**${res.ranked[0].p.name}** (Avg ${res.ranked[0].avg})` : "N/A"}\n`;
+          const highSR = [...res.ranked].sort((a, b) => b.sr - a.sr)[0];
+          text += `• **High-RRR Finisher:** ${highSR ? `**${highSR.p.name}** (SR ${highSR.sr})` : "N/A"}`;
+          actions.push({ label: "📡 Start Live Match", type: "GO_TAB", payload: "livescorer" });
+          return { text, actions };
+        }
+      }
+
+      // 4. Live Winning Strategy cross-checked with Opponent Scouting Vault (Default)
+      const ctx = getLiveMatchContext();
+      const opp = getMatchingOpponentReport();
+      const bowlRec = recommendNextOverBowler();
+      const batRec = recommendNextBatter();
+
+      let text = `🧠 **SFCC Live Winning Strategy**\n\n`;
+      if (ctx) {
+        text += `📊 **Live Match (${ctx.inn.teamName} vs ${ctx.inn.bowlTeamName}):** ${ctx.inn.runs}/${ctx.inn.wickets} (${ctx.inn.overs}/${ctx.maxOvers} ov) • CRR ${ctx.crr.toFixed(2)}`;
+        if (ctx.target) text += ` • Target ${ctx.target} (Need ${ctx.runsNeeded} off ${ctx.remBalls}b, RRR ${ctx.rrr.toFixed(2)})`;
+        text += `\n\n`;
+      } else {
+        const comp = matches.filter(m => m.result !== "Upcoming");
+        const wins = comp.filter(m => m.result === "Won").length;
+        text += `📊 **Club Form:** ${wins}W - ${comp.length - wins}L across ${comp.length} completed matches • ${players.filter(p => p.inPlayingXI).length}/11 Playing XI selected.\n\n`;
+      }
+
+      if (opp) {
+        text += `🕵️ **Cross-Checked with Opponent Scouting Vault (${opp.teamName}):**\n`;
+        (opp.strategies?.overall || []).slice(0, 2).forEach(s => { text += `• ${s.replace(/<[^>]+>/g, "")}\n`; });
+        if (opp.strategies?.batting?.[0]) text += `• **Bowling Target:** ${opp.strategies.batting[0].replace(/<[^>]+>/g, "")}\n`;
+        if (opp.strategies?.bowling?.[0]) text += `• **Batting Caution:** ${opp.strategies.bowling[0].replace(/<[^>]+>/g, "")}\n`;
+        actions.push({ label: `🛡️ Open ${opp.teamName} Report`, type: "VIEW_OPP", payload: opp.id, variant: "violet" });
+      } else {
+        text += `🕵️ **Opponent Scouting Vault:** No saved opponent report found yet. Upload old scorecards in **Opponent Analysis** to unlock player-by-player matchups!\n`;
+      }
+
+      if (ctx && bowlRec.eligible?.length) {
+        text += `\n🎯 **Next Over Bowler:** **${bowlRec.eligible[0].name}** (${bowlRec.eligible[0].oversUsed}/${ctx.maxPerBowler} ov).`;
+        actions.push({ label: `🎯 Set ${bowlRec.eligible[0].name} as Bowler`, type: "SET_LIVE_BOWLER", payload: bowlRec.eligible[0].name });
+      }
+      if (ctx && batRec.ranked?.length) {
+        actions.push({ label: `🏏 Send ${batRec.ranked[0].p.name} on Strike`, type: "SET_LIVE_STRIKER", payload: batRec.ranked[0].p.name });
+      }
+      actions.push({ label: "⚡ Auto-Select Optimal XI", type: "AUTO_XI" });
+      return { text, actions };
+    }
+
+    async function executeSfccAgentAction(type, payload) {
+      if (type === "PROMPT") {
+        submitAiAgentMessage(payload);
+        return;
+      }
+      if (type === "GO_TAB") {
+        sfccSwitchTabByName(payload);
+        showToast(`Switched to ${pageTitles[payload] || payload}`);
+        return;
+      }
+      if (type === "VIEW_OPP") {
+        viewSavedOpponentReport(payload);
+        return;
+      }
+      if (type === "AUTO_XI") {
+        if (!isAdmin) {
+          pushAiAgentMessage("⚠️ Only **Admins / Co-Admins** can modify the Playing XI in Firestore. Ask your captain/admin to apply this!");
+          return;
+        }
+        const bestIds = new Set(computeOptimalXIIds());
+        if (!bestIds.size) return pushAiAgentMessage("No players found in squad to select.");
+        try {
+          const batch = writeBatch(db);
+          players.forEach(p => {
+            const shouldBeIn = bestIds.has(p.id);
+            if (Boolean(p.inPlayingXI) !== shouldBeIn) {
+              batch.update(doc(db, "players", p.id), { inPlayingXI: shouldBeIn });
+            }
+          });
+          await batch.commit();
+          const chosenNames = players.filter(p => bestIds.has(p.id)).map(p => p.name);
+          showToast("Optimal Playing XI (11/11) synced!");
+          pushAiAgentMessage(`✅ **Playing XI Auto-Selected (${chosenNames.length} players):**\n${chosenNames.join(", ")}`);
+        } catch (err) {
+          pushAiAgentMessage("❌ Failed to update Playing XI: " + err.message);
+        }
+        return;
+      }
+      if (type === "SET_LIVE_BOWLER") {
+        if (!activeLiveData || !activeLiveCode) {
+          pushAiAgentMessage("⚠️ Open or start a match in **Live Scorer** first so I can set the active bowler.");
+          return;
+        }
+        const m = JSON.parse(JSON.stringify(activeLiveData));
+        const inn = m.innings === 1 ? m.inn1 : m.inn2;
+        inn.currentBowler = payload;
+        if (!inn.bowling.some(b => b.name.toLowerCase() === payload.toLowerCase())) {
+          inn.bowling.push({ name: payload, overs: 0, maidens: 0, conceded: 0, wickets: 0, dots: 0, wd: 0, nb: 0, overRuns: 0, legalBallsInOver: 0 });
+        }
+        await pushLiveUpdate(m);
+        showToast(`${payload} set as current bowler!`);
+        pushAiAgentMessage(`✅ **Live Scorer Updated:** **${payload}** is now set to bowl the current over!`);
+        return;
+      }
+      if (type === "SET_LIVE_STRIKER") {
+        if (!activeLiveData || !activeLiveCode) {
+          pushAiAgentMessage("⚠️ Open or start a match in **Live Scorer** first.");
+          return;
+        }
+        const m = JSON.parse(JSON.stringify(activeLiveData));
+        const inn = m.innings === 1 ? m.inn1 : m.inn2;
+        inn.striker = payload;
+        if (!inn.batting.some(b => b.name.toLowerCase() === payload.toLowerCase())) {
+          inn.batting.push({ name: payload, runs: 0, balls: 0, fours: 0, sixes: 0, notOut: true, status: "not out" });
+        }
+        await pushLiveUpdate(m);
+        showToast(`${payload} sent on strike!`);
+        pushAiAgentMessage(`✅ **Live Scorer Updated:** **${payload}** is now set as the Striker!`);
+      }
+    }
+
+    function pushAiAgentMessage(text, actions = []) {
+      aiChatHistory.push({ sender: "ai", text, actions });
+      saveAiChat();
+      renderAiMessages();
+    }
+
+    function toggleAiDrawer(forceOpen) {
+      const dr = $("aiDrawer");
+      if (!dr) return;
+      const open = typeof forceOpen === "boolean" ? forceOpen : !dr.classList.contains("open");
+      dr.classList.toggle("open", open);
+      if (open) {
+        renderAiMessages();
+        $("aiInput")?.focus();
+      }
+    }
+
+    function submitAiAgentMessage(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      aiChatHistory.push({ sender: "user", text: clean });
+      saveAiChat();
+      renderAiMessages();
+
+      const msgBox = $("aiMessages");
+      const typing = document.createElement("div");
+      typing.className = "ai-typing";
+      typing.textContent = "🤖 SFCC AI Agent is analyzing live scorecard, quotas & scouting vault...";
+      msgBox.appendChild(typing);
+      msgBox.scrollTop = msgBox.scrollHeight;
+
+      setTimeout(() => {
+        const res = generateAiAgentReply(clean);
+        aiChatHistory.push({ sender: "ai", text: res.text, actions: res.actions });
+        saveAiChat();
+        renderAiMessages();
+      }, 260);
+    }
+
+    function renderAiMessages() {
+      const box = $("aiMessages");
+      if (!box) return;
+      box.innerHTML = "";
+      aiChatHistory.forEach(msg => {
+        const el = document.createElement("div");
+        el.className = `ai-msg ${msg.sender}`;
+        const safeFormatted = esc(msg.text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+        const body = document.createElement("div");
+        body.innerHTML = safeFormatted;
+        el.appendChild(body);
+
+        if (msg.actions && msg.actions.length) {
+          const actWrap = document.createElement("div");
+          actWrap.className = "ai-msg-actions";
+          msg.actions.forEach(act => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `ai-act-btn ${act.variant || ""}`;
+            btn.textContent = act.label;
+            btn.onclick = () => executeSfccAgentAction(act.type, act.payload);
+            actWrap.appendChild(btn);
+          });
+          el.appendChild(actWrap);
+        }
+        box.appendChild(el);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    $("aiFabBtn")?.addEventListener("click", () => toggleAiDrawer());
+    $("topAiAgentBtn")?.addEventListener("click", () => toggleAiDrawer(true));
+    $("aiCloseBtn")?.addEventListener("click", () => toggleAiDrawer(false));
+    document.querySelectorAll(".ai-chip").forEach(chip => {
+      chip.addEventListener("click", () => submitAiAgentMessage(chip.dataset.prompt));
+    });
+    $("aiChatForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = $("aiInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      submitAiAgentMessage(val);
+    });
+    renderAiMessages();
   </script>
 </body>
 </html>
