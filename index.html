@@ -2634,20 +2634,29 @@
     }
 
     function parseFowData(fowList) {
-      const raw = Array.isArray(fowList) ? fowList.join(", ") : String(fowList || "");
-      const items = raw.split(/,\s*(?=\d+-)/).map(s => s.trim()).filter(Boolean);
+      const raw = (Array.isArray(fowList) ? fowList.join(", ") : String(fowList || "")).replace(/\s+/g, " ");
       const res = [];
-      items.forEach(it => {
-        const m = it.match(/^(\d+)-(\d+)\s*\(([^,]+),\s*([\d.]+)\s*ov\)/i);
-        if (m) res.push({ score: Number(m[1]), wktNum: Number(m[2]), batsman: m[3].trim(), over: Number(m[4]) });
-      });
+      const regex = /(\d+)\s*-\s*(\d+)\s*\(\s*([^,)]+?)\s*,\s*([\d.]+)\s*(?:ov)?\s*\)/gi;
+      let m;
+      while ((m = regex.exec(raw)) !== null) {
+        res.push({ score: Number(m[1]), wktNum: Number(m[2]), batsman: m[3].trim(), over: Number(m[4]) });
+      }
       return res;
     }
 
     function buildPartnerships(batting, fowList, totalRuns, totalWkts) {
       const fow = parseFowData(fowList);
-      const bat = batting || [];
+      const bat = (batting || []).filter(b => b && b.name && (b.balls > 0 || b.runs > 0 || !b.notOut || !/^\s*$/.test(b.status || "")));
       const partnerships = [];
+
+      const matchScore = (a = "", b = "") => {
+        const ca = cleanPlayerName(a).toLowerCase(), cb = cleanPlayerName(b).toLowerCase();
+        if (!ca || !cb) return 0;
+        if (ca === cb) return 3;
+        if (ca.includes(cb) || cb.includes(ca)) return 2;
+        const ta = ca.split(" ")[0], tb = cb.split(" ")[0];
+        return (ta && tb && ta === tb) ? 1 : 0;
+      };
 
       let p1 = bat[0]?.name || "Opener 1";
       let p2 = bat[1]?.name || "Opener 2";
@@ -2656,9 +2665,8 @@
 
       fow.forEach(w => {
         const partRuns = Math.max(0, w.score - prevScore);
-        const outClean = cleanPlayerName(w.batsman).toLowerCase();
-        const p1Clean = cleanPlayerName(p1).toLowerCase();
-        const isP1Out = p1Clean && outClean && (p1Clean.includes(outClean) || outClean.includes(p1Clean));
+        const s1 = matchScore(p1, w.batsman), s2 = matchScore(p2, w.batsman);
+        const isP1Out = s1 > s2 || (s1 === s2 && s1 > 0);
         const pairStr = `${p1} & ${p2}`;
 
         partnerships.push({
@@ -2666,18 +2674,33 @@
           teamScore: `${w.score}-${w.wktNum}`, over: w.over, outBatter: w.batsman, unbroken: false
         });
 
-        if (isP1Out) p1 = bat[nextIdx++]?.name || "Next Batter";
-        else p2 = bat[nextIdx++]?.name || "Next Batter";
+        const nextBatter = bat[nextIdx]?.name;
+        if (nextBatter) nextIdx++;
+        if (isP1Out) p1 = nextBatter || p1;
+        else p2 = nextBatter || p2;
         prevScore = w.score;
       });
 
-      if (totalRuns > prevScore && fow.length < 10 && bat.length >= 2) {
-        const notOutBatters = bat.filter(b => b.notOut);
-        const finalP1 = notOutBatters[0]?.name || p1;
-        const finalP2 = notOutBatters[1]?.name || p2;
+      // Final stand (either an unbroken partnership OR a final wicket missing from FOW text)
+      const hasRemainingRuns = totalRuns > prevScore;
+      const missingFinalWkt = totalWkts > fow.length && (nextIdx <= bat.length);
+      if ((hasRemainingRuns || missingFinalWkt) && fow.length < 10 && bat.length >= 2) {
+        const b1 = bat.find(b => matchScore(b.name, p1) > 0);
+        const b2 = bat.find(b => matchScore(b.name, p2) > 0);
+        let finalOutBatter = "";
+        if (totalWkts > fow.length) {
+          if (b2 && !b2.notOut) finalOutBatter = `${p2} (${b2.status || "out"})`;
+          else if (b1 && !b1.notOut) finalOutBatter = `${p1} (${b1.status || "out"})`;
+        }
+        const isUnbroken = !finalOutBatter && totalWkts <= fow.length;
         partnerships.push({
-          wktNum: fow.length + 1, p1: finalP1, p2: finalP2, pairStr: `${finalP1} & ${finalP2}`,
-          partRuns: totalRuns - prevScore, teamScore: `${totalRuns}-${totalWkts}*`, over: "Unbroken", outBatter: "", unbroken: true
+          wktNum: fow.length + 1,
+          p1, p2, pairStr: `${p1} & ${p2}`,
+          partRuns: Math.max(0, totalRuns - prevScore),
+          teamScore: `${totalRuns}-${totalWkts}${isUnbroken ? "*" : ""}`,
+          over: isUnbroken ? "Unbroken" : "End of Innings",
+          outBatter: finalOutBatter,
+          unbroken: isUnbroken
         });
       }
       return partnerships;
@@ -3676,7 +3699,7 @@ commitImportBtn.onclick = async () => {
         } else if (mode === "bowl") {
           const m = line.match(/^(\d+)\s+(.+?)\s+([\d.]+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d.]+)$/);
           if (m) sheet.push([Number(m[1]), m[2], Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]), Number(m[7]), Number(m[8]), Number(m[9]), Number(m[10]), Number(m[11]), Number(m[12])]);
-        } else if (mode === "fow") { if (line.includes("(") && line.includes("ov)")) sheet.push([line]); }
+        } else if (mode === "fow") { if (!/^(Extras|Total|To Bat|PUDUPATTU)/i.test(line)) sheet.push([line]); }
       }
       return sheet;
     }
