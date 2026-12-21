@@ -5233,23 +5233,117 @@ commitImportBtn.onclick = async () => {
     // =========================================================================
     // 📊 TAB 15: SFCC FULL TEAM ANALYTICS, BEST ROLES, ORDER & FUTURE STRATEGY
     // =========================================================================
+    // =========================================================================
+    // 📊 TAB 15: SFCC FULL TEAM ANALYTICS & TAB 16: SFCC VS OPPONENT GAMEPLAN
+    // =========================================================================
     let sfccCharts = {}, muCharts = {}, sfccSinglePlayerCharts = {};
+    let muActiveOpponentXI = new Set();
+    let muActiveSfccXI = new Set();
 
+    // 🎛️ PHASE ACCURACY & RISK CALCULATION ENGINE
+    function calculateBatterPhaseMetrics(player, phase, oppRep = null) {
+      if (!player) return { accuracy: 50, risk: 50, note: "Unassigned" };
+      const avg = parseFloat(calcBatAvg(player)) || 15;
+      const sr = parseFloat(calcSR(player.runs || 0, player.balls || 0)) || 100;
+      const f4 = Number(player.fours || 0), s6 = Number(player.sixes || 0);
+      const bpi = (player.innings || player.matches || 1) > 0 ? Number(((player.balls || 0) / Math.max(1, player.innings || player.matches || 1)).toFixed(1)) : 10;
+      
+      let baseAcc = 60, baseRisk = 30;
+
+      if (phase === "Powerplay") {
+        const isOpenerRole = (player.role || "").includes("Open") || (player.batPos || "").includes("Opener");
+        baseAcc = Math.min(96, Math.round((avg * 1.2) + (sr * 0.25) + (isOpenerRole ? 18 : 0)));
+        baseRisk = Math.max(12, Math.min(88, Math.round(55 - (avg * 0.6) + (sr < 90 ? 25 : 0))));
+      } else if (phase === "Middle") {
+        baseAcc = Math.min(95, Math.round((avg * 1.5) + (bpi * 0.8) + ((player.notOuts || 0) * 4)));
+        baseRisk = Math.max(10, Math.min(85, Math.round(60 - (avg * 0.8) - (bpi * 0.5))));
+      } else if (phase === "Death") {
+        const boundFactor = Math.min(30, (f4 * 0.5) + (s6 * 1.8));
+        baseAcc = Math.min(98, Math.round((sr * 0.45) + boundFactor + ((player.notOuts || 0) * 3)));
+        baseRisk = Math.max(15, Math.min(90, Math.round(75 - (sr * 0.3) - (s6 * 2))));
+      }
+
+      if (oppRep && oppRep.bowlers?.length) {
+        const topOppEcon = oppRep.bowlers[0]?.econ || 7.5;
+        if (topOppEcon <= 5.5) baseRisk += 8;
+      }
+
+      return {
+        accuracy: Math.max(25, Math.min(98, baseAcc)),
+        risk: Math.max(8, Math.min(92, baseRisk)),
+        note: `Avg ${avg} • SR ${sr}`
+      };
+    }
+
+    function calculateBowlerPhaseMetrics(player, phase, oppRep = null) {
+      if (!player) return { accuracy: 50, risk: 50, note: "Unassigned" };
+      const econ = player.overs > 0 ? parseFloat(calcEcon(player.conceded || 0, player.overs || 0)) : 7.5;
+      const wkts = Number(player.wickets || 0);
+      const balls = oversToBalls(player.overs || 0) || 1;
+      const sr = wkts > 0 ? Number((balls / wkts).toFixed(1)) : 999;
+      const style = (player.bowlStyle || "").toLowerCase();
+
+      let baseAcc = 60, baseRisk = 30;
+
+      if (phase === "Powerplay") {
+        const isPace = (style.includes("fast") || style.includes("fast-medium") || style.includes("rfm") || style.includes("lfm") || style.includes("rf") || style.includes("lf")) && !style.includes("slow");
+        baseAcc = Math.min(96, Math.round((isPace ? 30 : 0) + (10 - econ) * 5 + (wkts * 1.5)));
+        baseRisk = Math.max(10, Math.min(85, Math.round(econ * 6 - (isPace ? 15 : 0))));
+      } else if (phase === "Middle") {
+        const isSpinOrCut = style.includes("spin") || style.includes("orthodox") || style.includes("slow") || style.includes("medium");
+        baseAcc = Math.min(95, Math.round((isSpinOrCut ? 25 : 5) + (10 - econ) * 6 + ((player.dots || 0) * 0.3)));
+        baseRisk = Math.max(10, Math.min(85, Math.round(econ * 5.5)));
+      } else if (phase === "Death") {
+        baseAcc = Math.min(96, Math.round((wkts * 2.5) + (10 - econ) * 4 + (sr < 20 ? 15 : 0)));
+        baseRisk = Math.max(15, Math.min(92, Math.round(econ * 7 - (sr < 18 ? 10 : 0))));
+      }
+
+      if (oppRep && oppRep.batters?.length) {
+        const oppSR = oppRep.batters[0]?.sr || 120;
+        if (oppSR >= 140) baseRisk += 6;
+      }
+
+      return {
+        accuracy: Math.max(25, Math.min(98, baseAcc)),
+        risk: Math.max(8, Math.min(92, baseRisk)),
+        note: `${player.bowlStyle || "Pace"} • Econ ${econ} • ${wkts}w`
+      };
+    }
+
+    function generatePlayerSelectHtml(slotId, selectedName, pool, filterPace = false) {
+      let filteredPool = pool || [];
+      if (filterPace) {
+        const isPace = (s = "") => {
+          const l = s.toLowerCase();
+          return (l.includes("fast") || l.includes("fast-medium") || l.includes("rfm") || l.includes("lfm") || l.includes("rf") || l.includes("lf")) && !l.includes("slow");
+        };
+        const paceOnly = (pool || []).filter(p => isPace(p.bowlStyle || ""));
+        if (paceOnly.length >= 2) filteredPool = paceOnly;
+      }
+
+      return `<select id="${slotId}" class="phase-player-picker" style="font-weight:700;padding:5px 8px;width:100%;">
+        <option value="">-- Select Player --</option>
+        ${filteredPool.map(p => `<option value="${esc(p.name)}" ${p.name === selectedName ? "selected" : ""}>#${p.jersey || 0} ${esc(p.name)} (${esc(politeRole(p.role))})</option>`).join("")}
+      </select>`;
+    }
+
+    // SEARCH BAR OPTIONS
     function populateSfccSearchOptions() {
       const dl = $("sfccPlayerListOptions"), sel = $("sfccPlayerSearchSelect");
       if (!dl && !sel) return;
-      const opts = players.map(p => `<option value="${esc(p.name)}">#${esc(p.jersey)} ${esc(p.name)} (${esc(politeRole(p.role))})</option>`).join("");
-      if (dl) dl.innerHTML = players.map(p => `<option value="${esc(p.name)}">`).join("");
+      const opts = (players || []).map(p => `<option value="${esc(p.name)}">#${esc(p.jersey)} ${esc(p.name)} (${esc(politeRole(p.role))})</option>`).join("");
+      if (dl) dl.innerHTML = (players || []).map(p => `<option value="${esc(p.name)}">`).join("");
       if (sel) sel.innerHTML = `<option value="">-- Or Pick From Squad (${players.length}) --</option>` + opts;
     }
 
+    // EXTRACT CAREER DOSSIER FOR ANY SFCC PLAYER
     function extractPlayerCareerDossier(playerName) {
       const pClean = cleanPlayerName(playerName).toLowerCase();
-      const squadPlayer = players.find(p => cleanPlayerName(p.name).toLowerCase() === pClean || p.name.toLowerCase().includes(pClean) || pClean.includes(p.name.toLowerCase())) || { name: playerName, jersey: 0, role: "Player", tier: "Main Squad", status: "Fit" };
+      const squadPlayer = (players || []).find(p => cleanPlayerName(p.name).toLowerCase() === pClean || p.name.toLowerCase().includes(pClean) || pClean.includes(p.name.toLowerCase())) || { name: playerName, jersey: 0, role: "Player", tier: "Main Squad", status: "Fit" };
 
       const matchLogs = [], inningsList = [], spellsList = [], dismissals = { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0, "C&B": 0 }, partnerStats = new Map();
 
-      matches.forEach(m => {
+      (matches || []).forEach(m => {
         if (!m.scorecard) return;
         const sc = m.scorecard;
         const ourBat = isOurTeamName(sc.inn2?.teamName) && !isOurTeamName(sc.inn1?.teamName) ? sc.inn2 : sc.inn1;
@@ -5315,6 +5409,7 @@ commitImportBtn.onclick = async () => {
       return { player: squadPlayer, matchLogs, inningsList, spellsList, dismissals, breakout, spellPattern, rankedPartners };
     }
 
+    // RENDER INDIVIDUAL PLAYER REPORT WITH 8-10 POINTS
     window.renderSfccPlayerReport = (playerName) => {
       const out = $("sfccSinglePlayerOutput");
       if (!out || !playerName) return;
@@ -5331,25 +5426,19 @@ commitImportBtn.onclick = async () => {
       const sr = calcSR(totalRuns, totalBalls);
       const econ = calcEcon(p.conceded || 0, p.overs || 0);
 
-      // 8-10 RICH, THIRD-PERSON PLAIN-ENGLISH BLUEPRINT BULLETS
       const blueprints = [];
-
-      // 1. Batting Personality & Role
       blueprints.push(`🏏 <strong>Batting Personality &amp; Anchor Role:</strong> ${esc(d.player.name)} is best deployed at <strong>${p.batPos || (p.role.includes("Open") ? "Opener (#1–#2)" : "Middle Order (#3–#5)")}</strong>. Over his career, he averages <strong>${avg} runs per dismissal</strong> with a scoring rate of <strong>${sr} runs per 100 balls</strong> across ${totalMatches} matches.`);
 
-      // 2. Discovered Breakout Point
       if (d.breakout?.bestBallCut) {
         blueprints.push(`🔥 <strong>Discovered Breakout Threshold:</strong> Once ${esc(d.player.name)} survives past <strong>${d.breakout.bestBallCut} deliveries</strong>, his scoring average surges from <strong>${d.breakout.avgBeforeBall} to ${d.breakout.avgAfterBall} runs</strong> (${d.breakout.conv30AfterBall}% chance of crossing 30+ runs, ${d.breakout.conv50AfterBall}% chance of crossing 50+ runs). Opposition bowlers must aim to dismiss him before this point.`);
       } else {
         blueprints.push(`🔥 <strong>Scoring Rhythm:</strong> ${esc(d.player.name)} scores steadily right from delivery one (${d.breakout.summary}), maintaining consistent strike rotation throughout his stay.`);
       }
 
-      // 3. Early Vulnerability Window
       if (d.breakout?.avgDismissalBall > 0) {
         blueprints.push(`🎯 <strong>Early Delivery Vulnerability:</strong> When dismissed, ${esc(d.player.name)} gets out on average around <strong>delivery ${d.breakout.avgDismissalBall}</strong> of his innings. He should take extra care to play along the ground during his opening 8 to 10 deliveries.`);
       }
 
-      // 4. Primary Dismissal Mode & Field Warning
       const disSorted = Object.entries(d.dismissals).sort((a, b) => b[1] - a[1]).filter(([, v]) => v > 0);
       if (disSorted[0]) {
         const topD = disSorted[0];
@@ -5357,32 +5446,27 @@ commitImportBtn.onclick = async () => {
         blueprints.push(`⚠️ <strong>Primary Dismissal Mode — ${topD[0]} (${topD[1]} times):</strong> ${advice}`);
       }
 
-      // 5. Secondary Dismissal Mode
       if (disSorted[1]) {
         const secD = disSorted[1];
         blueprints.push(`⚠️ <strong>Secondary Dismissal Trend — ${secD[0]} (${secD[1]} times):</strong> His second most common way of getting out. Bowlers often target this secondary channel when their initial plan fails.`);
       }
 
-      // 6. Boundary vs Running Split
       const totalF4 = d.inningsList.reduce((s, x) => s + (x.f4 || 0), 0);
       const totalS6 = d.inningsList.reduce((s, x) => s + (x.s6 || 0), 0);
       const bndRuns = (totalF4 * 4) + (totalS6 * 6);
       const bndPct = totalRuns > 0 ? Math.round((bndRuns / totalRuns) * 100) : 0;
       blueprints.push(`💥 <strong>Boundary vs Strike-Rotation Dependency:</strong> ${bndPct}% of his career runs come purely from boundaries (${totalF4} fours, ${totalS6} sixes). ${bndPct >= 55 ? "He relies heavily on boundary power, so placing deep boundary riders quickly restricts his scoring." : "He is an active strike rotator who keeps the scoreboard moving with singles and twos."}`);
 
-      // 7. Bowling Window & Spell Profile
       if (totalWkts > 0 || p.overs > 0) {
         blueprints.push(`🎯 <strong>Bowling Window &amp; Spell Pattern:</strong> ${esc(d.spellPattern.spellProfile)}. He concedes <strong>${econ} runs per over</strong> with ${totalWkts} career wickets. His sharpest delivery window occurs in <strong>${d.spellPattern.peakWindow}</strong>.`);
         blueprints.push(`🔒 <strong>Bowling Containment:</strong> In spells where he bowls with control, he builds sustained dot-ball pressure. Deploying him in ${d.spellPattern.peakWindow.includes("1–12") ? "the Powerplay with the new ball" : "the middle and death overs"} yields maximum team containment.`);
       }
 
-      // 8. Batting Partnership Chemistry
       if (d.rankedPartners.length) {
         const bestPt = d.rankedPartners[0];
         blueprints.push(`🤝 <strong>Primary Batting Chemistry:</strong> Builds his highest-scoring partnerships alongside <strong>${esc(bestPt.partnerName)}</strong> (together they have compiled <strong>${bestPt.totalRuns} runs</strong> across ${bestPt.count} innings, averaging <strong>${bestPt.avgRun} runs per stand</strong> with a personal highest stand of <strong>${bestPt.maxRun} runs</strong>).`);
       }
 
-      // 9. Match Impact & POTM Ability
       const potmCount = d.matchLogs.filter(x => x.isPotm).length || Number(p.potm || 0);
       blueprints.push(`⭐ <strong>Match-Winning Capability:</strong> ${esc(d.player.name)} has captured <strong>${potmCount} Player-of-the-Match awards</strong> across ${totalMatches} games, proving his ability to deliver decisive performances when the team needs it most.`);
 
@@ -5565,9 +5649,9 @@ commitImportBtn.onclick = async () => {
       showToast("Returned to team analytics view.");
     });
 
-    // BUILD SFCC TEAM ANALYTICS REPORT (WITH 100% COMPLETE RETURN OBJECT)
+    // BUILD SFCC TEAM REPORT WITH 100% PRESERVED RETURN DATA
     function buildSfccTeamReport() {
-      const sfccMatches = matches.filter(m => m.scorecard && (isOurTeamName(m.ourTeam || clubDisplayName) || isOurTeamName(m.scorecard?.inn1?.teamName) || isOurTeamName(m.scorecard?.inn2?.teamName))).map(m => ({
+      const sfccMatches = (matches || []).filter(m => m.scorecard && (isOurTeamName(m.ourTeam || clubDisplayName) || isOurTeamName(m.scorecard?.inn1?.teamName) || isOurTeamName(m.scorecard?.inn2?.teamName))).map(m => ({
         date: m.date, toss: m.toss || "", margin: m.margin || "",
         scoreA: m.scorecard?.inn1?.scoreStr || m.ourScore || "", scoreB: m.scorecard?.inn2?.scoreStr || m.oppScore || "",
         inn1: m.scorecard?.inn1 || { teamName: m.ourTeam || clubDisplayName, batting: m.scorecard?.batting || [], bowling: m.scorecard?.bowling || [], fow: m.scorecard?.fow1 || [] },
@@ -5578,7 +5662,7 @@ commitImportBtn.onclick = async () => {
       let rep = analyzeOpponentData(ourName, sfccMatches);
 
       const mergedMap = new Map((rep.batters || []).map(b => [normalizePlayerKey(b.name), b]));
-      players.forEach(p => {
+      (players || []).forEach(p => {
         const k = normalizePlayerKey(p.name);
         if (!mergedMap.has(k) && (p.runs > 0 || p.matches > 0 || p.balls > 0)) {
           const avg = parseFloat(calcBatAvg(p)) || 0, sr = parseFloat(calcSR(p.runs || 0, p.balls || 0)) || 0;
@@ -5596,7 +5680,7 @@ commitImportBtn.onclick = async () => {
       });
 
       const bowlMap = new Map((rep.bowlers || []).map(b => [normalizePlayerKey(b.name), b]));
-      players.forEach(p => {
+      (players || []).forEach(p => {
         const k = normalizePlayerKey(p.name);
         if (!bowlMap.has(k) && (p.wickets > 0 || p.overs > 0)) {
           const bl = oversToBalls(p.overs || 0) || 1, econ = Number(calcEcon(p.conceded || 0, p.overs || 0)), sr = p.wickets > 0 ? Number((bl / p.wickets).toFixed(1)) : 999;
@@ -5609,11 +5693,11 @@ commitImportBtn.onclick = async () => {
       rep.mostNotOutPlayers = [...rep.batters].filter(b => (b.notOuts || 0) > 0).sort((a, b) => b.notOuts - a.notOuts || b.notOutPct - a.notOutPct || b.runs - a.runs);
       rep.mostStandingPlayers = [...rep.batters].sort((a, b) => (b.standingScore || 0) - (a.standingScore || 0) || b.balls - a.balls);
 
-      const bestWK = [...players].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper" || (p.stumpings || 0) > 0)
+      const bestWK = [...(players || [])].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper" || (p.stumpings || 0) > 0)
         .sort((a, b) => ((b.stumpings || 0) * 10 + (b.catches || 0) * 3 + (b.runs || 0) * 0.1) - ((a.stumpings || 0) * 10 + (a.catches || 0) * 3 + (a.runs || 0) * 0.1))[0] || null;
-      const bestDefender = [...players].sort((a, b) => ((b.catches || 0) * 2 + (b.runOuts || 0) * 4 + (b.stumpings || 0) * 3) - ((a.catches || 0) * 2 + (a.runOuts || 0) * 4 + (a.stumpings || 0) * 3))[0] || null;
+      const bestDefender = [...(players || [])].sort((a, b) => ((b.catches || 0) * 2 + (b.runOuts || 0) * 4 + (b.stumpings || 0) * 3) - ((a.catches || 0) * 2 + (a.runOuts || 0) * 4 + (a.stumpings || 0) * 3))[0] || null;
 
-      const fitPool = players.filter(p => p.status !== "Injured"), pool = fitPool.length >= 11 ? fitPool : (players.length ? [...players] : []);
+      const fitPool = (players || []).filter(p => p.status !== "Injured"), pool = fitPool.length >= 11 ? fitPool : (players?.length ? [...players] : []);
 
       const openers = [...pool].sort((a, b) => {
         const aScore = (parseFloat(calcBatAvg(a)) || 0) * 1.4 + (parseFloat(calcSR(a.runs || 0, a.balls || 0)) || 0) * 0.35 + ((a.role || "").includes("Open") ? 40 : 0);
@@ -5632,15 +5716,15 @@ commitImportBtn.onclick = async () => {
       const batOrder = [...openers, ...anchors, ...finishers, ...tail].slice(0, 11);
 
       const getBattingSlotReason = (p, idx) => {
-        const avg = calcBatAvg(p), sr = calcSR(p.runs || 0, p.balls || 0);
+        const avg = calcBatAvg(p), sr = calcSR(p?.runs || 0, p?.balls || 0);
         if (idx === 0) return `Powerplay Opener: Averages ${avg} with SR ${sr} to clear the 30-yard circle.`;
         if (idx === 1) return `Aggressive Opening Partner: Strike rate ${sr} to exploit hard new ball.`;
         if (idx === 2) return `First-Drop Anchor (#3): Averages ${avg}; anchors if early wicket falls.`;
-        if (idx === 3) return `Middle-Overs Stabilizer (#4): Faced ${p.balls || 0} balls; strong rotation.`;
+        if (idx === 3) return `Middle-Overs Stabilizer (#4): Faced ${p?.balls || 0} balls; strong rotation.`;
         if (idx === 4) return `Dual Anchor/Hitter (#5): ${avg} avg against spin and medium pace.`;
-        if (idx === 5) return `Primary Death Finisher (#6): High boundary power (${p.sixes || 0} sixes, SR ${sr}).`;
+        if (idx === 5) return `Primary Death Finisher (#6): High boundary power (${p?.sixes || 0} sixes, SR ${sr}).`;
         if (idx === 6) return `Finishing Specialist (#7): Quick strike rate (${sr}) in death overs.`;
-        if (idx === 7) return `Bowling All-Rounder (#8): Capable batter with ${p.wickets || 0} wickets in defense.`;
+        if (idx === 7) return `Bowling All-Rounder (#8): Capable batter with ${p?.wickets || 0} wickets in defense.`;
         return `Lower-Order Batter (#${idx + 1}): Specialist bowler holding the tail.`;
       };
 
@@ -5676,148 +5760,35 @@ commitImportBtn.onclick = async () => {
         return bScore - aScore;
       }).slice(0, 2);
 
-      // 8-10 RICH, THIRD-PERSON PLAIN-ENGLISH DIRECTIVES FOR SFCC
+      // 8-10 RICH, THIRD-PERSON DIRECTIVES
       const futureStrategies = [];
-
-      // 1. Powerplay Batting Directive
       futureStrategies.push(`⚡ <strong>Powerplay Batting Directive (Overs 1–6):</strong> Openers should target an initial scoring benchmark of 45+ runs by utilizing the field restrictions. With <strong>${batOrder[0]?.name || "Opener 1"}</strong> (Avg ${calcBatAvg(batOrder[0])}) anchoring and <strong>${batOrder[1]?.name || "Opener 2"}</strong> (SR ${calcSR(batOrder[1]?.runs || 0, batOrder[1]?.balls || 0)}) taking calculated aerial risks, SFCC can establish control without losing early clusters.`);
-
-      // 2. Middle-Overs Crease Occupation Directive
       if (rep.mostStandingPlayers[0]) {
         futureStrategies.push(`🛡️ <strong>Anchor Stability in Middle Overs (Overs 7–15):</strong> Keep <strong>${esc(rep.mostStandingPlayers[0].name)}</strong> (who has faced ${rep.mostStandingPlayers[0].balls} career deliveries) steady at #3 or #4. When an anchor controls one end, adjacent batters can score freely at a higher strike rate without team collapse anxiety.`);
       }
-
-      // 3. Death-Overs Boundary Acceleration Directive
       if (rep.mostNotOutPlayers[0]) {
         futureStrategies.push(`💣 <strong>Death-Overs Finishing Execution (Overs 16–20):</strong> <strong>${esc(rep.mostNotOutPlayers[0].name)}</strong> possesses the highest unbeaten rate (${rep.mostNotOutPlayers[0].notOuts} not-outs in ${rep.mostNotOutPlayers[0].inn} innings). He should walk in at #5 or #6 specifically to manage the final four overs alongside power-hitter <strong>${batOrder[5]?.name || "Finisher"}</strong>.`);
       }
-
-      // 4. Lofted Shot & Deep Catch Prevention Protocol
-      const topCaught = rep.batters.filter(b => (b.disBreakdown?.Caught || 0) >= 2);
+      const topCaught = (rep.batters || []).filter(b => (b.disBreakdown?.Caught || 0) >= 2);
       if (topCaught.length) {
         futureStrategies.push(`⚠️ <strong>Outfield Catch Mitigation Protocol:</strong> Historical data shows SFCC batters (${topCaught.slice(0, 3).map(b => `<strong>${esc(b.name)}</strong> [${b.disBreakdown.Caught}x]`).join(", ")}) frequently get out caught in the deep. Team batting orders must enforce along-the-ground placement during overs 7 to 14 before switching to lofted shots.`);
       }
-
-      // 5. Straight-Bat Stump Defense Protocol
-      const topBowled = rep.batters.filter(b => ((b.disBreakdown?.Bowled || 0) + (b.disBreakdown?.LBW || 0)) >= 2);
+      const topBowled = (rep.batters || []).filter(b => ((b.disBreakdown?.Bowled || 0) + (b.disBreakdown?.LBW || 0)) >= 2);
       if (topBowled.length) {
         futureStrategies.push(`🎯 <strong>Wicket-to-Wicket Defense Discipline:</strong> ${topBowled.slice(0, 3).map(b => `<strong>${esc(b.name)}</strong>`).join(", ")} have recorded repeated Bowled or LBW dismissals. Coaching must emphasize a straight-bat front-foot approach down the 'V' on deliveries pitching on middle and off.`);
       }
-
-      // 6. Powerplay Pace Bowling Strangle
       futureStrategies.push(`🔥 <strong>Opening Pace Strike Strategy (Overs 1–6):</strong> Strictly deploy genuine fast bowlers <strong>${ppBowlers.map(b => `<strong>${esc(b.name)}</strong>`).join(" and ")}</strong> with the new ball. Pitching on a good-length corridor outside off-stump forces false drives and protects field restrictions.`);
-
-      // 7. Middle-Overs Spin & Strangle Strategy
       futureStrategies.push(`⏳ <strong>Middle-Overs Spin & Variation Protocol (Overs 7–15):</strong> Rotate spinners and change-of-pace bowlers <strong>${midBowlers.map(b => `<strong>${esc(b.name)}</strong>`).join(", ")}</strong>. Stacking the ring field and varying pace disrupts the opposition's timing and forces high-risk lofted errors.`);
-
-      // 8. Death Bowling Yorker & Wide-Channel Discipline
       futureStrategies.push(`🎯 <strong>Death Bowling Execution (Overs 16–20):</strong> Assign death specialists <strong>${deathBowlers.map(b => `<strong>${esc(b.name)}</strong>`).join(" and ")}</strong> to execute toe-crushing yorkers and wide-line deliveries outside off-stump, preventing opposing finishers from clearing the boundary.`);
-
-      // 9. Running Between Wickets & Fielding Pressure
       if (bestDefender) {
         futureStrategies.push(`🧤 <strong>Fielding Conversion Directive:</strong> Best defender <strong>${esc(bestDefender.name)}</strong> (${bestDefender.catches || 0} catches, ${bestDefender.runOuts || 0} run-outs) must be stationed at Point or Cover. Extra agility inside the 30-yard ring converts half-chances and saves 15–20 team runs per match.`);
       }
-      // CRITICAL RETURN STATEMENT: NEVER REMOVE!
+
+      // CRITICAL: MUST RETURN COMPLETE DATA OBJECT
       return { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies, getBattingSlotReason };
     }
 
-    // =========================================================================
-    // 🎛️ PHASE ACCURACY & RISK CALCULATION ENGINE
-    // =========================================================================
-    function calculateBatterPhaseMetrics(player, phase, oppRep = null) {
-      if (!player) return { accuracy: 50, risk: 50, note: "Unassigned" };
-      const avg = parseFloat(calcBatAvg(player)) || 15;
-      const sr = parseFloat(calcSR(player.runs || 0, player.balls || 0)) || 100;
-      const f4 = Number(player.fours || 0), s6 = Number(player.sixes || 0);
-      const bpi = (player.innings || player.matches || 1) > 0 ? Number(((player.balls || 0) / Math.max(1, player.innings || player.matches || 1)).toFixed(1)) : 10;
-      
-      let baseAcc = 60, baseRisk = 30;
-
-      if (phase === "Powerplay") {
-        const isOpenerRole = (player.role || "").includes("Open") || (player.batPos || "").includes("Opener");
-        baseAcc = Math.min(96, Math.round((avg * 1.2) + (sr * 0.25) + (isOpenerRole ? 18 : 0)));
-        // Risk increases if strike rate is too low in PP or early dismissal rate is high
-        baseRisk = Math.max(12, Math.min(88, Math.round(55 - (avg * 0.6) + (sr < 90 ? 25 : 0))));
-      } else if (phase === "Middle") {
-        // Middle overs rewards anchors who rotate strike and stay at crease
-        baseAcc = Math.min(95, Math.round((avg * 1.5) + (bpi * 0.8) + ((player.notOuts || 0) * 4)));
-        baseRisk = Math.max(10, Math.min(85, Math.round(60 - (avg * 0.8) - (bpi * 0.5))));
-      } else if (phase === "Death") {
-        // Death overs rewards boundary power (SR, sixes) and finishing ability
-        const boundFactor = Math.min(30, (f4 * 0.5) + (s6 * 1.8));
-        baseAcc = Math.min(98, Math.round((sr * 0.45) + boundFactor + ((player.notOuts || 0) * 3)));
-        baseRisk = Math.max(15, Math.min(90, Math.round(75 - (sr * 0.3) - (s6 * 2))));
-      }
-
-      // Head-to-Head Opponent modifier if analyzing vs a specific team
-      if (oppRep && oppRep.bowlers?.length) {
-        const topOppEcon = oppRep.bowlers[0]?.econ || 7.5;
-        if (topOppEcon <= 5.5) baseRisk += 8;
-      }
-
-      return {
-        accuracy: Math.max(25, Math.min(98, baseAcc)),
-        risk: Math.max(8, Math.min(92, baseRisk)),
-        note: `Avg ${avg} • SR ${sr}`
-      };
-    }
-
-    function calculateBowlerPhaseMetrics(player, phase, oppRep = null) {
-      if (!player) return { accuracy: 50, risk: 50, note: "Unassigned" };
-      const econ = player.overs > 0 ? parseFloat(calcEcon(player.conceded || 0, player.overs || 0)) : 7.5;
-      const wkts = Number(player.wickets || 0);
-      const balls = oversToBalls(player.overs || 0) || 1;
-      const sr = wkts > 0 ? Number((balls / wkts).toFixed(1)) : 999;
-      const style = (player.bowlStyle || "").toLowerCase();
-
-      let baseAcc = 60, baseRisk = 30;
-
-      if (phase === "Powerplay") {
-        const isPace = (style.includes("fast") || style.includes("fast-medium") || style.includes("rfm") || style.includes("lfm") || style.includes("rf") || style.includes("lf")) && !style.includes("slow");
-        baseAcc = Math.min(96, Math.round((isPace ? 30 : 0) + (10 - econ) * 5 + (wkts * 1.5)));
-        baseRisk = Math.max(10, Math.min(85, Math.round(econ * 6 - (isPace ? 15 : 0))));
-      } else if (phase === "Middle") {
-        const isSpinOrCut = style.includes("spin") || style.includes("orthodox") || style.includes("slow") || style.includes("medium");
-        baseAcc = Math.min(95, Math.round((isSpinOrCut ? 25 : 5) + (10 - econ) * 6 + ((player.dots || 0) * 0.3)));
-        baseRisk = Math.max(10, Math.min(85, Math.round(econ * 5.5)));
-      } else if (phase === "Death") {
-        baseAcc = Math.min(96, Math.round((wkts * 2.5) + (10 - econ) * 4 + (sr < 20 ? 15 : 0)));
-        baseRisk = Math.max(15, Math.min(92, Math.round(econ * 7 - (sr < 18 ? 10 : 0))));
-      }
-
-      if (oppRep && oppRep.batters?.length) {
-        const oppSR = oppRep.batters[0]?.sr || 120;
-        if (oppSR >= 140) baseRisk += 6;
-      }
-
-      return {
-        accuracy: Math.max(25, Math.min(98, baseAcc)),
-        risk: Math.max(8, Math.min(92, baseRisk)),
-        note: `${player.bowlStyle || "Pace"} • Econ ${econ} • ${wkts}w`
-      };
-    }
-
-    // HELPER TO GENERATE POPULATED SELECT FOR ANY SLOT
-    function generatePlayerSelectHtml(slotId, selectedName, pool, filterPace = false) {
-      let filteredPool = pool;
-      if (filterPace) {
-        const isPace = (s = "") => {
-          const l = s.toLowerCase();
-          return (l.includes("fast") || l.includes("fast-medium") || l.includes("rfm") || l.includes("lfm") || l.includes("rf") || l.includes("lf")) && !l.includes("slow");
-        };
-        const paceOnly = pool.filter(p => isPace(p.bowlStyle || ""));
-        if (paceOnly.length >= 2) filteredPool = paceOnly;
-      }
-
-      return `<select id="${slotId}" class="phase-player-picker" style="font-weight:700;padding:5px 8px;width:100%;">
-        <option value="">-- Select Player --</option>
-        ${filteredPool.map(p => `<option value="${esc(p.name)}" ${p.name === selectedName ? "selected" : ""}>#${p.jersey || 0} ${esc(p.name)} (${esc(p.role)})</option>`).join("")}
-      </select>`;
-    }
-
-    // =========================================================================
-    // 📊 TAB 15: SFCC ANALYTICS WITH INTERACTIVE PHASE-BUILDER
-    // =========================================================================
+    // RENDER SFCC TEAM ANALYTICS VIEW
     window.renderSfccAnalysis = () => {
       const container = $("sfccAnalysisBody"); if (!container) return;
       populateSfccSearchOptions();
@@ -5825,7 +5796,7 @@ commitImportBtn.onclick = async () => {
       const data = buildSfccTeamReport();
       const { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies, getBattingSlotReason } = data;
       const topBat = rep.batters[0], topBowl = rep.bowlers[0], mostNO = rep.mostNotOutPlayers[0], mostStand = rep.mostStandingPlayers[0];
-      const fitPool = players.filter(p => p.status !== "Injured");
+      const fitPool = (players || []).filter(p => p.status !== "Injured");
       const bowlerPool = fitPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder" || (p.wickets || 0) > 0);
 
       container.innerHTML = `
@@ -5838,7 +5809,6 @@ commitImportBtn.onclick = async () => {
           <div class="kpi-card cyan"><div class="kpi-top"><span class="kpi-label">Most Not-Out Batsman</span><span>🧱</span></div><div class="kpi-value" style="font-size:26px;">${mostNO ? esc(mostNO.name) : "—"}</div><div class="kpi-sub">${mostNO ? `${mostNO.notOuts}/${mostNO.inn} Unbeaten (${mostNO.notOutPct}%)` : ""}</div></div>
         </div>
 
-        <!-- 🎛️ INTERACTIVE PHASE-BY-PHASE BATTER & BOWLER CUSTOMIZER -->
         <div class="card" style="border-color:var(--emerald);">
           <div class="card-header">
             <div class="card-title-wrap">
@@ -5849,7 +5819,6 @@ commitImportBtn.onclick = async () => {
           </div>
           <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Change any batter or bowler below—the AI instantly recalculates their <strong>Suitable Accuracy Level %</strong> and <strong>Risk Level %</strong> in real time!</p>
 
-          <!-- 1. POWERPLAY (Overs 1-6) -->
           <div class="phase-builder-card pp">
             <div class="phase-badge-bar">
               <strong style="color:var(--cyan);font-size:13.5px;">🔥 Phase 1: Powerplay (Overs 1–6)</strong>
@@ -5862,7 +5831,6 @@ commitImportBtn.onclick = async () => {
             <div class="phase-slot-row"><span>🎯 Strike Bowler #2:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl2", ppBowlers[1]?.name, bowlerPool, true)}</div><div id="stat_sfcc_slot_bowl2"></div></div>
           </div>
 
-          <!-- 2. MIDDLE OVERS (Overs 7-15) -->
           <div class="phase-builder-card mid">
             <div class="phase-badge-bar">
               <strong style="color:var(--violet);font-size:13.5px;">⏳ Phase 2: Middle Overs (Overs 7–15)</strong>
@@ -5877,7 +5845,6 @@ commitImportBtn.onclick = async () => {
             <div class="phase-slot-row"><span>🎯 Spin / Variation #3:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl5", midBowlers[2]?.name, bowlerPool)}</div><div id="stat_sfcc_slot_bowl5"></div></div>
           </div>
 
-          <!-- 3. DEATH OVERS (Overs 16-20) -->
           <div class="phase-builder-card death">
             <div class="phase-badge-bar">
               <strong style="color:var(--coral);font-size:13.5px;">💣 Phase 3: Death Overs (Overs 16–20)</strong>
@@ -5902,7 +5869,7 @@ commitImportBtn.onclick = async () => {
                     <strong>${esc(p.name)}</strong>
                     <span class="badge ${roleClass(p.role)}">${idx < 2 ? "Opener" : idx < 5 ? "Anchor" : idx < 8 ? "Finisher" : "Lower"}</span>
                   </div>
-                  <span style="font-size:12px;color:var(--muted);font-weight:700;">Avg ${calcBatAvg(p)} • SR ${calcSR(p.runs || 0, p.balls || 0)}</span>
+                  <span style="font-size:12px;color:var(--muted);font-weight:700;">Avg ${calcBatAvg(p)} • SR ${calcSR(p?.runs || 0, p?.balls || 0)}</span>
                 </div>
                 <div style="font-size:11.5px;color:var(--muted);padding-left:32px;">${getBattingSlotReason(p, idx)}</div>
               </div>`).join("")}
@@ -5927,12 +5894,14 @@ commitImportBtn.onclick = async () => {
           </div>
         </div>
 
-        <div class="strat-box win" style="margin-top:16px;"><h4 style="color:#059669;">🚀 Future Strategies SFCC Should Follow</h4><ul class="strat-list">${(futureStrategies.length ? futureStrategies : ["Keep importing match Excels so SFCC dismissal & breakout insights become sharper!"]).map(s => `<li>${s}</li>`).join("")}</ul></div>
+        <div class="strat-box win" style="margin-top:16px;">
+          <h4 style="color:#059669;">🚀 Future Strategies SFCC Should Follow (${futureStrategies.length} Directives)</h4>
+          <ul class="strat-list">${futureStrategies.map(s => `<li>${s}</li>`).join("")}</ul>
+        </div>
 
         <div id="sfccDeepReportSlot"></div>
       `;
 
-      // BIND REAL-TIME ACCURACY & RISK CALCULATORS ON DROPDOWN CHANGE
       const syncSfccPhaseMetrics = () => {
         const slotConfigs = [
           { id: "sfcc_slot_bat1", type: "bat", phase: "Powerplay" },
@@ -5955,7 +5924,7 @@ commitImportBtn.onclick = async () => {
           const sel = $(cfg.id);
           const statDiv = $(`stat_${cfg.id}`);
           if (!sel || !statDiv) return;
-          const p = players.find(x => x.name === sel.value);
+          const p = (players || []).find(x => x.name === sel.value);
           const m = cfg.type === "bat" ? calculateBatterPhaseMetrics(p, cfg.phase) : calculateBowlerPhaseMetrics(p, cfg.phase);
           statDiv.innerHTML = `<span class="acc-pill">${m.accuracy}%</span> <span class="risk-pill ${m.risk < 25 ? 'low' : ''}">${m.risk}%</span>`;
         });
@@ -5974,106 +5943,27 @@ commitImportBtn.onclick = async () => {
     $("sfccAskGeminiBtn")?.addEventListener("click", () => { toggleAiDrawer(true); submitAiAgentMessage("Analyze Star Friends Cricket Club's full team strengths, weaknesses, best batting & bowling order, and future strategies with a chart and table."); });
 
     // =========================================================================
-    // ⚔️ TAB 16: SFCC VS OPPONENT MATCHUP WITH INTERACTIVE PHASE-BUILDER
+    // ⚔️ TAB 16: SFCC VS OPPONENT MATCHUP WITH DUAL INTERACTIVE DASHBOARDS
     // =========================================================================
     function populateMatchupOpponents() {
       const sel = $("muOpponentSelect"); if (!sel) return;
       const cur = sel.value;
-      const sorted = [...savedOpponents].sort((a, b) => (Number(b.matchesAnalyzed) || 0) - (Number(a.matchesAnalyzed) || 0));
+      const sorted = [...(savedOpponents || [])].sort((a, b) => (Number(b.matchesAnalyzed) || 0) - (Number(a.matchesAnalyzed) || 0));
       sel.innerHTML = `<option value="">-- Select Opponent Team (${sorted.length}) --</option>` +
         sorted.map(o => `<option value="${esc(o.id)}">${esc(o.teamName)} (${o.matchesAnalyzed || 0} matches)</option>`).join("");
       if (cur) sel.value = cur;
     }
     document.querySelector('[data-tab="matchup"]')?.addEventListener("click", populateMatchupOpponents);
 
-    let muActiveOpponentXI = new Set();
-    let muActiveSfccXI = new Set();
-
-    // RENDER SFCC ACTIVE SQUAD CHIPS (✓ / +)
-    function renderSfccSquadChips() {
-      const box = $("muSfccSquadChips");
-      if (!box) return;
-      box.innerHTML = players.map(p => {
-        const sel = muActiveSfccXI.has(p.name);
-        return `<span class="badge ${sel ? 'badge-fit' : 'badge-rested'}" style="cursor:pointer;padding:5px 11px;font-size:12px;user-select:none;" onclick="toggleSfccPlayerSelection('${esc(p.name)}')">${sel ? '✓ ' : '+ '}${esc(p.name)}</span>`;
-      }).join("");
-    }
-
-    window.toggleSfccPlayerSelection = (name) => {
-      if (muActiveSfccXI.has(name)) muActiveSfccXI.delete(name);
-      else muActiveSfccXI.add(name);
-      renderMatchupPlanner();
-    };
-
-    $("muSelectAllSfccBtn")?.addEventListener("click", () => {
-      players.forEach(p => muActiveSfccXI.add(p.name));
-      renderMatchupPlanner();
-    });
-
-    $("muClearAllSfccBtn")?.addEventListener("click", () => {
-      muActiveSfccXI.clear();
-      renderMatchupPlanner();
-    });
-
-    // RENDER OPPONENT SQUAD CHIPS (✓ / +)
-    function renderOpponentSquadChips(opp) {
-      const box = $("muOppSquadChips");
-      if (!box) return;
-      box.innerHTML = (opp.batters || []).map(b => {
-        const sel = muActiveOpponentXI.has(b.name);
-        return `<span class="badge ${sel ? 'badge-won' : 'badge-rested'}" style="cursor:pointer;padding:5px 11px;font-size:12px;user-select:none;" onclick="toggleOpponentPlayerSelection('${esc(b.name)}')">${sel ? '✓ ' : '+ '}${esc(b.name)}</span>`;
-      }).join("");
-    }
-
-    window.toggleOpponentPlayerSelection = (name) => {
-      if (muActiveOpponentXI.has(name)) muActiveOpponentXI.delete(name);
-      else muActiveOpponentXI.add(name);
-      renderMatchupPlanner();
-    };
-
-    $("muSelectAllOppBtn")?.addEventListener("click", () => {
-      const oppId = $("muOpponentSelect")?.value;
-      const opp = savedOpponents.find(o => o.id === oppId);
-      if (opp) (opp.batters || []).forEach(b => muActiveOpponentXI.add(b.name));
-      renderMatchupPlanner();
-    });
-
-    $("muClearAllOppBtn")?.addEventListener("click", () => {
-      muActiveOpponentXI.clear();
-      renderMatchupPlanner();
-    });
-
-    $("muAddNewPlayerBtn")?.addEventListener("click", async () => {
-      const name = $("muNewPlayerName")?.value.trim();
-      const role = $("muNewPlayerRole")?.value || "Batter";
-      const oppId = $("muOpponentSelect")?.value;
-      const opp = savedOpponents.find(o => o.id === oppId);
-      if (!name || !opp) return showToast("Enter player name first!");
-
-      const newBat = { name, inn: 1, notOuts: 0, runs: 15, balls: 12, hs: 15, avg: 15, sr: 125, disBreakdown: { Caught: 1 }, dangerTag: "New opponent addition", primaryWeakness: "Caught" };
-      opp.batters.push(newBat);
-      if (role === "Bowler" || role === "All-Rounder") {
-        opp.bowlers.push({ name, inn: 1, overs: 2, wickets: 1, runs: 14, econ: 7.0, sr: 12, dotPct: 40, spellProfile: "Spell details pending" });
-      }
-      muActiveOpponentXI.add(name);
-      await setDoc(doc(db, "opponentScouting", opp.id), opp, { merge: true });
-      $("muNewPlayerName").value = "";
-      renderMatchupPlanner();
-      showToast(`${name} added to ${opp.teamName}!`);
-    });
-
-    // =========================================================================
-    // ⚔️ RENDER MATCHUP PLANNER WITH DUAL INTERACTIVE BATTING & BOWLING DASHBOARDS
-    // =========================================================================
     window.renderMatchupPlanner = () => {
       const oppId = $("muOpponentSelect")?.value, out = $("matchupOutput");
       if (!oppId || !out) return;
-      const rawOpp = savedOpponents.find(o => o.id === oppId); if (!rawOpp) return;
+      const rawOpp = (savedOpponents || []).find(o => o.id === oppId); if (!rawOpp) return;
       const opp = hydrateOpponentReport(rawOpp);
       const oppLow = (opp.teamName || "").toLowerCase().trim();
 
-      // STRICT HEAD-TO-HEAD FILTERING
-      const h2hMatches = matches.filter(m => (m.opponent || "").toLowerCase().trim() === oppLow && m.scorecard);
+      // STRICT HEAD-TO-HEAD FILTERING (Matches SFCC played specifically against this opponent)
+      const h2hMatches = (matches || []).filter(m => (m.opponent || "").toLowerCase().trim() === oppLow && m.scorecard);
       const isTrueH2H = h2hMatches.length > 0;
 
       const sfccH2HData = isTrueH2H ? h2hMatches.map(m => ({
@@ -6086,20 +5976,19 @@ commitImportBtn.onclick = async () => {
       const sfcc = buildSfccTeamReport();
       const sfccH2HRep = isTrueH2H ? analyzeOpponentData(clubDisplayName || "Star Friends Cricket Club", sfccH2HData) : sfcc.rep;
 
-      // Show SFCC Playing XI controls
+      // Show SFCC Playing XI Selector chips
       const sfccCtrlBox = $("muSfccXIControls");
       if (sfccCtrlBox) {
         sfccCtrlBox.style.display = "block";
         if (!muActiveSfccXI.size) {
-          // Pre-select current Playing XI or fit players
-          const inXI = players.filter(p => p.inPlayingXI);
-          const init = inXI.length >= 6 ? inXI : players.filter(p => p.status !== "Injured").slice(0, 11);
+          const inXI = (players || []).filter(p => p.inPlayingXI);
+          const init = inXI.length >= 6 ? inXI : (players || []).filter(p => p.status !== "Injured").slice(0, 11);
           init.forEach(p => muActiveSfccXI.add(p.name));
         }
         renderSfccSquadChips();
       }
 
-      // Show Opponent Playing XI controls
+      // Show Opponent Playing XI Selector chips
       const oppCtrlBox = $("muOppXIControls");
       if (oppCtrlBox) {
         oppCtrlBox.style.display = "block";
@@ -6112,13 +6001,11 @@ commitImportBtn.onclick = async () => {
 
       Object.keys(muCharts).forEach(k => { try { muCharts[k].destroy(); } catch {} delete muCharts[k]; });
 
-      // Filter pools by active selections
-      const activeSfccPool = players.filter(p => !muActiveSfccXI.size || muActiveSfccXI.has(p.name));
+      const activeSfccPool = (players || []).filter(p => !muActiveSfccXI.size || muActiveSfccXI.has(p.name));
       const activeSfccBowlers = activeSfccPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder" || (p.wickets || 0) > 0);
       const activeBatters = (opp.batters || []).filter(b => !muActiveOpponentXI.size || muActiveOpponentXI.has(b.name));
       const activeBowlers = (opp.bowlers || []).filter(bw => !muActiveOpponentXI.size || muActiveOpponentXI.has(bw.name));
 
-      // Build initial order recommendations strictly from active pool
       const sfccBatOrder = sfcc.batOrder.filter(p => activeSfccPool.some(x => x.id === p.id));
       const remainingBat = activeSfccPool.filter(p => !sfccBatOrder.some(x => x.id === p.id));
       const finalBatOrder = [...sfccBatOrder, ...remainingBat];
@@ -6272,7 +6159,6 @@ commitImportBtn.onclick = async () => {
         </div>
       `;
 
-      // BIND REAL-TIME ACCURACY & RISK CALCULATORS FOR BOTH BATTING & BOWLING DASHBOARDS
       const syncMuDualMetrics = () => {
         const muSlotConfigs = [
           { id: "mu_slot_bat1", type: "bat", phase: "Powerplay" },
@@ -6302,7 +6188,7 @@ commitImportBtn.onclick = async () => {
           const sel = $(cfg.id);
           const statDiv = $(`stat_${cfg.id}`);
           if (!sel || !statDiv) return;
-          const p = players.find(x => x.name === sel.value);
+          const p = (players || []).find(x => x.name === sel.value);
           const m = cfg.type === "bat" ? calculateBatterPhaseMetrics(p, cfg.phase, opp) : calculateBowlerPhaseMetrics(p, cfg.phase, opp);
           statDiv.innerHTML = `<span class="acc-pill">${m.accuracy}%</span> <span class="risk-pill ${m.risk < 25 ? 'low' : ''}">${m.risk}%</span>`;
 
@@ -6335,6 +6221,84 @@ commitImportBtn.onclick = async () => {
       const disKeys = Object.keys(opp.dismissals || {}).filter(k => opp.dismissals[k] > 0), cWk = $("muChartOppWeak")?.getContext("2d");
       if (cWk) muCharts.weak = new Chart(cWk, { type: 'doughnut', data: { labels: disKeys.map(k => `${k} (${opp.dismissals[k]})`), datasets: [{ data: disKeys.map(k => opp.dismissals[k]), backgroundColor: ['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#7c3aed'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
     };
+
+    function renderSfccSquadChips() {
+      const box = $("muSfccSquadChips");
+      if (!box) return;
+      box.innerHTML = (players || []).map(p => {
+        const sel = muActiveSfccXI.has(p.name);
+        return `<span class="badge ${sel ? 'badge-fit' : 'badge-rested'}" style="cursor:pointer;padding:5px 11px;font-size:12px;user-select:none;" onclick="toggleSfccPlayerSelection('${esc(p.name)}')">${sel ? '✓ ' : '+ '}${esc(p.name)}</span>`;
+      }).join("");
+    }
+
+    window.toggleSfccPlayerSelection = (name) => {
+      if (muActiveSfccXI.has(name)) muActiveSfccXI.delete(name);
+      else muActiveSfccXI.add(name);
+      renderMatchupPlanner();
+    };
+
+    $("muSelectAllSfccBtn")?.addEventListener("click", () => {
+      (players || []).forEach(p => muActiveSfccXI.add(p.name));
+      renderMatchupPlanner();
+    });
+
+    $("muClearAllSfccBtn")?.addEventListener("click", () => {
+      muActiveSfccXI.clear();
+      renderMatchupPlanner();
+    });
+
+    function renderOpponentSquadChips(opp) {
+      const box = $("muOppSquadChips");
+      if (!box) return;
+      box.innerHTML = (opp.batters || []).map(b => {
+        const sel = muActiveOpponentXI.has(b.name);
+        return `<span class="badge ${sel ? 'badge-won' : 'badge-rested'}" style="cursor:pointer;padding:5px 11px;font-size:12px;user-select:none;" onclick="toggleOpponentPlayerSelection('${esc(b.name)}')">${sel ? '✓ ' : '+ '}${esc(b.name)}</span>`;
+      }).join("");
+    }
+
+    window.toggleOpponentPlayerSelection = (name) => {
+      if (muActiveOpponentXI.has(name)) muActiveOpponentXI.delete(name);
+      else muActiveOpponentXI.add(name);
+      renderMatchupPlanner();
+    };
+
+    $("muSelectAllOppBtn")?.addEventListener("click", () => {
+      const oppId = $("muOpponentSelect")?.value;
+      const opp = (savedOpponents || []).find(o => o.id === oppId);
+      if (opp) (opp.batters || []).forEach(b => muActiveOpponentXI.add(b.name));
+      renderMatchupPlanner();
+    });
+
+    $("muClearAllOppBtn")?.addEventListener("click", () => {
+      muActiveOpponentXI.clear();
+      renderMatchupPlanner();
+    });
+
+    $("muAddNewPlayerBtn")?.addEventListener("click", async () => {
+      const name = $("muNewPlayerName")?.value.trim();
+      const role = $("muNewPlayerRole")?.value || "Batter";
+      const oppId = $("muOpponentSelect")?.value;
+      const opp = (savedOpponents || []).find(o => o.id === oppId);
+      if (!name || !opp) return showToast("Enter player name first!");
+
+      const newBat = { name, inn: 1, notOuts: 0, runs: 15, balls: 12, hs: 15, avg: 15, sr: 125, disBreakdown: { Caught: 1 }, dangerTag: "New opponent addition", primaryWeakness: "Caught" };
+      opp.batters.push(newBat);
+      if (role === "Bowler" || role === "All-Rounder") {
+        opp.bowlers.push({ name, inn: 1, overs: 2, wickets: 1, runs: 14, econ: 7.0, sr: 12, dotPct: 40, spellProfile: "Spell details pending" });
+      }
+      muActiveOpponentXI.add(name);
+      await setDoc(doc(db, "opponentScouting", opp.id), opp, { merge: true });
+      $("muNewPlayerName").value = "";
+      renderMatchupPlanner();
+      showToast(`${name} added to ${opp.teamName}!`);
+    });
+
+    $("muGenerateBtn")?.addEventListener("click", renderMatchupPlanner);
+    $("muAskGeminiBtn")?.addEventListener("click", () => {
+      const oppName = $("muOpponentSelect")?.selectedOptions?.[0]?.textContent || "selected opponent";
+      toggleAiDrawer(true);
+      submitAiAgentMessage(`Give a complete SFCC vs ${oppName} matchup strategy, exact batting order, bowling rotation, and chart + table for their top threats.`);
+    });
     // =========================================================================
     // CRICHEROES-PRO LIVE MATCH ENGINE (PERSISTENT BACKGROUND + SUB-PAGES)
     // =========================================================================
