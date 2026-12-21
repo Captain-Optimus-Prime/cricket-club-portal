@@ -1332,20 +1332,25 @@
       </div>
 
       <div class="drop-box" id="excelDropBox">
-        <div style="font-size:36px;">📊</div>
-        <strong>Upload CricHeroes Excel (.xlsx / .xls / .csv)</strong>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Drag & drop your CricHeroes Excel file or click to browse.</div>
-        <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv, text/csv" multiple style="display:none;" />
+        <div id="excelDropLabel">
+          <div style="font-size:36px;">📊</div>
+          <strong>Upload 1 or Multiple CricHeroes Excels (.xlsx / .xls / .csv)</strong>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Select multiple files at once or drag &amp; drop here.</div>
+        </div>
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv,text/csv" multiple style="display:none;" />
       </div>
 
-      <div style="margin:12px 0 6px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">— OR PASTE RAW CRICHEROES CSV TEXT DIRECTLY —</div>
+      <div style="margin:14px 0 6px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">— OR PASTE RAW CRICHEROES CSV TEXT DIRECTLY —</div>
 
-      <div class="form-group" style="margin-bottom:12px;">
+      <div class="form-group" style="margin-bottom:10px;">
         <textarea id="importRawCsvText" rows="3" placeholder="Paste the text content from your CSV file here..."></textarea>
       </div>
-      <button type="button" class="btn btn-glass btn-sm" id="parseRawCsvBtn" style="margin-bottom:16px;">🔍 Parse Pasted Text</button>
+      <button type="button" class="btn btn-glass btn-sm" id="parseRawCsvBtn" style="margin-bottom:14px;">🔍 Parse Pasted Text</button>
+
       <div id="impBulkQueueBox" style="display:none;background:rgba(2,132,199,0.08);border:1.5px solid var(--cyan);border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <strong style="color:var(--cyan);font-size:14px;">📦 Bulk Match Queue (<span id="impQueueCount">0</span> matches ready)</strong>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
             <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;">
               <input type="checkbox" id="impSkipDupesChk" checked style="width:15px;height:15px;" /> Skip Already-Saved Duplicates
             </label>
@@ -1358,7 +1363,7 @@
         <div id="impQueueList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;"></div>
       </div>
 
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin:16px 0 14px;">
+      <div style="border-top:1px solid var(--border);padding-top:14px;margin:12px 0 14px;">
         <h4 style="margin:0 0 10px;font-family:'Teko',sans-serif;font-size:22px;color:var(--cyan);">1. Extracted Match Details</h4>
         <div class="form-grid">
           <div class="form-group"><label>Our Team</label><input type="text" id="impOurTeam" placeholder="Star Friends Cricket Club" /></div>
@@ -1377,7 +1382,7 @@
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
           <h4 style="margin:0;font-family:'Teko',sans-serif;font-size:22px;color:var(--gold);">2. Squad Player Performances (<span id="impRowCount">0</span>)</h4>
-          <button class="btn btn-glass btn-sm" id="impAddRowBtn">+ Add Player Line</button>
+          <button type="button" class="btn btn-glass btn-sm" id="impAddRowBtn">+ Add Player Line</button>
         </div>
         <p style="font-size:12px;color:var(--muted);margin-top:0;">
           💡 Automatically detects <strong>Catches (Ct), Stumpings (St), and Run-Outs (RO)</strong>—crediting <strong>both players</strong> in dismissals like <em>"run out Rice Mill / Madhan"</em>.
@@ -1386,7 +1391,7 @@
           <table>
             <thead>
               <tr>
-                <th style="min-width:170px;">Player Name & Squad Mapping</th>
+                <th style="min-width:170px;">Player Name &amp; Squad Mapping</th>
                 <th>Bat?</th>
                 <th>R</th>
                 <th>B</th>
@@ -1405,15 +1410,15 @@
               </tr>
             </thead>
             <tbody id="impPlayerRows">
-              <tr><td colspan="16" style="text-align:center;color:var(--muted);">Upload an Excel/CSV scorecard above to parse player records.</td></tr>
+              <tr><td colspan="16" style="text-align:center;color:var(--muted);">Upload 1 or multiple Excel/CSV scorecards above to parse player records.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-glass" id="cancelImportBtn">Cancel</button>
-        <button class="btn btn-emerald" id="commitImportBtn" disabled>💾 Save Match, Career Stats & Analytics</button>
+        <button type="button" class="btn btn-glass" id="cancelImportBtn">Cancel</button>
+        <button type="button" class="btn btn-emerald" id="commitImportBtn" disabled>💾 Save Match, Career Stats &amp; Analytics</button>
       </div>
     </div>
   </div>
@@ -3246,8 +3251,9 @@
     async function processExcelFiles(fileList) {
       showErr("importErr", "");
       const files = Array.from(fileList);
+      const dropLbl = document.getElementById("excelDropLabel") || excelDropBox;
       try {
-        excelDropBox.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading ${files.length} file(s) Sheet by Sheet...</strong>`;
+        dropLbl.innerHTML = `<div style="font-size:28px;">⏳</div><strong>Reading ${files.length} file(s) Sheet by Sheet...</strong>`;
         for (const file of files) {
           const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
           const parsed = extractParsedObjectFromWorkbook(workbook, file.name);
@@ -3257,7 +3263,7 @@
         if (queuedImportMatches.length > 0) loadQueueMatchIntoEditor(queuedImportMatches.length - 1);
         showToast(`Loaded ${files.length} match file(s) into queue!`);
       } catch (err) { showErr("importErr", "Failed to parse file(s): " + err.message); }
-      finally { excelDropBox.innerHTML = `<div style="font-size:36px;">📊</div><strong>Upload 1 or Multiple CricHeroes Excels (.xlsx / .xls / .csv)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Select multiple files at once or drag & drop here.</div>`; }
+      finally { dropLbl.innerHTML = `<div style="font-size:36px;">📊</div><strong>Upload 1 or Multiple CricHeroes Excels (.xlsx / .xls / .csv)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Select multiple files at once or drag &amp; drop here.</div>`; }
     }
     document.getElementById("parseRawCsvBtn").onclick = () => { const text = document.getElementById("importRawCsvText").value.trim(); if (!text) return showErr("importErr", "Please paste CSV text first."); parseCricHeroesCsv(text); };
 
