@@ -5959,10 +5959,8 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
     }];
 
     async function runGeminiTool(name, args = {}) {
-      async function runGeminiTool(name, args = {}) {
       if (name === "analyze_player_dossier") {
         const rawQuery = String(args.playerName || "").trim();
-        // Smart fuzzy search matching squad or match scorecard names
         const targetClean = cleanPlayerName(rawQuery).toLowerCase().replace(/#/g, "");
         const matched = players.find(p => {
           const pName = cleanPlayerName(p.name).toLowerCase();
@@ -5970,8 +5968,7 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
         }) || { name: rawQuery };
 
         const dossier = extractPlayerCareerDossier(matched.name);
-        
-        // Auto-navigate UI and render report on the main screen if SFCC Analytics tab exists
+
         if (typeof renderSfccPlayerReport === "function") {
           sfccSwitchTabByName("sfccanalysis");
           renderSfccPlayerReport(matched.name);
@@ -6003,9 +6000,6 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
         };
       }
 
-      if (name === "auto_select_playing_xi") {
-        if (!isAdmin) return { ok: false, error: "Admin permissions required." };
-        // ... the rest of your original runGeminiTool code continues unchanged here ...
       if (name === "auto_select_playing_xi") {
         if (!isAdmin) return { ok: false, error: "Admin permissions required." };
         const fit = players.filter(p => p.status !== "Injured"), pool = fit.length >= 11 ? fit : [...players];
@@ -6160,7 +6154,7 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
 
         if (targetPlayer) {
           actions.push({ label: `🔍 Open ${targetPlayer.name} Dossier in UI`, type: "OPEN_DOSSIER", payload: targetPlayer.name });
-          if (getLiveMatchContext()) {
+          if (getLiveMatchContextSnapshot()) {
             actions.push({ label: `🏏 Set ${targetPlayer.name} on Strike`, type: "SET_LIVE_STRIKER", payload: targetPlayer.name });
             if (targetPlayer.bowlStyle && targetPlayer.bowlStyle !== "None") {
               actions.push({ label: `🎯 Bowl ${targetPlayer.name}`, type: "SET_LIVE_BOWLER", payload: targetPlayer.name });
