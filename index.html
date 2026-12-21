@@ -597,6 +597,24 @@
       font-weight: 800; font-size: 12px; display: inline-grid; place-items: center; flex-shrink: 0;
     }
     @media (max-width: 960px) { .order-grid { grid-template-columns: 1fr; } }
+    .sfcc-search-bar {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      background: rgba(2, 132, 199, 0.08); border: 1.5px solid var(--cyan);
+      border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    .sfcc-search-input {
+      flex: 1; min-width: 220px; font-size: 14px; font-weight: 700;
+      padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: var(--input-bg); color: var(--text);
+    }
+    .sfcc-player-hero {
+      background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 55%, #eff6ff 100%);
+      border: 2px solid var(--emerald); border-radius: 16px; padding: 20px 24px;
+      margin-bottom: 16px; color: #0f172a; box-shadow: 0 6px 20px rgba(15,23,42,0.06);
+    }
+    .sfcc-hero-title {
+      font-family: 'Teko', sans-serif; font-size: 44px; margin: 2px 0; line-height: 0.95; color: #0f172a;
+    }
   </style>
 </head>
 <body class="daylight">
@@ -1217,15 +1235,37 @@
         <div id="liveConsoleView" style="display:none;"></div>
       </section>
       <!-- TAB 15: SFCC FULL TEAM ANALYTICS & ORDER -->
+      <!-- TAB 15: SFCC FULL TEAM & INDIVIDUAL PLAYER ANALYTICS -->
       <section id="tab-sfccanalysis" class="tab-section">
         <div class="card">
           <div class="card-header">
-            <div class="card-title-wrap"><span class="sec-ic ic-emerald">📊</span><h3 class="card-title" data-i18n="sfcc_analysis_title">Star Friends CC — Full Team ICC Analytics &amp; Strategy</h3></div>
+            <div class="card-title-wrap"><span class="sec-ic ic-emerald">📊</span><h3 class="card-title" data-i18n="sfcc_analysis_title">Star Friends CC — Full Team &amp; Player Deep Analytics</h3></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-cyan btn-sm" id="refreshSfccAnalysisBtn">🔄 Refresh Analytics</button>
               <button type="button" class="btn btn-sm" id="sfccAskGeminiBtn" style="background:var(--violet);color:#fff;">🤖 Ask Gemini About SFCC</button>
             </div>
           </div>
+
+          <!-- 🔍 INDIVIDUAL PLAYER ANALYTICS SEARCH BAR -->
+          <div class="sfcc-search-bar">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:24px;">🔍</span>
+              <div>
+                <strong style="color:var(--cyan);font-size:13.5px;display:block;">Player Deep Analytics Search</strong>
+                <span style="font-size:11.5px;color:var(--muted);">Search any SFCC player for match-by-match breakdown, charts &amp; batting/bowling blueprint</span>
+              </div>
+            </div>
+            <input type="text" id="sfccPlayerSearchInput" class="sfcc-search-input" placeholder="Type player name (e.g. Madhan, Vinoth, Boobal, #7)..." list="sfccPlayerListOptions" autocomplete="off" />
+            <select id="sfccPlayerSearchSelect" style="max-width:240px;font-weight:700;"><option value="">-- Or Pick From Squad --</option></select>
+            <button type="button" class="btn btn-emerald" id="sfccPlayerSearchBtn">📊 Generate Player Report</button>
+            <button type="button" class="btn btn-glass btn-sm" id="sfccClearPlayerSearchBtn" style="display:none;">Clear / Back to Team View</button>
+            <datalist id="sfccPlayerListOptions"></datalist>
+          </div>
+
+          <!-- INDIVIDUAL PLAYER REPORT OUTPUT CONTAINER -->
+          <div id="sfccSinglePlayerOutput" style="display:none;margin-bottom:20px;"></div>
+
+          <!-- TEAM-LEVEL REPORT BODY -->
           <div id="sfccAnalysisBody"></div>
         </div>
       </section>
@@ -4817,7 +4857,354 @@ commitImportBtn.onclick = async () => {
     // =========================================================================
     // 📊 TAB 15: SFCC FULL TEAM ANALYTICS, BEST ROLES, ORDER & FUTURE STRATEGY
     // =========================================================================
-    let sfccCharts = {}, muCharts = {};
+    let sfccCharts = {}, muCharts = {}, sfccSinglePlayerCharts = {};
+
+    // POPULATE SEARCH BAR OPTIONS
+    function populateSfccSearchOptions() {
+      const dl = $("sfccPlayerListOptions"), sel = $("sfccPlayerSearchSelect");
+      if (!dl && !sel) return;
+      const opts = players.map(p => `<option value="${esc(p.name)}">#${esc(p.jersey)} ${esc(p.name)} (${esc(p.role)})</option>`).join("");
+      if (dl) dl.innerHTML = players.map(p => `<option value="${esc(p.name)}">`).join("");
+      if (sel) sel.innerHTML = `<option value="">-- Or Pick From Squad (${players.length}) --</option>` + opts;
+    }
+
+    // EXTRACT EVERY INNINGS & BOWLING SPELL PLAYED BY THIS PLAYER ACROSS ALL MATCHES
+    function extractPlayerCareerDossier(playerName) {
+      const pClean = cleanPlayerName(playerName).toLowerCase();
+      const squadPlayer = players.find(p => cleanPlayerName(p.name).toLowerCase() === pClean || p.name.toLowerCase().includes(pClean) || pClean.includes(p.name.toLowerCase())) || { name: playerName, jersey: 0, role: "Player", tier: "Main Squad", status: "Fit" };
+
+      const matchLogs = [];
+      const inningsList = [];
+      const spellsList = [];
+      const dismissals = { Caught: 0, Bowled: 0, LBW: 0, "Run Out": 0, Stumped: 0, "C&B": 0 };
+      const partnerStats = new Map(); // partnerName -> { totalRuns: 0, count: 0, maxRun: 0 }
+
+      matches.forEach(m => {
+        if (!m.scorecard) return;
+        const sc = m.scorecard;
+        const ourBat = isOurTeamName(sc.inn2?.teamName) && !isOurTeamName(sc.inn1?.teamName) ? sc.inn2 : sc.inn1;
+        const oppBat = ourBat === sc.inn1 ? sc.inn2 : sc.inn1;
+        const oppName = m.opponent || (ourBat === sc.inn1 ? sc.inn2?.teamName : sc.inn1?.teamName) || "Opponent";
+
+        // 1. Batting record in this match
+        const bRec = (ourBat?.batting || []).find(b => cleanPlayerName(b.name).toLowerCase() === pClean || b.name.toLowerCase().includes(pClean) || pClean.includes(b.name.toLowerCase()));
+        // 2. Bowling record in this match
+        const bwRec = (oppBat?.bowling || []).find(bw => cleanPlayerName(bw.name).toLowerCase() === pClean || bw.name.toLowerCase().includes(pClean) || pClean.includes(bw.name.toLowerCase()));
+        // 3. Fielding record in this match
+        const { credits } = extractFieldingCredits(oppBat?.batting || []);
+        const fdCredit = credits.get(squadPlayer.id) || Array.from(credits.values()).find(c => cleanPlayerName(c.rawName).toLowerCase() === pClean) || { catches: 0, stumpings: 0, runOuts: 0 };
+
+        if (!bRec && !bwRec && !fdCredit.catches && !fdCredit.stumpings && !fdCredit.runOuts) return;
+
+        const r = bRec ? Number(bRec.runs || 0) : null;
+        const b = bRec ? Number(bRec.balls || 0) : null;
+        const f4 = bRec ? Number(bRec.fours || 0) : 0;
+        const s6 = bRec ? Number(bRec.sixes || 0) : 0;
+        const notOut = bRec ? Boolean(bRec.notOut) : null;
+        const status = bRec ? (bRec.notOut ? "not out *" : (bRec.status || "out")) : "DNB";
+
+        if (bRec && !bRec.notOut) {
+          const dType = parseDismissalType(bRec.status);
+          if (dType) dismissals[dType] = (dismissals[dType] || 0) + 1;
+        }
+        if (bRec) {
+          inningsList.push({ date: m.date, opp: oppName, r, b, f4, s6, notOut, status, sr: b > 0 ? Number(((r / b) * 100).toFixed(1)) : 0 });
+        }
+
+        const ov = bwRec ? Number(bwRec.overs || 0) : null;
+        const md = bwRec ? Number(bwRec.maidens || 0) : 0;
+        const rc = bwRec ? Number(bwRec.conceded || 0) : 0;
+        const wk = bwRec ? Number(bwRec.wickets || 0) : 0;
+        const dots = bwRec ? Number(bwRec.dots || 0) : 0;
+        const blBowled = ov !== null ? oversToBalls(ov) : 0;
+        const econ = blBowled > 0 ? Number((rc / (blBowled / 6)).toFixed(2)) : 0;
+
+        if (bwRec) {
+          spellsList.push({ date: m.date, opp: oppName, ov, md, rc, wk, dots, econ, balls: blBowled });
+        }
+
+        // Partnerships in this match involving this player
+        const parts = buildPartnerships(ourBat?.batting || [], ourBat?.fow || [], parseScoreStr(ourBat?.scoreStr).runs, parseScoreStr(ourBat?.scoreStr).wkts);
+        parts.forEach(pt => {
+          const inP1 = cleanPlayerName(pt.p1).toLowerCase().includes(pClean) || pClean.includes(cleanPlayerName(pt.p1).toLowerCase());
+          const inP2 = cleanPlayerName(pt.p2).toLowerCase().includes(pClean) || pClean.includes(cleanPlayerName(pt.p2).toLowerCase());
+          if (inP1 || inP2) {
+            const partner = inP1 ? pt.p2 : pt.p1;
+            const pKey = cleanPlayerName(partner);
+            const cur = partnerStats.get(pKey) || { partnerName: partner, totalRuns: 0, count: 0, maxRun: 0 };
+            cur.totalRuns += pt.partRuns;
+            cur.count += 1;
+            if (pt.partRuns > cur.maxRun) cur.maxRun = pt.partRuns;
+            partnerStats.set(pKey, cur);
+          }
+        });
+
+        const isPotm = (m.motm || "").toLowerCase().includes(pClean);
+        matchLogs.push({
+          date: m.date, opp: oppName, format: m.format || "T20", result: m.result || "Won",
+          batted: Boolean(bRec), r, b, f4, s6, notOut, status,
+          bowled: Boolean(bwRec), ov, md, rc, wk, econ, dots,
+          catches: fdCredit.catches || 0, stumpings: fdCredit.stumpings || 0, runOuts: fdCredit.runOuts || 0,
+          isPotm
+        });
+      });
+
+      // Sort logs by date descending
+      matchLogs.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      inningsList.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      spellsList.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+      // Discovered dynamic batter inflection & breakout threshold
+      const innLogForBreakout = inningsList.map(x => ({ r: x.r, bl: x.b, out: !x.notOut }));
+      const totalOuts = inningsList.filter(x => !x.notOut).length;
+      const breakout = discoverBatterBreakout(innLogForBreakout, totalOuts, { runs: squadPlayer.runs || 0, balls: squadPlayer.balls || 0, inn: squadPlayer.innings || inningsList.length, notOuts: squadPlayer.notOuts || 0, avg: parseFloat(calcBatAvg(squadPlayer)) || 0, sr: parseFloat(calcSR(squadPlayer.runs || 0, squadPlayer.balls || 0)) || 0 });
+
+      // Discovered dynamic bowler spell pattern
+      const spellPattern = discoverBowlerSpellPattern(spellsList.map((s, i) => ({ balls: s.balls, wkts: s.wk, runs: s.rc, dots: s.dots, order: i })), squadPlayer.wickets || spellsList.reduce((acc, s) => acc + s.wk, 0), oversToBalls(squadPlayer.overs || spellsList.reduce((acc, s) => addOvers(acc, s.ov), 0)));
+
+      const rankedPartners = [...partnerStats.values()].map(p => ({
+        ...p,
+        avgRun: p.count > 0 ? Number((p.totalRuns / p.count).toFixed(1)) : 0
+      })).sort((a, b) => b.totalRuns - a.totalRuns);
+
+      return {
+        player: squadPlayer,
+        matchLogs,
+        inningsList,
+        spellsList,
+        dismissals,
+        breakout,
+        spellPattern,
+        rankedPartners
+      };
+    }
+
+    // RENDER DEEP INDIVIDUAL PLAYER REPORT
+    window.renderSfccPlayerReport = (playerName) => {
+      const out = $("sfccSinglePlayerOutput");
+      if (!out || !playerName) return;
+
+      Object.keys(sfccSinglePlayerCharts).forEach(k => { try { sfccSinglePlayerCharts[k].destroy(); } catch {} delete sfccSinglePlayerCharts[k]; });
+
+      const d = extractPlayerCareerDossier(playerName);
+      const p = d.player;
+      const totalMatches = d.matchLogs.length || p.matches || 0;
+      const totalRuns = p.runs || d.inningsList.reduce((s, x) => s + x.r, 0);
+      const totalBalls = p.balls || d.inningsList.reduce((s, x) => s + x.b, 0);
+      const totalWkts = p.wickets || d.spellsList.reduce((s, x) => s + x.wk, 0);
+      const avg = calcBatAvg(p);
+      const sr = calcSR(totalRuns, totalBalls);
+      const econ = calcEcon(p.conceded || 0, p.overs || 0);
+
+      // Plain-English Player Blueprint
+      const blueprints = [];
+      blueprints.push(`🏏 <strong>Batting Profile &amp; Role:</strong> ${esc(d.breakout.summary)}. Best suited at <strong>${p.batPos || (p.role.includes("Open") ? "Opener (1–2)" : "Middle Order (3–5)")}</strong>.`);
+      const mainOut = Object.entries(d.dismissals).sort((a, b) => b[1] - a[1])[0];
+      if (mainOut && mainOut[1] > 0) {
+        blueprints.push(`⚠️ <strong>Primary Dismissal Mode:</strong> Got out <strong>${mainOut[0]} (${mainOut[1]} times)</strong>. ${mainOut[0] === "Caught" ? "Advise keeping shots along the ground during his first 10 balls." : mainOut[0] === "Bowled" || mainOut[0] === "LBW" ? "Focus on playing straight down the ground early." : "Watch call and running between wickets."}`);
+      }
+      if (totalWkts > 0 || p.overs > 0) {
+        blueprints.push(`🎯 <strong>Bowling Pattern:</strong> ${esc(d.spellPattern.spellProfile)}. Best utilized during <strong>${d.spellPattern.peakWindow.includes("1–12") ? "Powerplay (Overs 1–6)" : "Middle & Death Overs"}</strong>.`);
+      }
+      if (d.rankedPartners.length) {
+        blueprints.push(`🤝 <strong>Best Batting Partnership:</strong> Best chemistry with <strong>${esc(d.rankedPartners[0].partnerName)}</strong> (Added <strong>${d.rankedPartners[0].totalRuns} runs</strong> together across ${d.rankedPartners[0].count} innings, highest stand: <strong>${d.rankedPartners[0].maxRun} runs</strong>).`);
+      }
+
+      out.style.display = "block";
+      $("sfccClearPlayerSearchBtn").style.display = "inline-flex";
+
+      out.innerHTML = `
+        <div class="sfcc-player-hero">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              ${avatarHtml(p, "avatar-lg")}
+              <div>
+                <span class="badge ${roleClass(p.role)}">${esc(p.role)}</span>
+                <span class="badge badge-tier" style="margin-left:4px;">${esc(p.tier || "Main Squad")}</span>
+                <span class="badge ${statusClass(p.status)}" style="margin-left:4px;">${esc(p.status || "Fit")}</span>
+                ${p.tag ? `<span class="badge badge-cap" style="margin-left:4px;">${esc(p.tag)}</span>` : ""}
+                ${p.isWk === "Yes" ? `<span class="badge badge-wk" style="margin-left:4px;">🧤 WK</span>` : ""}
+                <h2 class="sfcc-hero-title">${esc(p.name)}</h2>
+                <div style="font-size:13px;color:#0284c7;font-weight:700;">#${esc(p.jersey)} &bull; ${esc(p.batStyle || "Right-Hand Bat")} &bull; ${esc(p.bowlStyle || "None")} &bull; ${esc(p.city || "SFCC")}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <div class="sc-kpi"><small>Matches</small><strong style="color:#0f172a;">${totalMatches}</strong></div>
+              <div class="sc-kpi"><small>Runs (HS)</small><strong style="color:#059669;">${totalRuns} (${p.highScore || 0}${p.hsNotOut === "Yes" ? "*" : ""})</strong></div>
+              <div class="sc-kpi"><small>Avg / SR</small><strong style="color:#0284c7;">${avg} / ${sr}</strong></div>
+              <div class="sc-kpi"><small>Wickets (Econ)</small><strong style="color:#7c3aed;">${totalWkts} (${econ})</strong></div>
+              <div class="sc-kpi"><small>Catches / RO</small><strong style="color:#d97706;">${p.catches || 0} / ${p.runOuts || 0}</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🔬 PLAIN-ENGLISH PLAYER TACTICAL BLUEPRINT -->
+        <div class="strat-box" style="border-color:#059669;background:#f0fdf4;margin-bottom:16px;">
+          <h4 style="color:#059669;">🧠 Coach &amp; Captain Blueprint for ${esc(p.name)}</h4>
+          <ul class="strat-list">${blueprints.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>
+
+        <!-- 4 DEEP PLAYER CHARTS -->
+        <div class="chart-section-hdr" style="color:var(--emerald);">📊 Performance Charts for ${esc(p.name)} (Click ⓘ for explanation)</div>
+        <div class="chart-grid">
+          <div class="chart-card"><div class="chart-hdr-row"><h4>📈 Innings-by-Innings Runs &amp; Strike Rate</h4>${chartInfoBtnHtml("bat", "Innings Progression")}</div><div class="chart-wrap"><canvas id="spChartProg"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🔍 How ${esc(p.name)} Gets Out (Dismissals)</h4>${chartInfoBtnHtml("playerDis", "Dismissal Breakdown")}</div><div class="chart-wrap"><canvas id="spChartDis"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>🎯 Bowling Wickets &amp; Economy Per Spell</h4>${chartInfoBtnHtml("bowl", "Bowling Spells")}</div><div class="chart-wrap"><canvas id="spChartBowl"></canvas></div></div>
+          <div class="chart-card"><div class="chart-hdr-row"><h4>💥 Scoring Split: Boundaries vs Running Runs</h4>${chartInfoBtnHtml("matchBound", "Boundary vs Running")}</div><div class="chart-wrap"><canvas id="spChartSplit"></canvas></div></div>
+        </div>
+
+        <!-- 🤝 TOP BATTING PARTNERSHIPS -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-gold">🤝</span><h4 class="card-title">${esc(p.name)}'s Best Batting Partnerships in SFCC</h4></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Partner Name</th><th>Innings Together</th><th>Total Partnership Runs</th><th>Average per Stand</th><th>Highest Stand</th></tr></thead><tbody>
+            ${d.rankedPartners.map(pt => `<tr><td><strong>${esc(pt.partnerName)}</strong></td><td>${pt.count}</td><td><strong style="color:var(--emerald);">${pt.totalRuns} runs</strong></td><td>${pt.avgRun}</td><td><strong style="color:var(--gold);">${pt.maxRun} runs</strong></td></tr>`).join("") || `<tr><td colspan="5" style="color:var(--muted);">No partnership records logged yet. Upload match scorecards to track stands!</td></tr>`}
+          </tbody></table></div>
+        </div>
+
+        <!-- 📋 COMPLETE MATCH-BY-MATCH CAREER LOG TABLE -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><div class="card-title-wrap"><span class="sec-ic ic-cyan">📋</span><h4 class="card-title">${esc(p.name)} — Match-by-Match Detailed Log (${d.matchLogs.length} matches)</h4></div></div>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>vs Opponent</th><th>Result</th><th>Bat (R / B)</th><th>4s / 6s</th><th>Dismissal</th><th>Bowl (O / R / W)</th><th>Econ</th><th>Ct / St / RO</th><th>POTM</th></tr></thead><tbody>
+            ${d.matchLogs.map(l => `
+              <tr>
+                <td style="white-space:nowrap;">${esc(l.date)}</td>
+                <td><strong>vs ${esc(l.opp)}</strong></td>
+                <td><span class="badge ${l.result === 'Won' ? 'badge-won' : 'badge-lost'}">${esc(l.result)}</span></td>
+                <td>${l.batted ? `<strong>${l.r}</strong> (${l.b}b)` : `<span style="color:var(--muted);">DNB</span>`}</td>
+                <td>${l.batted ? `${l.f4} / ${l.s6}` : `—`}</td>
+                <td style="font-size:12px;color:var(--muted);">${esc(l.status)}</td>
+                <td>${l.bowled ? `${l.ov} ov / ${l.rc}r / <strong style="color:var(--violet);">${l.wk}w</strong>` : `<span style="color:var(--muted);">DNB</span>`}</td>
+                <td>${l.bowled ? l.econ : `—`}</td>
+                <td>${l.catches} / ${l.stumpings} / ${l.runOuts}</td>
+                <td>${l.isPotm ? `<span class="badge badge-cap">⭐ POTM</span>` : `—`}</td>
+              </tr>
+            `).join("") || `<tr><td colspan="10" style="color:var(--muted);">No individual match scorecards found yet for this player.</td></tr>`}
+          </tbody></table></div>
+        </div>
+      `;
+
+      // RENDER 4 INTERACTIVE CHARTS
+      const legendOpt = { position: 'bottom', labels: { boxWidth: 12, color: '#0f172a', font: { weight: 'bold', size: 11 }, padding: 10 } };
+      const gridOpt = { color: 'rgba(15, 23, 42, 0.08)' };
+      const ticksOpt = { color: '#1e293b', font: { weight: '700', size: 10.5 } };
+
+      // Chart 1: Progression
+      const cProg = $("spChartProg")?.getContext("2d");
+      if (cProg && d.inningsList.length) {
+        sfccSinglePlayerCharts.prog = new Chart(cProg, {
+          type: 'bar',
+          data: {
+            labels: d.inningsList.map(x => `${x.date.slice(5)} vs ${x.opp.split(' ')[0]}`),
+            datasets: [
+              { type: 'bar', label: 'Runs Scored', data: d.inningsList.map(x => x.r), backgroundColor: '#059669', borderRadius: 6, yAxisID: 'y' },
+              { type: 'line', label: 'Strike Rate', data: d.inningsList.map(x => x.sr), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.15)', borderWidth: 2.5, tension: 0.25, yAxisID: 'y1' }
+            ]
+          },
+          plugins: [barValuePlugin],
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: legendOpt },
+            scales: {
+              y: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'Runs', color: '#059669', font: { size: 10, weight: 'bold' } }, grid: gridOpt, ticks: ticksOpt },
+              y1: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'Strike Rate', color: '#0284c7', font: { size: 10, weight: 'bold' } }, grid: { drawOnChartArea: false }, ticks: ticksOpt },
+              x: { grid: { display: false }, ticks: ticksOpt }
+            }
+          }
+        });
+      }
+
+      // Chart 2: Dismissals
+      const cDis = $("spChartDis")?.getContext("2d");
+      const disEntries = Object.entries(d.dismissals).filter(([, v]) => v > 0);
+      if (cDis) {
+        sfccSinglePlayerCharts.dis = new Chart(cDis, {
+          type: 'doughnut',
+          data: {
+            labels: disEntries.length ? disEntries.map(([k, v]) => `${k} (${v}x)`) : ["Unbeaten (Not Out)"],
+            datasets: [{ data: disEntries.length ? disEntries.map(([, v]) => v) : [1], backgroundColor: ['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#7c3aed', '#ec4899'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt } }
+        });
+      }
+
+      // Chart 3: Bowling Spells
+      const cBowl = $("spChartBowl")?.getContext("2d");
+      if (cBowl && d.spellsList.length) {
+        sfccSinglePlayerCharts.bowl = new Chart(cBowl, {
+          type: 'bar',
+          data: {
+            labels: d.spellsList.map(s => `${s.date.slice(5)} vs ${s.opp.split(' ')[0]}`),
+            datasets: [
+              { label: 'Wickets', data: d.spellsList.map(s => s.wk), backgroundColor: '#7c3aed', borderRadius: 6, yAxisID: 'y' },
+              { label: 'Economy', data: d.spellsList.map(s => s.econ), backgroundColor: '#f59e0b', borderRadius: 6, yAxisID: 'y1' }
+            ]
+          },
+          plugins: [barValuePlugin],
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: legendOpt },
+            scales: {
+              y: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'Wickets', color: '#7c3aed', font: { size: 10, weight: 'bold' } }, grid: gridOpt, ticks: { ...ticksOpt, stepSize: 1 } },
+              y1: { type: 'linear', position: 'right', beginAtZero: true, title: { display: true, text: 'Economy', color: '#f59e0b', font: { size: 10, weight: 'bold' } }, grid: { drawOnChartArea: false }, ticks: ticksOpt },
+              x: { grid: { display: false }, ticks: ticksOpt }
+            }
+          }
+        });
+      }
+
+      // Chart 4: Scoring Split
+      const cSplit = $("spChartSplit")?.getContext("2d");
+      if (cSplit) {
+        const totalF4Runs = d.inningsList.reduce((s, x) => s + (x.f4 * 4), 0);
+        const totalS6Runs = d.inningsList.reduce((s, x) => s + (x.s6 * 6), 0);
+        const boundaryRuns = totalF4Runs + totalS6Runs;
+        const runningRuns = Math.max(0, totalRuns - boundaryRuns);
+        sfccSinglePlayerCharts.split = new Chart(cSplit, {
+          type: 'doughnut',
+          data: {
+            labels: [`Fours (${totalF4Runs}r)`, `Sixes (${totalS6Runs}r)`, `Running Singles/Twos (${runningRuns}r)`],
+            datasets: [{ data: [totalF4Runs || 1, totalS6Runs || 0, runningRuns || 1], backgroundColor: ['#0284c7', '#059669', '#f59e0b'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: legendOpt } }
+        });
+      }
+
+      // Smooth scroll to the report
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // SEARCH BAR EVENT LISTENERS
+    $("sfccPlayerSearchBtn")?.addEventListener("click", () => {
+      const q = $("sfccPlayerSearchInput")?.value.trim() || $("sfccPlayerSearchSelect")?.value.trim();
+      if (!q) return showToast("Type or select a player name first!");
+      renderSfccPlayerReport(q);
+    });
+
+    $("sfccPlayerSearchSelect")?.addEventListener("change", (e) => {
+      if (e.target.value) {
+        $("sfccPlayerSearchInput").value = e.target.value;
+        renderSfccPlayerReport(e.target.value);
+      }
+    });
+
+    $("sfccPlayerSearchInput")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const q = e.target.value.trim();
+        if (q) renderSfccPlayerReport(q);
+      }
+    });
+
+    $("sfccClearPlayerSearchBtn")?.addEventListener("click", () => {
+      $("sfccSinglePlayerOutput").style.display = "none";
+      $("sfccClearPlayerSearchBtn").style.display = "none";
+      $("sfccPlayerSearchInput").value = "";
+      $("sfccPlayerSearchSelect").value = "";
+      Object.keys(sfccSinglePlayerCharts).forEach(k => { try { sfccSinglePlayerCharts[k].destroy(); } catch {} delete sfccSinglePlayerCharts[k]; });
+      showToast("Returned to full team view.");
+    });
+
+    // TEAM-LEVEL ANALYSIS REPORT
     function buildSfccTeamReport() {
       const sfccMatches = matches.filter(m => m.scorecard && (isOurTeamName(m.ourTeam || clubDisplayName) || isOurTeamName(m.scorecard?.inn1?.teamName) || isOurTeamName(m.scorecard?.inn2?.teamName))).map(m => ({
         date: m.date, toss: m.toss || "", margin: m.margin || "",
@@ -4826,11 +5213,9 @@ commitImportBtn.onclick = async () => {
         inn2: m.scorecard?.inn2 || { teamName: m.opponent, batting: m.scorecard?.inn2Batting || [], bowling: m.scorecard?.inn2Bowling || [], fow: m.scorecard?.fow2 || [] }
       }));
 
-      // Run exact ICC analyzer on SFCC's scorecard matches
       const ourName = clubDisplayName || "Star Friends Cricket Club";
       let rep = analyzeOpponentData(ourName, sfccMatches);
 
-      // Merge any SFCC squad players from `players` who aren't yet in scorecard matches
       const mergedMap = new Map(rep.batters.map(b => [normalizePlayerKey(b.name), b]));
       players.forEach(p => {
         const k = normalizePlayerKey(p.name);
@@ -4863,12 +5248,10 @@ commitImportBtn.onclick = async () => {
       rep.mostNotOutPlayers = [...rep.batters].filter(b => (b.notOuts || 0) > 0).sort((a, b) => b.notOuts - a.notOuts || b.notOutPct - a.notOutPct || b.runs - a.runs);
       rep.mostStandingPlayers = [...rep.batters].sort((a, b) => (b.standingScore || 0) - (a.standingScore || 0) || b.balls - a.balls);
 
-      // Determine Best Wicketkeeper & Best Defender (Fielder) from Squad
       const bestWK = [...players].filter(p => p.isWk === "Yes" || roleGroup(p.role) === "Wicket-Keeper" || (p.stumpings || 0) > 0)
         .sort((a, b) => ((b.stumpings || 0) * 10 + (b.catches || 0) * 3 + (b.runs || 0) * 0.1) - ((a.stumpings || 0) * 10 + (a.catches || 0) * 3 + (a.runs || 0) * 0.1))[0] || null;
       const bestDefender = [...players].sort((a, b) => ((b.catches || 0) * 2 + (b.runOuts || 0) * 4 + (b.stumpings || 0) * 3) - ((a.catches || 0) * 2 + (a.runOuts || 0) * 4 + (a.stumpings || 0) * 3))[0] || null;
 
-      // Recommended SFCC Batting Order (1-11)
       const fitPool = players.filter(p => p.status !== "Injured");
       const openers = [...fitPool].sort((a, b) => (((b.batPos || "").includes("Opener") || (b.role || "").includes("Opening") ? 45 : 0) + (parseFloat(calcBatAvg(b)) || 0) * 1.3 + (parseFloat(calcSR(b.runs || 0, b.balls || 0)) || 0) * 0.3) - (((a.batPos || "").includes("Opener") || (a.role || "").includes("Opening") ? 45 : 0) + (parseFloat(calcBatAvg(a)) || 0) * 1.3 + (parseFloat(calcSR(a.runs || 0, a.balls || 0)) || 0) * 0.3)).slice(0, 2);
       const used = new Set(openers.map(p => p.id));
@@ -4879,13 +5262,11 @@ commitImportBtn.onclick = async () => {
       const tail = [...fitPool].filter(p => !used.has(p.id)).sort((a, b) => (b.wickets || 0) - (a.wickets || 0)).slice(0, 3);
       const batOrder = [...openers, ...anchors, ...finishers, ...tail].slice(0, 11);
 
-      // Recommended SFCC Bowling Order (Powerplay, Middle, Death)
       const sfccBowlers = [...fitPool].filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder" || (p.wickets || 0) > 0);
       const ppBowlers = [...sfccBowlers].sort((a, b) => ((/fast|medium/i.test(b.bowlStyle || "") ? 20 : 0) + (b.wickets || 0) * 2 - (parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) || 7.5) * 2) - ((/fast|medium/i.test(a.bowlStyle || "") ? 20 : 0) + (a.wickets || 0) * 2 - (parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) || 7.5) * 2)).slice(0, 2);
       const midBowlers = [...sfccBowlers].sort((a, b) => ((/spin|orthodox|off|leg/i.test(b.bowlStyle || "") ? 20 : 5) - (parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) || 7.5) * 3) - ((/spin|orthodox|off|leg/i.test(a.bowlStyle || "") ? 20 : 5) - (parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) || 7.5) * 3)).slice(0, 3);
       const deathBowlers = [...sfccBowlers].sort((a, b) => ((b.wickets || 0) * 2.5 - (parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) || 7.5) * 3) - ((a.wickets || 0) * 2.5 - (parseFloat(calcEcon(a.conceded || 0, a.overs || 0)) || 7.5) * 3)).slice(0, 2);
 
-      // Future Strategies for SFCC
       const futureStrategies = [];
       const topCaught = rep.batters.filter(b => (b.disBreakdown?.Caught || 0) >= 2);
       if (topCaught.length) futureStrategies.push(`<strong>Reduce Lofted Caught Outs:</strong> ${topCaught.slice(0, 3).map(b => `${esc(b.name)} (${b.disBreakdown.Caught}x Caught)`).join(", ")} get out caught frequently. Play along the ground in middle overs.`);
@@ -4899,6 +5280,7 @@ commitImportBtn.onclick = async () => {
 
     window.renderSfccAnalysis = () => {
       const container = $("sfccAnalysisBody"); if (!container) return;
+      populateSfccSearchOptions();
       Object.keys(sfccCharts).forEach(k => { try { sfccCharts[k].destroy(); } catch {} delete sfccCharts[k]; });
       const data = buildSfccTeamReport();
       const { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies } = data;
@@ -4937,7 +5319,6 @@ commitImportBtn.onclick = async () => {
     document.querySelector('[data-tab="sfccanalysis"]')?.addEventListener("click", renderSfccAnalysis);
     $("refreshSfccAnalysisBtn")?.addEventListener("click", () => { renderSfccAnalysis(); showToast("SFCC Analytics refreshed!"); });
     $("sfccAskGeminiBtn")?.addEventListener("click", () => { toggleAiDrawer(true); submitAiAgentMessage("Analyze Star Friends Cricket Club's full team strengths, weaknesses, best batting & bowling order, and future strategies with a chart and table."); });
-
     // =========================================================================
     // ⚔️ TAB 16: SFCC VS OPPONENT MATCHUP & GAMEPLAN ENGINE
     // =========================================================================
@@ -5556,6 +5937,18 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
             required: ["title"]
           }
         },
+        {
+          name: "analyze_player_dossier",
+          description: "Performs an in-depth ICC-grade statistical, dismissal, breakout, and partnership analysis for any SFCC or opponent player, and displays their dossier on screen.",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              playerName: { type: "STRING", description: "Name or jersey number of the player to analyze (e.g. 'Madhan', 'Vinoth', '#7')" },
+              focusArea: { type: "STRING", description: "batting, bowling, dismissals, partnerships, or all-round" }
+            },
+            required: ["playerName"]
+          }
+        },
         { name: "auto_select_playing_xi", description: "Auto-selects optimal 11-player Playing XI in Firestore (Admin only).", parameters: { type: "OBJECT", properties: {} } },
         { name: "set_live_bowler", description: "Sets the active bowler in the Live Match Scorer.", parameters: { type: "OBJECT", properties: { bowlerName: { type: "STRING" } }, required: ["bowlerName"] } },
         { name: "set_live_striker", description: "Sets the batter on strike in the Live Match Scorer.", parameters: { type: "OBJECT", properties: { batterName: { type: "STRING" } }, required: ["batterName"] } },
@@ -5566,6 +5959,53 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
     }];
 
     async function runGeminiTool(name, args = {}) {
+      async function runGeminiTool(name, args = {}) {
+      if (name === "analyze_player_dossier") {
+        const rawQuery = String(args.playerName || "").trim();
+        // Smart fuzzy search matching squad or match scorecard names
+        const targetClean = cleanPlayerName(rawQuery).toLowerCase().replace(/#/g, "");
+        const matched = players.find(p => {
+          const pName = cleanPlayerName(p.name).toLowerCase();
+          return pName === targetClean || pName.includes(targetClean) || targetClean.includes(pName) || String(p.jersey) === targetClean;
+        }) || { name: rawQuery };
+
+        const dossier = extractPlayerCareerDossier(matched.name);
+        
+        // Auto-navigate UI and render report on the main screen if SFCC Analytics tab exists
+        if (typeof renderSfccPlayerReport === "function") {
+          sfccSwitchTabByName("sfccanalysis");
+          renderSfccPlayerReport(matched.name);
+        }
+
+        return {
+          ok: true,
+          player: matched.name,
+          jersey: matched.jersey || 0,
+          role: matched.role || "Player",
+          totalMatches: dossier.matchLogs.length,
+          careerBatting: {
+            runs: matched.runs || dossier.inningsList.reduce((s, x) => s + x.r, 0),
+            balls: matched.balls || dossier.inningsList.reduce((s, x) => s + x.b, 0),
+            highScore: matched.highScore || 0,
+            avg: calcBatAvg(matched),
+            sr: calcSR(matched.runs || 0, matched.balls || 0),
+            breakoutThreshold: dossier.breakout.summary
+          },
+          dismissalsBreakdown: dossier.dismissals,
+          careerBowling: {
+            wickets: matched.wickets || dossier.spellsList.reduce((s, x) => s + x.wk, 0),
+            overs: matched.overs || 0,
+            econ: calcEcon(matched.conceded || 0, matched.overs || 0),
+            spellPattern: dossier.spellPattern.spellProfile
+          },
+          bestPartnerships: dossier.rankedPartners.slice(0, 3),
+          recentInnings: dossier.inningsList.slice(-5)
+        };
+      }
+
+      if (name === "auto_select_playing_xi") {
+        if (!isAdmin) return { ok: false, error: "Admin permissions required." };
+        // ... the rest of your original runGeminiTool code continues unchanged here ...
       if (name === "auto_select_playing_xi") {
         if (!isAdmin) return { ok: false, error: "Admin permissions required." };
         const fit = players.filter(p => p.status !== "Injured"), pool = fit.length >= 11 ? fit : [...players];
@@ -5656,22 +6096,91 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
       }
       return { text: "Analysis ready!", toolsUsed: executedTools, visuals };
     }
+    async function executeSfccAgentAction(type, payload) {
+      if (type === "OPEN_DOSSIER") {
+        sfccSwitchTabByName("sfccanalysis");
+        if (typeof renderSfccPlayerReport === "function") {
+          renderSfccPlayerReport(payload);
+          showToast(`Loaded ${payload}'s dossier on screen!`);
+        }
+        return;
+      }
+      if (type === "PROMPT") {
+        submitAiAgentMessage(payload);
+        return;
+      }
+      if (type === "GO_TAB") {
+        sfccSwitchTabByName(payload);
+        showToast(`Switched tab to ${payload}!`);
+        return;
+      }
+      if (type === "SET_LIVE_STRIKER") {
+        await runGeminiTool("set_live_striker", { batterName: payload });
+        return;
+      }
+      if (type === "SET_LIVE_BOWLER") {
+        await runGeminiTool("set_live_bowler", { bowlerName: payload });
+        return;
+      }
+      if (type === "AUTO_XI") {
+        await runGeminiTool("auto_select_playing_xi", {});
+        return;
+      }
+    }
 
     function toggleAiDrawer(forceOpen) { const dr = $("aiDrawer"); if (!dr) return; const open = typeof forceOpen === "boolean" ? forceOpen : !dr.classList.contains("open"); dr.classList.toggle("open", open); if (open) { renderAiMessages(); updateAiHeaderModel(); $("aiInput")?.focus(); } }
 
     async function submitAiAgentMessage(text) {
       const clean = String(text || "").trim(); if (!clean) return;
-      aiChatHistory.push({ sender: "user", text: clean }); saveAiChat(); renderAiMessages();
+      aiChatHistory.push({ sender: "user", text: clean });
+      saveAiChat();
+      renderAiMessages();
+
       const msgBox = $("aiMessages"), sendBtn = $("aiSendBtn"), typing = document.createElement("div");
-      typing.className = "ai-typing"; typing.textContent = `🤖 ${getActiveGeminiModel()} is analyzing live data & visuals...`;
-      msgBox.appendChild(typing); msgBox.scrollTop = msgBox.scrollHeight; if (sendBtn) sendBtn.disabled = true;
+      typing.className = "ai-typing";
+      typing.textContent = `🤖 ${getActiveGeminiModel()} is running deep tactical analysis...`;
+      msgBox.appendChild(typing);
+      msgBox.scrollTop = msgBox.scrollHeight;
+      if (sendBtn) sendBtn.disabled = true;
+
       try {
+        // Fast pre-flight intent scan: If user mentions a specific player name, auto-prepare action buttons
+        const textLow = clean.toLowerCase();
+        let targetPlayer = null;
+        for (const p of players) {
+          const pClean = cleanPlayerName(p.name).toLowerCase();
+          if (pClean && (textLow.includes(pClean) || textLow.includes(`#${p.jersey}`))) {
+            targetPlayer = p;
+            break;
+          }
+        }
+
         const res = await callGeminiAgent(clean);
-        aiChatHistory.push({ sender: "ai", text: res.text, toolsUsed: res.toolsUsed || [], visuals: res.visuals || [] });
+        const actions = [];
+
+        if (targetPlayer) {
+          actions.push({ label: `🔍 Open ${targetPlayer.name} Dossier in UI`, type: "OPEN_DOSSIER", payload: targetPlayer.name });
+          if (getLiveMatchContext()) {
+            actions.push({ label: `🏏 Set ${targetPlayer.name} on Strike`, type: "SET_LIVE_STRIKER", payload: targetPlayer.name });
+            if (targetPlayer.bowlStyle && targetPlayer.bowlStyle !== "None") {
+              actions.push({ label: `🎯 Bowl ${targetPlayer.name}`, type: "SET_LIVE_BOWLER", payload: targetPlayer.name });
+            }
+          }
+        }
+
+        aiChatHistory.push({
+          sender: "ai",
+          text: res.text,
+          toolsUsed: res.toolsUsed || [],
+          visuals: res.visuals || [],
+          actions
+        });
       } catch (err) {
         aiChatHistory.push({ sender: "ai", text: `⚠️ **Gemini Error:** ${err.message}` });
       } finally {
-        if (sendBtn) sendBtn.disabled = false; saveAiChat(); renderAiMessages();
+        if (sendBtn) sendBtn.disabled = false;
+        saveAiChat();
+        renderAiMessages();
       }
     }
 
@@ -5709,6 +6218,19 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
               }, 30);
             }
           });
+        }
+        if (msg.actions && msg.actions.length) {
+          const actWrap = document.createElement("div");
+          actWrap.className = "ai-msg-actions";
+          msg.actions.forEach(act => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `ai-act-btn ${act.variant || ""}`;
+            btn.textContent = act.label;
+            btn.onclick = () => executeSfccAgentAction(act.type, act.payload);
+            actWrap.appendChild(btn);
+          });
+          el.appendChild(actWrap);
         }
 
         if (msg.toolsUsed && msg.toolsUsed.length) {
