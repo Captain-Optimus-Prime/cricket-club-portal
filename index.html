@@ -628,6 +628,38 @@
       .ai-drawer { width: calc(100vw - 20px); right: 10px; bottom: 76px; }
       .ai-drawer.maximized { width: calc(100vw - 16px); right: 8px; bottom: 10px; height: 92vh; }
     }
+    .phase-builder-card {
+      background: var(--glass); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+    }
+    .phase-builder-card.pp { border-color: var(--cyan); background: rgba(2, 132, 199, 0.04); }
+    .phase-builder-card.mid { border-color: var(--violet); background: rgba(124, 58, 237, 0.04); }
+    .phase-builder-card.death { border-color: var(--coral); background: rgba(225, 29, 72, 0.04); }
+
+    .phase-badge-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;
+    }
+    .acc-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: #dcfce7; border: 1px solid #16a34a; color: #15803d;
+    }
+    .risk-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      background: #fee2e2; border: 1px solid #dc2626; color: #b91c1c;
+    }
+    .risk-pill.low { background: #fef3c7; border-color: #d97706; color: #b45309; }
+
+    .phase-slot-row {
+      display: grid; grid-template-columns: 140px 1fr 140px; gap: 10px;
+      align-items: center; padding: 7px 0; border-bottom: 1px dashed var(--border);
+      font-size: 12.5px;
+    }
+    .phase-slot-row:last-child { border-bottom: none; }
+    @media (max-width: 640px) {
+      .phase-slot-row { grid-template-columns: 1fr; gap: 4px; }
+    }
   </style>
 </head>
 <body class="daylight">
@@ -5554,6 +5586,103 @@ commitImportBtn.onclick = async () => {
       return { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies, getBattingSlotReason };
     }
 
+    // =========================================================================
+    // 🎛️ PHASE ACCURACY & RISK CALCULATION ENGINE
+    // =========================================================================
+    function calculateBatterPhaseMetrics(player, phase, oppRep = null) {
+      if (!player) return { accuracy: 50, risk: 50, note: "Unassigned" };
+      const avg = parseFloat(calcBatAvg(player)) || 15;
+      const sr = parseFloat(calcSR(player.runs || 0, player.balls || 0)) || 100;
+      const f4 = Number(player.fours || 0), s6 = Number(player.sixes || 0);
+      const bpi = (player.innings || player.matches || 1) > 0 ? Number(((player.balls || 0) / Math.max(1, player.innings || player.matches || 1)).toFixed(1)) : 10;
+      
+      let baseAcc = 60, baseRisk = 30;
+
+      if (phase === "Powerplay") {
+        const isOpenerRole = (player.role || "").includes("Open") || (player.batPos || "").includes("Opener");
+        baseAcc = Math.min(96, Math.round((avg * 1.2) + (sr * 0.25) + (isOpenerRole ? 18 : 0)));
+        // Risk increases if strike rate is too low in PP or early dismissal rate is high
+        baseRisk = Math.max(12, Math.min(88, Math.round(55 - (avg * 0.6) + (sr < 90 ? 25 : 0))));
+      } else if (phase === "Middle") {
+        // Middle overs rewards anchors who rotate strike and stay at crease
+        baseAcc = Math.min(95, Math.round((avg * 1.5) + (bpi * 0.8) + ((player.notOuts || 0) * 4)));
+        baseRisk = Math.max(10, Math.min(85, Math.round(60 - (avg * 0.8) - (bpi * 0.5))));
+      } else if (phase === "Death") {
+        // Death overs rewards boundary power (SR, sixes) and finishing ability
+        const boundFactor = Math.min(30, (f4 * 0.5) + (s6 * 1.8));
+        baseAcc = Math.min(98, Math.round((sr * 0.45) + boundFactor + ((player.notOuts || 0) * 3)));
+        baseRisk = Math.max(15, Math.min(90, Math.round(75 - (sr * 0.3) - (s6 * 2))));
+      }
+
+      // Head-to-Head Opponent modifier if analyzing vs a specific team
+      if (oppRep && oppRep.bowlers?.length) {
+        const topOppEcon = oppRep.bowlers[0]?.econ || 7.5;
+        if (topOppEcon <= 5.5) baseRisk += 8;
+      }
+
+      return {
+        accuracy: Math.max(25, Math.min(98, baseAcc)),
+        risk: Math.max(8, Math.min(92, baseRisk)),
+        note: `Avg ${avg} • SR ${sr}`
+      };
+    }
+
+    function calculateBowlerPhaseMetrics(player, phase, oppRep = null) {
+      if (!player) return { accuracy: 50, risk: 50, note: "Unassigned" };
+      const econ = player.overs > 0 ? parseFloat(calcEcon(player.conceded || 0, player.overs || 0)) : 7.5;
+      const wkts = Number(player.wickets || 0);
+      const balls = oversToBalls(player.overs || 0) || 1;
+      const sr = wkts > 0 ? Number((balls / wkts).toFixed(1)) : 999;
+      const style = (player.bowlStyle || "").toLowerCase();
+
+      let baseAcc = 60, baseRisk = 30;
+
+      if (phase === "Powerplay") {
+        const isPace = (style.includes("fast") || style.includes("fast-medium") || style.includes("rfm") || style.includes("lfm") || style.includes("rf") || style.includes("lf")) && !style.includes("slow");
+        baseAcc = Math.min(96, Math.round((isPace ? 30 : 0) + (10 - econ) * 5 + (wkts * 1.5)));
+        baseRisk = Math.max(10, Math.min(85, Math.round(econ * 6 - (isPace ? 15 : 0))));
+      } else if (phase === "Middle") {
+        const isSpinOrCut = style.includes("spin") || style.includes("orthodox") || style.includes("slow") || style.includes("medium");
+        baseAcc = Math.min(95, Math.round((isSpinOrCut ? 25 : 5) + (10 - econ) * 6 + ((player.dots || 0) * 0.3)));
+        baseRisk = Math.max(10, Math.min(85, Math.round(econ * 5.5)));
+      } else if (phase === "Death") {
+        baseAcc = Math.min(96, Math.round((wkts * 2.5) + (10 - econ) * 4 + (sr < 20 ? 15 : 0)));
+        baseRisk = Math.max(15, Math.min(92, Math.round(econ * 7 - (sr < 18 ? 10 : 0))));
+      }
+
+      if (oppRep && oppRep.batters?.length) {
+        const oppSR = oppRep.batters[0]?.sr || 120;
+        if (oppSR >= 140) baseRisk += 6;
+      }
+
+      return {
+        accuracy: Math.max(25, Math.min(98, baseAcc)),
+        risk: Math.max(8, Math.min(92, baseRisk)),
+        note: `${player.bowlStyle || "Pace"} • Econ ${econ} • ${wkts}w`
+      };
+    }
+
+    // HELPER TO GENERATE POPULATED SELECT FOR ANY SLOT
+    function generatePlayerSelectHtml(slotId, selectedName, pool, filterPace = false) {
+      let filteredPool = pool;
+      if (filterPace) {
+        const isPace = (s = "") => {
+          const l = s.toLowerCase();
+          return (l.includes("fast") || l.includes("fast-medium") || l.includes("rfm") || l.includes("lfm") || l.includes("rf") || l.includes("lf")) && !l.includes("slow");
+        };
+        const paceOnly = pool.filter(p => isPace(p.bowlStyle || ""));
+        if (paceOnly.length >= 2) filteredPool = paceOnly;
+      }
+
+      return `<select id="${slotId}" class="phase-player-picker" style="font-weight:700;padding:5px 8px;width:100%;">
+        <option value="">-- Select Player --</option>
+        ${filteredPool.map(p => `<option value="${esc(p.name)}" ${p.name === selectedName ? "selected" : ""}>#${p.jersey || 0} ${esc(p.name)} (${esc(p.role)})</option>`).join("")}
+      </select>`;
+    }
+
+    // =========================================================================
+    // 📊 TAB 15: SFCC ANALYTICS WITH INTERACTIVE PHASE-BUILDER
+    // =========================================================================
     window.renderSfccAnalysis = () => {
       const container = $("sfccAnalysisBody"); if (!container) return;
       populateSfccSearchOptions();
@@ -5561,6 +5690,8 @@ commitImportBtn.onclick = async () => {
       const data = buildSfccTeamReport();
       const { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies, getBattingSlotReason } = data;
       const topBat = rep.batters[0], topBowl = rep.bowlers[0], mostNO = rep.mostNotOutPlayers[0], mostStand = rep.mostStandingPlayers[0];
+      const fitPool = players.filter(p => p.status !== "Injured");
+      const bowlerPool = fitPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder" || (p.wickets || 0) > 0);
 
       container.innerHTML = `
         <div class="kpi-grid">
@@ -5570,6 +5701,59 @@ commitImportBtn.onclick = async () => {
           <div class="kpi-card coral"><div class="kpi-top"><span class="kpi-label">Best Defender / Fielder</span><span>🛡️</span></div><div class="kpi-value" style="font-size:26px;">${bestDefender ? esc(bestDefender.name) : "—"}</div><div class="kpi-sub">${bestDefender ? `${bestDefender.catches || 0} Ct • ${bestDefender.runOuts || 0} RO` : ""}</div></div>
           <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Most Standing Batsman</span><span>⏳</span></div><div class="kpi-value" style="font-size:26px;">${mostStand ? esc(mostStand.name) : "—"}</div><div class="kpi-sub">${mostStand ? `${mostStand.balls} Balls • ${mostStand.ballsPerInn}b/inn` : ""}</div></div>
           <div class="kpi-card cyan"><div class="kpi-top"><span class="kpi-label">Most Not-Out Batsman</span><span>🧱</span></div><div class="kpi-value" style="font-size:26px;">${mostNO ? esc(mostNO.name) : "—"}</div><div class="kpi-sub">${mostNO ? `${mostNO.notOuts}/${mostNO.inn} Unbeaten (${mostNO.notOutPct}%)` : ""}</div></div>
+        </div>
+
+        <!-- 🎛️ INTERACTIVE PHASE-BY-PHASE BATTER & BOWLER CUSTOMIZER -->
+        <div class="card" style="border-color:var(--emerald);">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <span class="sec-ic ic-emerald">🎛️</span>
+              <h4 class="card-title">Interactive Match Phase Customizer (Powerplay • Middle • Death)</h4>
+            </div>
+            <button type="button" class="btn btn-glass btn-sm" onclick="renderSfccAnalysis()">⚡ Reset to AI Optimal</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Change any batter or bowler below—the AI instantly recalculates their <strong>Suitable Accuracy Level %</strong> and <strong>Risk Level %</strong> in real time!</p>
+
+          <!-- 1. POWERPLAY (Overs 1-6) -->
+          <div class="phase-builder-card pp">
+            <div class="phase-badge-bar">
+              <strong style="color:var(--cyan);font-size:13.5px;">🔥 Phase 1: Powerplay (Overs 1–6)</strong>
+              <span class="acc-pill" id="sfcc_pp_overall_acc">Accuracy: 88%</span>
+              <span class="risk-pill low" id="sfcc_pp_overall_risk">Risk: 22%</span>
+            </div>
+            <div class="phase-slot-row"><span>🏏 Opener #1:</span><div>${generatePlayerSelectHtml("sfcc_slot_bat1", batOrder[0]?.name, fitPool)}</div><div id="stat_sfcc_slot_bat1"></div></div>
+            <div class="phase-slot-row"><span>🏏 Opener #2:</span><div>${generatePlayerSelectHtml("sfcc_slot_bat2", batOrder[1]?.name, fitPool)}</div><div id="stat_sfcc_slot_bat2"></div></div>
+            <div class="phase-slot-row"><span>🎯 Strike Bowler #1:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl1", ppBowlers[0]?.name, bowlerPool, true)}</div><div id="stat_sfcc_slot_bowl1"></div></div>
+            <div class="phase-slot-row"><span>🎯 Strike Bowler #2:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl2", ppBowlers[1]?.name, bowlerPool, true)}</div><div id="stat_sfcc_slot_bowl2"></div></div>
+          </div>
+
+          <!-- 2. MIDDLE OVERS (Overs 7-15) -->
+          <div class="phase-builder-card mid">
+            <div class="phase-badge-bar">
+              <strong style="color:var(--violet);font-size:13.5px;">⏳ Phase 2: Middle Overs (Overs 7–15)</strong>
+              <span class="acc-pill" id="sfcc_mid_overall_acc">Accuracy: 84%</span>
+              <span class="risk-pill low" id="sfcc_mid_overall_risk">Risk: 26%</span>
+            </div>
+            <div class="phase-slot-row"><span>🏏 Anchor #3:</span><div>${generatePlayerSelectHtml("sfcc_slot_bat3", batOrder[2]?.name, fitPool)}</div><div id="stat_sfcc_slot_bat3"></div></div>
+            <div class="phase-slot-row"><span>🏏 Anchor #4:</span><div>${generatePlayerSelectHtml("sfcc_slot_bat4", batOrder[3]?.name, fitPool)}</div><div id="stat_sfcc_slot_bat4"></div></div>
+            <div class="phase-slot-row"><span>🏏 Stabilizer #5:</span><div>${generatePlayerSelectHtml("sfcc_slot_bat5", batOrder[4]?.name, fitPool)}</div><div id="stat_sfcc_slot_bat5"></div></div>
+            <div class="phase-slot-row"><span>🎯 Control Bowler #1:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl3", midBowlers[0]?.name, bowlerPool)}</div><div id="stat_sfcc_slot_bowl3"></div></div>
+            <div class="phase-slot-row"><span>🎯 Control Bowler #2:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl4", midBowlers[1]?.name, bowlerPool)}</div><div id="stat_sfcc_slot_bowl4"></div></div>
+            <div class="phase-slot-row"><span>🎯 Spin / Variation #3:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl5", midBowlers[2]?.name, bowlerPool)}</div><div id="stat_sfcc_slot_bowl5"></div></div>
+          </div>
+
+          <!-- 3. DEATH OVERS (Overs 16-20) -->
+          <div class="phase-builder-card death">
+            <div class="phase-badge-bar">
+              <strong style="color:var(--coral);font-size:13.5px;">💣 Phase 3: Death Overs (Overs 16–20)</strong>
+              <span class="acc-pill" id="sfcc_death_overall_acc">Accuracy: 86%</span>
+              <span class="risk-pill" id="sfcc_death_overall_risk">Risk: 34%</span>
+            </div>
+            <div class="phase-slot-row"><span>🏏 Death Finisher #6:</span><div>${generatePlayerSelectHtml("sfcc_slot_bat6", batOrder[5]?.name, fitPool)}</div><div id="stat_sfcc_slot_bat6"></div></div>
+            <div class="phase-slot-row"><span>🏏 Power Hitter #7:</span><div>${generatePlayerSelectHtml("sfcc_slot_bat7", batOrder[6]?.name, fitPool)}</div><div id="stat_sfcc_slot_bat7"></div></div>
+            <div class="phase-slot-row"><span>🎯 Yorker Bowler #1:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl6", deathBowlers[0]?.name, bowlerPool)}</div><div id="stat_sfcc_slot_bowl6"></div></div>
+            <div class="phase-slot-row"><span>🎯 Death Bowler #2:</span><div>${generatePlayerSelectHtml("sfcc_slot_bowl7", deathBowlers[1]?.name, bowlerPool)}</div><div id="stat_sfcc_slot_bowl7"></div></div>
+          </div>
         </div>
 
         <div class="order-grid">
@@ -5612,6 +5796,41 @@ commitImportBtn.onclick = async () => {
 
         <div id="sfccDeepReportSlot"></div>
       `;
+
+      // BIND REAL-TIME ACCURACY & RISK CALCULATORS ON DROPDOWN CHANGE
+      const syncSfccPhaseMetrics = () => {
+        const slotConfigs = [
+          { id: "sfcc_slot_bat1", type: "bat", phase: "Powerplay" },
+          { id: "sfcc_slot_bat2", type: "bat", phase: "Powerplay" },
+          { id: "sfcc_slot_bowl1", type: "bowl", phase: "Powerplay" },
+          { id: "sfcc_slot_bowl2", type: "bowl", phase: "Powerplay" },
+          { id: "sfcc_slot_bat3", type: "bat", phase: "Middle" },
+          { id: "sfcc_slot_bat4", type: "bat", phase: "Middle" },
+          { id: "sfcc_slot_bat5", type: "bat", phase: "Middle" },
+          { id: "sfcc_slot_bowl3", type: "bowl", phase: "Middle" },
+          { id: "sfcc_slot_bowl4", type: "bowl", phase: "Middle" },
+          { id: "sfcc_slot_bowl5", type: "bowl", phase: "Middle" },
+          { id: "sfcc_slot_bat6", type: "bat", phase: "Death" },
+          { id: "sfcc_slot_bat7", type: "bat", phase: "Death" },
+          { id: "sfcc_slot_bowl6", type: "bowl", phase: "Death" },
+          { id: "sfcc_slot_bowl7", type: "bowl", phase: "Death" }
+        ];
+
+        slotConfigs.forEach(cfg => {
+          const sel = $(cfg.id);
+          const statDiv = $(`stat_${cfg.id}`);
+          if (!sel || !statDiv) return;
+          const p = players.find(x => x.name === sel.value);
+          const m = cfg.type === "bat" ? calculateBatterPhaseMetrics(p, cfg.phase) : calculateBowlerPhaseMetrics(p, cfg.phase);
+          statDiv.innerHTML = `<span class="acc-pill">${m.accuracy}%</span> <span class="risk-pill ${m.risk < 25 ? 'low' : ''}">${m.risk}%</span>`;
+        });
+      };
+
+      document.querySelectorAll("#tab-sfccanalysis .phase-player-picker").forEach(sel => {
+        sel.addEventListener("change", syncSfccPhaseMetrics);
+      });
+      syncSfccPhaseMetrics();
+
       renderOpponentReportHtml(rep, $("sfccDeepReportSlot"), "sfcc");
     };
 
@@ -5620,7 +5839,7 @@ commitImportBtn.onclick = async () => {
     $("sfccAskGeminiBtn")?.addEventListener("click", () => { toggleAiDrawer(true); submitAiAgentMessage("Analyze Star Friends Cricket Club's full team strengths, weaknesses, best batting & bowling order, and future strategies with a chart and table."); });
 
     // =========================================================================
-    // ⚔️ TAB 16: SFCC VS OPPONENT MATCHUP & GAMEPLAN ENGINE
+    // ⚔️ TAB 16: SFCC VS OPPONENT MATCHUP WITH INTERACTIVE PHASE-BUILDER
     // =========================================================================
     function populateMatchupOpponents() {
       const sel = $("muOpponentSelect"); if (!sel) return;
@@ -5641,7 +5860,7 @@ commitImportBtn.onclick = async () => {
       const opp = hydrateOpponentReport(rawOpp);
       const oppLow = (opp.teamName || "").toLowerCase().trim();
 
-      // STRICT HEAD-TO-HEAD FILTERING: Filter SFCC matches played specifically against this opponent!
+      // STRICT HEAD-TO-HEAD FILTERING
       const h2hMatches = matches.filter(m => (m.opponent || "").toLowerCase().trim() === oppLow && m.scorecard);
       const isTrueH2H = h2hMatches.length > 0;
 
@@ -5655,7 +5874,6 @@ commitImportBtn.onclick = async () => {
       const sfcc = buildSfccTeamReport();
       const sfccH2HRep = isTrueH2H ? analyzeOpponentData(clubDisplayName || "Star Friends Cricket Club", sfccH2HData) : sfcc.rep;
 
-      // Show Opponent Playing XI selector controls
       const ctrlBox = $("muOppXIControls");
       if (ctrlBox) {
         ctrlBox.style.display = "block";
@@ -5670,6 +5888,8 @@ commitImportBtn.onclick = async () => {
 
       const activeBatters = (opp.batters || []).filter(b => !muActiveOpponentXI.size || muActiveOpponentXI.has(b.name));
       const activeBowlers = (opp.bowlers || []).filter(bw => !muActiveOpponentXI.size || muActiveOpponentXI.has(bw.name));
+      const fitPool = players.filter(p => p.status !== "Injured");
+      const bowlerPool = fitPool.filter(p => (p.bowlStyle && p.bowlStyle !== "None") || roleGroup(p.role) === "Bowler" || roleGroup(p.role) === "All-Rounder" || (p.wickets || 0) > 0);
 
       out.innerHTML = `
         <div class="match-center-hero" style="border-color:#e11d48;background:linear-gradient(135deg,#ffffff 0%,#ecfdf5 50%,#fff1f2 100%);">
@@ -5693,6 +5913,41 @@ commitImportBtn.onclick = async () => {
         <div class="chart-grid">
           <div class="chart-card"><div class="chart-hdr-row"><h4>⚔️ ${isTrueH2H ? 'Head-to-Head Strength' : 'Team Strength'}: SFCC vs ${esc(opp.teamName)}</h4>${chartInfoBtnHtml("bat", "Team Comparison")}</div><div class="chart-wrap"><canvas id="muChartComp"></canvas></div></div>
           <div class="chart-card"><div class="chart-hdr-row"><h4>🎯 ${esc(opp.teamName)} Dismissal Modes</h4>${chartInfoBtnHtml("teamDis", "Opponent Dismissal Modes")}</div><div class="chart-wrap"><canvas id="muChartOppWeak"></canvas></div></div>
+        </div>
+
+        <!-- 🎛️ INTERACTIVE HEAD-TO-HEAD PHASE-BUILDER -->
+        <div class="card" style="border-color:var(--coral);">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <span class="sec-ic ic-coral">🎛️</span>
+              <h4 class="card-title">Tailored Phase Tactics vs ${esc(opp.teamName)} (Interactive Picker)</h4>
+            </div>
+            <button type="button" class="btn btn-glass btn-sm" onclick="renderMatchupPlanner()">⚡ Reset to AI Matchup Lineup</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Select batters and bowlers for each phase—accuracy and risk levels cross-check against <strong>${esc(opp.teamName)}'s active lineup</strong> in real time!</p>
+
+          <div class="phase-builder-card pp">
+            <div class="phase-badge-bar"><strong style="color:var(--cyan);font-size:13.5px;">🔥 Powerplay (1–6) vs ${esc(opp.teamName)}</strong></div>
+            <div class="phase-slot-row"><span>🏏 Opener #1:</span><div>${generatePlayerSelectHtml("mu_slot_bat1", sfcc.batOrder[0]?.name, fitPool)}</div><div id="stat_mu_slot_bat1"></div></div>
+            <div class="phase-slot-row"><span>🏏 Opener #2:</span><div>${generatePlayerSelectHtml("mu_slot_bat2", sfcc.batOrder[1]?.name, fitPool)}</div><div id="stat_mu_slot_bat2"></div></div>
+            <div class="phase-slot-row"><span>🎯 Strike Pacer #1:</span><div>${generatePlayerSelectHtml("mu_slot_bowl1", sfcc.ppBowlers[0]?.name, bowlerPool, true)}</div><div id="stat_mu_slot_bowl1"></div></div>
+            <div class="phase-slot-row"><span>🎯 Strike Pacer #2:</span><div>${generatePlayerSelectHtml("mu_slot_bowl2", sfcc.ppBowlers[1]?.name, bowlerPool, true)}</div><div id="stat_mu_slot_bowl2"></div></div>
+          </div>
+
+          <div class="phase-builder-card mid">
+            <div class="phase-badge-bar"><strong style="color:var(--violet);font-size:13.5px;">⏳ Middle Overs (7–15) vs ${esc(opp.teamName)}</strong></div>
+            <div class="phase-slot-row"><span>🏏 Anchor #3:</span><div>${generatePlayerSelectHtml("mu_slot_bat3", sfcc.batOrder[2]?.name, fitPool)}</div><div id="stat_mu_slot_bat3"></div></div>
+            <div class="phase-slot-row"><span>🏏 Anchor #4:</span><div>${generatePlayerSelectHtml("mu_slot_bat4", sfcc.batOrder[3]?.name, fitPool)}</div><div id="stat_mu_slot_bat4"></div></div>
+            <div class="phase-slot-row"><span>🎯 Middle Spin/Med #1:</span><div>${generatePlayerSelectHtml("mu_slot_bowl3", sfcc.midBowlers[0]?.name, bowlerPool)}</div><div id="stat_mu_slot_bowl3"></div></div>
+            <div class="phase-slot-row"><span>🎯 Middle Spin/Med #2:</span><div>${generatePlayerSelectHtml("mu_slot_bowl4", sfcc.midBowlers[1]?.name, bowlerPool)}</div><div id="stat_mu_slot_bowl4"></div></div>
+          </div>
+
+          <div class="phase-builder-card death">
+            <div class="phase-badge-bar"><strong style="color:var(--coral);font-size:13.5px;">💣 Death Overs (16–20) vs ${esc(opp.teamName)}</strong></div>
+            <div class="phase-slot-row"><span>🏏 Finisher #6:</span><div>${generatePlayerSelectHtml("mu_slot_bat6", sfcc.batOrder[5]?.name, fitPool)}</div><div id="stat_mu_slot_bat6"></div></div>
+            <div class="phase-slot-row"><span>🎯 Yorker Bowler #1:</span><div>${generatePlayerSelectHtml("mu_slot_bowl6", sfcc.deathBowlers[0]?.name, bowlerPool)}</div><div id="stat_mu_slot_bowl6"></div></div>
+            <div class="phase-slot-row"><span>🎯 Death Bowler #2:</span><div>${generatePlayerSelectHtml("mu_slot_bowl7", sfcc.deathBowlers[1]?.name, bowlerPool)}</div><div id="stat_mu_slot_bowl7"></div></div>
+          </div>
         </div>
 
         <div class="order-grid">
@@ -5749,6 +6004,35 @@ commitImportBtn.onclick = async () => {
           </tbody></table></div>
         </div>
       `;
+
+      const syncMuPhaseMetrics = () => {
+        const muSlotConfigs = [
+          { id: "mu_slot_bat1", type: "bat", phase: "Powerplay" },
+          { id: "mu_slot_bat2", type: "bat", phase: "Powerplay" },
+          { id: "mu_slot_bowl1", type: "bowl", phase: "Powerplay" },
+          { id: "mu_slot_bowl2", type: "bowl", phase: "Powerplay" },
+          { id: "mu_slot_bat3", type: "bat", phase: "Middle" },
+          { id: "mu_slot_bat4", type: "bat", phase: "Middle" },
+          { id: "mu_slot_bowl3", type: "bowl", phase: "Middle" },
+          { id: "mu_slot_bowl4", type: "bowl", phase: "Middle" },
+          { id: "mu_slot_bat6", type: "bat", phase: "Death" },
+          { id: "mu_slot_bowl6", type: "bowl", phase: "Death" },
+          { id: "mu_slot_bowl7", type: "bowl", phase: "Death" }
+        ];
+        muSlotConfigs.forEach(cfg => {
+          const sel = $(cfg.id);
+          const statDiv = $(`stat_${cfg.id}`);
+          if (!sel || !statDiv) return;
+          const p = players.find(x => x.name === sel.value);
+          const m = cfg.type === "bat" ? calculateBatterPhaseMetrics(p, cfg.phase, opp) : calculateBowlerPhaseMetrics(p, cfg.phase, opp);
+          statDiv.innerHTML = `<span class="acc-pill">${m.accuracy}%</span> <span class="risk-pill ${m.risk < 25 ? 'low' : ''}">${m.risk}%</span>`;
+        });
+      };
+
+      document.querySelectorAll("#tab-matchup .phase-player-picker").forEach(sel => {
+        sel.addEventListener("change", syncMuPhaseMetrics);
+      });
+      syncMuPhaseMetrics();
 
       const cComp = $("muChartComp")?.getContext("2d");
       if (cComp) muCharts.comp = new Chart(cComp, { type: 'bar', data: { labels: ['Avg Runs Scored', 'Avg Runs Conceded', 'Top Batter Runs', 'Top Bowler Wkts'], datasets: [{ label: clubDisplayName, data: [sfccH2HRep.avgScored || 0, sfccH2HRep.avgConceded || 0, sfccH2HRep.batters[0]?.runs || 0, sfccH2HRep.bowlers[0]?.wickets || 0], backgroundColor: '#059669', borderRadius: 6 }, { label: opp.teamName, data: [opp.avgScored || 0, opp.avgConceded || 0, opp.batters[0]?.runs || 0, opp.bowlers[0]?.wickets || 0], backgroundColor: '#e11d48', borderRadius: 6 }] }, plugins: [barValuePlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
