@@ -649,7 +649,6 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a id="pubChLink" href="#" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="display:none;background:#ff5722;color:#fff;border-color:#ff5722;">🏏 CricHeroes</a>
-          <select class="lang-select" aria-label="Language"><option value="en">🌐 English</option><option value="ta">🌐 தமிழ் (Tamil)</option></select>
           <button class="btn btn-glass btn-sm theme-toggle-btn">🌙 Night</button>
           <select class="lang-select" aria-label="Language"><option value="en">🌐 English</option><option value="ta">🌐 தமிழ் (Tamil)</option></select>
           <button class="btn btn-emerald" id="pubJoinBtn">🏏 + Apply / Request Access</button>
@@ -2190,7 +2189,6 @@
       sel.addEventListener("change", (e) => {
         currentLang = e.target.value;
         localStorage.setItem("sfcc_lang", currentLang);
-        applyTranslations();
         if (typeof renderSfccAnalysis === "function") renderSfccAnalysis();
         if (typeof renderMatchupPlanner === "function" && $("muOpponentSelect")?.value) renderMatchupPlanner();
         showToast(currentLang === "ta" ? "தமிழ் மொழி இயக்கப்பட்டது!" : "Switched to English!");
@@ -2442,6 +2440,7 @@
       oppanalysis: "Opponent Analysis", oppteams: "Saved Opponent Teams",
       sfccanalysis: "SFCC Team Analytics", matchup: "SFCC vs Opponent Plan"
     };
+    applyTranslations();
 
     window.toggleNavGroup = (groupId, hdrEl) => {
       const grp = document.getElementById(groupId);
@@ -4945,7 +4944,28 @@ commitImportBtn.onclick = async () => {
     }
     document.querySelector('[data-tab="oppanalysis"]')?.addEventListener("click", populateSavedOppMatchDropdown);
     document.getElementById("oppBuildFromSavedBtn")?.addEventListener("click", async () => {
-      // AUTO-POPULATE OPPONENT TEAM SCOUTING VAULT FROM MATCH HISTORY
+      const oppName = document.getElementById("oppSavedMatchSelect")?.value;
+      if (!oppName) return showErr("oppAnalysisErr", "Select an opponent from Match History first.");
+      const oppLow = oppName.toLowerCase();
+      const oppMatches = matches.filter(m => (m.opponent || "").toLowerCase() === oppLow && m.scorecard).map(m => ({
+        date: m.date, toss: m.toss || "", margin: m.margin || "",
+        scoreA: m.scorecard?.inn1?.scoreStr || m.ourScore || "", scoreB: m.scorecard?.inn2?.scoreStr || m.oppScore || "",
+        inn1: m.scorecard?.inn1 || { teamName: m.ourTeam || clubDisplayName, batting: m.scorecard?.batting || [], bowling: m.scorecard?.bowling || [], fow: m.scorecard?.fow1 || [] },
+        inn2: m.scorecard?.inn2 || { teamName: m.opponent, batting: m.scorecard?.inn2Batting || [], bowling: m.scorecard?.inn2Bowling || [], fow: m.scorecard?.fow2 || [] }
+      }));
+      const rep = analyzeOpponentData(oppName, oppMatches);
+      if (!rep.matchesAnalyzed) return showErr("oppAnalysisErr", "No scorecard data found for " + oppName);
+      latestOppReport = rep; 
+      const outEl = document.getElementById("oppAnalysisOutput"); 
+      if (outEl) outEl.style.display = "block";
+      destroyOppCharts(); 
+      renderOpponentReportHtml(rep, outEl, "live"); 
+      if (saveOppReportBtn) saveOppReportBtn.disabled = false;
+      await setDoc(doc(db, "opponentScouting", oppName.toLowerCase().replace(/[^a-z0-9]+/g, "_")), rep);
+      showToast(`Built & saved ${oppName} Scouting Report from ${rep.matchesAnalyzed} saved matches!`);
+    });
+
+    // AUTO-POPULATE OPPONENT TEAM SCOUTING VAULT FROM MATCH HISTORY
     function syncAllOpponentsFromMatchHistory() {
       const oppNames = [...new Set(matches.filter(m => m.opponent && m.scorecard).map(m => m.opponent.trim()))];
       oppNames.forEach(oppName => {
@@ -4967,11 +4987,9 @@ commitImportBtn.onclick = async () => {
       });
     }
 
-    // Call sync on match updates
     onSnapshot(query(matchesCol, orderBy("date", "desc")), () => {
       setTimeout(syncAllOpponentsFromMatchHistory, 800);
     });
-
     window.viewSavedOpponentReport = (id) => {
       const rep = savedOpponents.find(x => x.id === id);
       if (!rep) return;
