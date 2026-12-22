@@ -743,7 +743,88 @@
     @media (max-width: 640px) {
       .phase-slot-row, .phase-slot-row.bowl-row { grid-template-columns: 1fr; gap: 5px; }
     }
-  </style>
+  /* FULL-WIDTH FIX (NO LEFT GAP) + SMART AUTO-HIDE HEADER + STICKY TABLE HEADERS */
+    html, body {
+      overflow-x: clip;
+      max-width: 100%;
+    }
+    body.state-approved #appShell {
+      display: block !important;
+      width: 100% !important;
+    }
+    .main {
+      margin-left: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      padding: 0 22px 28px !important;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 190;
+      background: var(--sidebar-bg);
+      backdrop-filter: blur(18px);
+      margin: 0 -22px 18px;
+      padding: 12px 22px;
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+      transition: transform 0.26s ease, opacity 0.22s ease;
+    }
+    .topbar.topbar-hidden {
+      transform: translateY(-110%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .top-club-badge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding-right: 12px;
+      margin-right: 4px;
+      border-right: 1.5px solid var(--border);
+    }
+    .top-club-crest {
+      width: 38px;
+      height: 38px;
+      font-size: 19px;
+      border-radius: 10px;
+    }
+    .top-club-text strong {
+      display: block;
+      font-family: 'Teko', sans-serif;
+      font-size: 22px;
+      line-height: 0.95;
+      color: var(--text);
+      letter-spacing: 0.5px;
+    }
+    .top-club-text small {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    table thead.sticky-active {
+      position: relative;
+      z-index: 25;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    table thead.sticky-active th {
+      background: #f1f5f9 !important;
+      color: #0284c7 !important;
+    }
+    body:not(.daylight) table thead.sticky-active th {
+      background: #1e293b !important;
+      color: #38bdf8 !important;
+    }
+    @media (max-width: 720px) {
+      .main { padding: 0 12px 24px !important; }
+      .topbar { margin: 0 -12px 14px; padding: 10px 12px; }
+      .top-club-text small { display: none; }
+      .top-club-badge { padding-right: 8px; }
+      .topbar h1 { font-size: 26px; }
+    }
   </style>
 </head>
 <body class="daylight">
@@ -884,10 +965,16 @@
       <div class="topbar">
         <div class="title-wrap">
           <button type="button" class="menu-toggle-btn" id="sidebarToggleBtn" title="Toggle Menu">☰</button>
+          <div class="top-club-badge">
+            <div class="brand-crest top-club-crest" id="topClubCrest">SFC</div>
+            <div class="top-club-text">
+              <strong id="topClubName">Star Friends CC</strong>
+              <small id="topClubTag">Premier Cricket Club</small>
+            </div>
+          </div>
           <span class="sec-ic ic-emerald" id="pageTitleIcon">🏟️</span>
           <h1 id="pageTitle">Home Dashboard</h1>
         </div>
-
         <div class="topbar-right">
           <a id="topChLink" href="#" target="_blank" rel="noopener" class="btn btn-glass btn-sm" style="display:none;background:#ff5722;color:#fff;border-color:#ff5722;">🏏 CricHeroes</a>
           <button class="btn btn-glass btn-sm theme-toggle-btn">🌙 Night</button>
@@ -2477,8 +2564,15 @@
       document.getElementById("clubNameSide").textContent = name; document.getElementById("pubClubNameSmall").textContent = name;
       document.getElementById("pubClubTitle").textContent = name; document.getElementById("heroClubTitle").textContent = name;
       document.getElementById("clubTagSide").textContent = tag; document.getElementById("pubTagSmall").textContent = tag;
+      if ($("topClubName")) $("topClubName").textContent = name;
+      if ($("topClubTag")) $("topClubTag").textContent = tag;
       const logo = safePhoto(b.logo);
-      ["clubCrest", "pubCrest", "pendCrest", "bLogoPreview"].forEach(id => { const el = document.getElementById(id); if (logo) el.innerHTML = `<img src="${esc(logo)}" alt="${esc(name)}" />`; else el.textContent = crest; });
+      ["clubCrest", "pubCrest", "pendCrest", "bLogoPreview", "topClubCrest"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (logo) el.innerHTML = `<img src="${esc(logo)}" alt="${esc(name)}" />`;
+        else el.textContent = crest;
+      });
       const sImg = safeUrl(b.stadiumImg), hImg = safeUrl(b.heroImg);
       if (sImg) document.documentElement.style.setProperty("--stadium-img", `url('${sImg}')`);
       if (hImg) document.documentElement.style.setProperty("--hero-img", `url('${hImg}')`);
@@ -7786,8 +7880,66 @@ MATCH HISTORY (${recentMatches.length}): ${JSON.stringify(recentMatches)}`;
     });
     document.querySelectorAll(".ai-chip").forEach(chip => chip.addEventListener("click", () => submitAiAgentMessage(chip.dataset.prompt)));
     $("aiChatForm")?.addEventListener("submit", (e) => { e.preventDefault(); const inp = $("aiInput"), val = inp.value.trim(); if (!val) return; inp.value = ""; submitAiAgentMessage(val); });
+    // =========================================================================
+    // 🚀 SMART AUTO-HIDE TOPBAR (HIDE ON SCROLL DOWN, SHOW ON SCROLL UP)
+    //    + STICKY TABLE HEADERS (STAYS UNTIL LAST ROW, THEN SCROLLS UP)
+    // =========================================================================
+    let lastScrollY = window.scrollY || 0;
+
+    function updateStickyTableHeaders() {
+      const topbar = document.querySelector(".topbar");
+      const topbarVisible = topbar && !topbar.classList.contains("topbar-hidden");
+      const headerOffset = topbarVisible ? topbar.getBoundingClientRect().height : 0;
+
+      document.querySelectorAll(".tab-section.active table").forEach(tbl => {
+        if (tbl.closest(".modal-backdrop")) return;
+        const thead = tbl.querySelector("thead");
+        const tbody = tbl.querySelector("tbody");
+        if (!thead || !tbody || !tbody.children.length) return;
+
+        const tblRect = tbl.getBoundingClientRect();
+        const thHeight = thead.getBoundingClientRect().height || 38;
+        const lastRow = tbody.lastElementChild;
+        const lastBottom = lastRow ? lastRow.getBoundingClientRect().bottom : tblRect.bottom;
+
+        // Stick header when table top goes above headerOffset, release after last row passes
+        if (tblRect.top < headerOffset && lastBottom > headerOffset + thHeight + 6) {
+          const maxShift = Math.max(0, (lastBottom - tblRect.top) - thHeight);
+          const shift = Math.min(headerOffset - tblRect.top, maxShift);
+          thead.style.transform = `translateY(${Math.max(0, shift)}px)`;
+          thead.classList.add("sticky-active");
+        } else {
+          thead.style.transform = "";
+          thead.classList.remove("sticky-active");
+        }
+      });
+    }
+
+    function handlePageScroll() {
+      const curY = window.scrollY || 0;
+      const topbar = document.querySelector(".topbar");
+      if (topbar) {
+        const menuOpen = document.body.classList.contains("nav-open") || $("userMenuWrap")?.classList.contains("open");
+        if (curY <= 60 || menuOpen) {
+          topbar.classList.remove("topbar-hidden");
+        } else if (curY > lastScrollY + 6) {
+          // Scrolling DOWN -> Hide header
+          topbar.classList.add("topbar-hidden");
+        } else if (curY < lastScrollY - 4) {
+          // Scrolling UP -> Immediately show SFCC icon, name board & profile circle
+          topbar.classList.remove("topbar-hidden");
+        }
+      }
+      lastScrollY = curY;
+      updateStickyTableHeaders();
+    }
+
+    window.addEventListener("scroll", () => requestAnimationFrame(handlePageScroll), { passive: true });
+    window.addEventListener("resize", () => requestAnimationFrame(updateStickyTableHeaders), { passive: true });
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => setTimeout(handlePageScroll, 60)));
     syncAiVoiceUi();
     renderAiMessages();
+    
   </script>
   <script>
   document.addEventListener("contextmenu", e => e.preventDefault());
