@@ -6266,25 +6266,317 @@ commitImportBtn.onclick = async () => {
       };
     }
 
+    // Helper: Find top squad upgrades for a specific batting or bowling phase slot
+    function findBestPhaseUpgrades(prefix, kind, currentName, phase, bowlerTotals = null) {
+      const pool = (interactivePoolContext[prefix] && interactivePoolContext[prefix].length) ? interactivePoolContext[prefix] : players;
+      const oppRep = interactiveOppContext[prefix] || null;
+      const currentP = players.find(x => x.name === currentName) || null;
+      const currentTot = bowlerTotals ? (bowlerTotals.get(currentName) || 0) : 0;
+      const curM = kind === "bat"
+        ? calculateBatterPhaseMetrics(currentP, phase, oppRep)
+        : calculateBowlerPhaseMetrics(currentP, phase, oppRep, currentTot);
+      const curScore = curM.accuracy - curM.risk * 0.5;
+
+      const pickedBatters = new Set();
+      if (kind === "bat") {
+        document.querySelectorAll(`#${prefix}_bat_wrapper select.${prefix}-bat-picker`).forEach(s => { if (s.value) pickedBatters.add(s.value); });
+      }
+
+      const candidates = (pool || []).filter(p => p && p.name !== currentName).map(p => {
+        const usedOv = bowlerTotals ? (bowlerTotals.get(p.name) || 0) : 0;
+        const m = kind === "bat"
+          ? calculateBatterPhaseMetrics(p, phase, oppRep)
+          : calculateBowlerPhaseMetrics(p, phase, oppRep, usedOv + 1);
+        const score = m.accuracy - m.risk * 0.5;
+        return { p, m, score, usedOv, isUnusedBat: kind === "bat" && !pickedBatters.has(p.name) };
+      });
+
+      const valid = kind === "bowl"
+        ? candidates.filter(c => c.usedOv < 4 && c.score > curScore + 4)
+        : candidates.filter(c => c.score > curScore + 4);
+
+      valid.sort((a, b) => (b.isUnusedBat - a.isUnusedBat) || (b.score - a.score));
+      return { curM, upgrades: valid.slice(0, 2) };
+    }
+
+    function readLiveBowlerTotals(prefix) {
+      const totals = new Map();
+      document.querySelectorAll(`#${prefix}_bowl_wrapper .phase-slot-row`).forEach(row => {
+        const n = row.querySelector(`select.${prefix}-bowl-picker`)?.value || "";
+        const ov = Number(row.querySelector(`select.${prefix}-bowl-overs`)?.value || 0);
+        if (n) totals.set(n, (totals.get(n) || 0) + ov);
+      });
+      return totals;
+    }
+
+    // 1️⃣ INDIVIDUAL PLAYER % BUTTON CLICK -> REASON + IMPROVEMENT SUGGESTIONS
     window.openPhaseMetricReason = (prefix, kind, playerName, phase, totalBowlerOv = 0) => {
       const modal = $("chartInfoModal");
       if (!modal) return;
       const oppRep = interactiveOppContext[prefix] || null;
       const p = players.find(x => x.name === playerName) || null;
+      const totals = kind === "bowl" ? readLiveBowlerTotals(prefix) : null;
+      const liveTot = totals && playerName ? (totals.get(playerName) || Number(totalBowlerOv || 0)) : Number(totalBowlerOv || 0);
+
       const m = kind === "bat"
         ? calculateBatterPhaseMetrics(p, phase, oppRep)
-        : calculateBowlerPhaseMetrics(p, phase, oppRep, Number(totalBowlerOv || 0));
+        : calculateBowlerPhaseMetrics(p, phase, oppRep, liveTot);
+
+      const { upgrades } = findBestPhaseUpgrades(prefix, kind, playerName, phase, totals);
+      let sugHtml = `<div>${esc(m.advice || "")}</div>`;
+      if (upgrades.length) {
+        sugHtml += `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--emerald);"><strong>💡 How to Improve This Slot:</strong><br/>` +
+          upgrades.map(u => {
+            const extra = kind === "bowl" ? ` • ${4 - u.usedOv} Ov quota left` : (u.isUnusedBat ? " • Not in XI yet" : " • Swap order");
+            return `• Try <strong>${esc(u.p.name)}</strong> (${u.m.accuracy}% ${kind === "bat" ? "Acc" : "Ctrl"}, ${u.m.risk}% Risk${extra})`;
+          }).join("<br/>") + `</div>`;
+      } else if (kind === "bowl" && liveTot > 4) {
+        sugHtml += `<div style="margin-top:8px;color:#b91c1c;"><strong>💡 Fix Quota:</strong> Reduce ${esc(playerName)} by ${liveTot - 4} over(s) and shift them to a bowler with spare quota.</div>`;
+      } else if (p) {
+        sugHtml += `<div style="margin-top:8px;color:#059669;"><strong>✅ Optimal Pick:</strong> ${esc(playerName)} is already among your strongest options for ${phase}.</div>`;
+      }
 
       const labels = modal.querySelectorAll("strong");
       if (labels?.[0]) labels[0].textContent = `✅ Why ${kind === "bat" ? "Accuracy" : "Control"} = ${m.accuracy}%:`;
       if (labels?.[1]) labels[1].textContent = `⚠️ Why Risk = ${m.risk}%:`;
-      if (labels?.[2]) labels[2].textContent = `🧠 Tactical Advice (${phase}):`;
+      if (labels?.[2]) labels[2].textContent = `🧠 Tactical Advice & Better Options (${phase}):`;
 
-      $("ciModalTitle").textContent = `${kind === "bat" ? "🏏" : "🎯"} ${playerName || "Slot"} — ${phase} Reasons`;
+      $("ciModalTitle").textContent = `${kind === "bat" ? "🏏" : "🎯"} ${playerName || "Unassigned"} — ${phase}`;
       $("ciModalWhat").innerHTML = (m.accReasons || []).map(r => `<div style="margin-bottom:4px;">${esc(r)}</div>`).join("");
       $("ciModalColors").innerHTML = (m.riskReasons || []).map(r => `<div style="margin-bottom:4px;">${esc(r)}</div>`).join("");
-      $("ciModalDecision").textContent = m.advice || "";
+      $("ciModalDecision").innerHTML = sugHtml;
       modal.classList.add("open");
+    };
+
+    // 2️⃣ PHASE-LEVEL % BUTTON CLICK -> PHASE REASON + WEAKEST LINK + SUGGESTIONS
+    window.openPhaseSummaryReason = (prefix, kind, phase) => {
+      const modal = $("chartInfoModal");
+      if (!modal) return;
+      const oppRep = interactiveOppContext[prefix] || null;
+
+      if (kind === "bat") {
+        const rows = Array.from(document.querySelectorAll(`#${prefix}_bat_wrapper .phase-slot-row[data-bat-phase="${phase}"]`));
+        const items = rows.map(r => {
+          const name = r.querySelector(`select.${prefix}-bat-picker`)?.value || "";
+          const p = players.find(x => x.name === name) || null;
+          const m = calculateBatterPhaseMetrics(p, phase, oppRep);
+          return { name: name || "Unassigned", m, score: m.accuracy - m.risk * 0.5 };
+        });
+        const avgAcc = items.length ? Math.round(items.reduce((s, x) => s + x.m.accuracy, 0) / items.length) : 50;
+        const avgRisk = items.length ? Math.round(items.reduce((s, x) => s + x.m.risk, 0) / items.length) : 50;
+        const weakest = [...items].sort((a, b) => a.score - b.score)[0];
+        const upg = weakest ? findBestPhaseUpgrades(prefix, "bat", weakest.name === "Unassigned" ? "" : weakest.name, phase, null).upgrades : [];
+
+        const labels = modal.querySelectorAll("strong");
+        if (labels?.[0]) labels[0].textContent = `✅ Why ${phase} Accuracy = ${avgAcc}%:`;
+        if (labels?.[1]) labels[1].textContent = `⚠️ Why ${phase} Risk = ${avgRisk}%:`;
+        if (labels?.[2]) labels[2].textContent = `🧠 How to Improve ${phase} Batting:`;
+
+        $("ciModalTitle").textContent = `🏏 ${phase} Batting Phase Analysis`;
+        $("ciModalWhat").innerHTML = items.map(x => `<div>• <strong>${esc(x.name)}</strong>: ${x.m.accuracy}% Acc (${esc(x.m.note)})</div>`).join("") +
+          `<div style="margin-top:6px;"><em>Phase Accuracy = Average of all ${items.length} ${phase} batters (${avgAcc}%).</em></div>`;
+        $("ciModalColors").innerHTML = items.map(x => `<div>• <strong>${esc(x.name)}</strong>: ${x.m.risk}% Risk</div>`).join("") +
+          (weakest ? `<div style="margin-top:6px;color:#b91c1c;">• Highest risk drag: <strong>${esc(weakest.name)}</strong> (${weakest.m.risk}% Risk).</div>` : "");
+
+        let advice = weakest && upg.length
+          ? `• Replace or reorder <strong>${esc(weakest.name)}</strong> (${weakest.m.accuracy}% Acc, ${weakest.m.risk}% Risk) with <strong>${esc(upg[0].p.name)}</strong> (${upg[0].m.accuracy}% Acc, ${upg[0].m.risk}% Risk) to boost ${phase} Accuracy.`
+          : `• Your ${phase} batting slots are well balanced. Focus on rotating strike and minimizing early dismissals.`;
+        if (oppRep?.bowlers?.[0]) advice += `<br/>• vs ${esc(oppRep.teamName)}: Watch out for <strong>${esc(oppRep.bowlers[0].name)}</strong> (Econ ${oppRep.bowlers[0].econ}).`;
+        $("ciModalDecision").innerHTML = advice;
+        modal.classList.add("open");
+      } else {
+        const totals = readLiveBowlerTotals(prefix);
+        const rows = Array.from(document.querySelectorAll(`#${prefix}_bowl_wrapper .phase-slot-row[data-bowl-phase="${phase}"]`));
+        const targetOv = phase === "Powerplay" ? 6 : phase === "Middle" ? 9 : 5;
+        let phaseOv = 0, accW = 0, riskW = 0;
+        const items = rows.map(r => {
+          const name = r.querySelector(`select.${prefix}-bowl-picker`)?.value || "";
+          const ov = Number(r.querySelector(`select.${prefix}-bowl-overs`)?.value || 0);
+          const tot = name ? (totals.get(name) || 0) : 0;
+          const p = players.find(x => x.name === name) || null;
+          const m = calculateBowlerPhaseMetrics(p, phase, oppRep, tot);
+          phaseOv += ov; accW += m.accuracy * ov; riskW += m.risk * ov;
+          return { name: name || "Unassigned", ov, tot, m, score: m.accuracy - m.risk * 0.5 };
+        });
+        const avgCtrl = phaseOv > 0 ? Math.round(accW / phaseOv) : 50;
+        const avgRisk = phaseOv > 0 ? Math.round(riskW / phaseOv) : 50;
+        const weakest = [...items].sort((a, b) => a.score - b.score)[0];
+        const upg = weakest ? findBestPhaseUpgrades(prefix, "bowl", weakest.name === "Unassigned" ? "" : weakest.name, phase, totals).upgrades : [];
+
+        const labels = modal.querySelectorAll("strong");
+        if (labels?.[0]) labels[0].textContent = `✅ Why ${phase} Control = ${avgCtrl}% (${phaseOv}/${targetOv} Ov):`;
+        if (labels?.[1]) labels[1].textContent = `⚠️ Why ${phase} Risk = ${avgRisk}%:`;
+        if (labels?.[2]) labels[2].textContent = `🧠 How to Improve ${phase} Bowling:`;
+
+        $("ciModalTitle").textContent = `🎯 ${phase} Bowling Phase Analysis`;
+        $("ciModalWhat").innerHTML = items.map(x => `<div>• <strong>${esc(x.name)}</strong> (${x.ov} Ov): ${x.m.accuracy}% Ctrl (${esc(x.m.note)})</div>`).join("") +
+          `<div style="margin-top:6px;"><em>Overs-weighted Control across ${phaseOv} allocated overs = ${avgCtrl}%.</em></div>`;
+        $("ciModalColors").innerHTML = items.map(x => `<div>• <strong>${esc(x.name)}</strong>: ${x.m.risk}% Risk (Total ${x.tot}/4 Ov${x.tot > 4 ? " ⚠️ Over Quota!" : ""})</div>`).join("") +
+          (phaseOv !== targetOv ? `<div style="margin-top:6px;color:#b45309;">• Phase overs mismatch: Currently ${phaseOv}/${targetOv} overs allocated.</div>` : "");
+
+        let sug = [];
+        if (phaseOv !== targetOv) sug.push(`• Adjust overs in ${phase} so total equals <strong>${targetOv} overs</strong> (currently ${phaseOv}).`);
+        const overB = items.find(x => x.tot > 4);
+        if (overB) sug.push(`• <strong>${esc(overB.name)}</strong> has ${overB.tot}/4 overs across the match—reduce by ${overB.tot - 4} over(s).`);
+        if (weakest && upg.length) {
+          sug.push(`• Consider replacing <strong>${esc(weakest.name)}</strong> (${weakest.m.accuracy}% Ctrl, ${weakest.m.risk}% Risk) with <strong>${esc(upg[0].p.name)}</strong> (${upg[0].m.accuracy}% Ctrl, ${upg[0].m.risk}% Risk, ${4 - upg[0].usedOv} Ov left).`);
+        }
+        if (!sug.length) sug.push(`• Solid ${phase} bowling mix! Keep overs strict to ${targetOv} and follow matchup field plans.`);
+        $("ciModalDecision").innerHTML = sug.join("<br/>");
+        modal.classList.add("open");
+      }
+    };
+
+    // 3️⃣ OVERALL LEVEL WIN % & RISK % CLICK -> FULL CALCULATION + ACTIONABLE UPGRADE PLAN
+    window.openOverallForecastReason = (prefix, kind) => {
+      const modal = $("chartInfoModal");
+      if (!modal) return;
+      const oppRep = interactiveOppContext[prefix] || null;
+      const labels = modal.querySelectorAll("strong");
+
+      if (kind === "bat") {
+        const rows = Array.from(document.querySelectorAll(`#${prefix}_bat_wrapper .phase-slot-row`));
+        const phaseAcc = { Powerplay: [], Middle: [], Death: [] }, phaseRisk = { Powerplay: [], Middle: [], Death: [] };
+        const allSlots = [], pickedNames = [];
+
+        rows.forEach((row, idx) => {
+          const phase = row.dataset.batPhase;
+          const name = row.querySelector(`select.${prefix}-bat-picker`)?.value || "";
+          const p = players.find(x => x.name === name) || null;
+          if (name) pickedNames.push(name);
+          const m = calculateBatterPhaseMetrics(p, phase, oppRep);
+          phaseAcc[phase].push(m.accuracy);
+          phaseRisk[phase].push(m.risk);
+          allSlots.push({ slot: idx + 1, phase, name: name || "Unassigned", m, score: m.accuracy - m.risk * 0.5 });
+        });
+
+        const avgArr = (a, fb) => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : fb;
+        const ppA = avgArr(phaseAcc.Powerplay, 60), ppR = avgArr(phaseRisk.Powerplay, 35);
+        const midA = avgArr(phaseAcc.Middle, 60), midR = avgArr(phaseRisk.Middle, 35);
+        const dA = avgArr(phaseAcc.Death, 60), dR = avgArr(phaseRisk.Death, 35);
+
+        const uniqueCount = new Set(pickedNames).size;
+        const dupeCount = pickedNames.length - uniqueCount;
+        const emptyCount = rows.length - pickedNames.length;
+        const penalty = dupeCount * 6 + emptyCount * 4;
+
+        const winPct = Math.max(15, Math.min(95, Math.round(ppA * 0.30 + midA * 0.40 + dA * 0.30 - penalty)));
+        const riskPct = Math.max(8, Math.min(92, Math.round(ppR * 0.30 + midR * 0.40 + dR * 0.30 + penalty)));
+
+        const riskiest = [...allSlots].sort((a, b) => b.m.risk - a.m.risk || a.m.accuracy - b.m.accuracy).slice(0, 3);
+        const bestSlots = [...allSlots].sort((a, b) => b.score - a.score).slice(0, 2);
+
+        if (labels?.[0]) labels[0].textContent = `✅ Why Overall Batting Win % = ${winPct}%:`;
+        if (labels?.[1]) labels[1].textContent = `⚠️ Why Overall Batting Risk % = ${riskPct}%:`;
+        if (labels?.[2]) labels[2].textContent = `🧠 What to Change for a Better Batting Result:`;
+
+        $("ciModalTitle").textContent = `🏆 Overall Batting Order Forecast (${winPct}% Win / ${riskPct}% Risk)`;
+        $("ciModalWhat").innerHTML =
+          `<div>• <strong>Powerplay (30% weight):</strong> ${ppA}% Accuracy</div>` +
+          `<div>• <strong>Middle Overs (40% weight):</strong> ${midA}% Accuracy</div>` +
+          `<div>• <strong>Death &amp; Lower (30% weight):</strong> ${dA}% Accuracy</div>` +
+          `<div>• <strong>Top Performers:</strong> ${bestSlots.map(s => `${esc(s.name)} (#${s.slot}: ${s.m.accuracy}%)`).join(", ")}</div>` +
+          (penalty > 0 ? `<div style="color:#b91c1c;">• Lineup Penalty: -${penalty}% (${dupeCount} duplicate, ${emptyCount} empty)</div>` : "");
+
+        $("ciModalColors").innerHTML =
+          `<div>• Weighted Phase Risk: PP ${ppR}% (30%) + Mid ${midR}% (40%) + Death ${dR}% (30%)</div>` +
+          `<div style="margin-top:5px;"><strong>Biggest Risk Drivers:</strong></div>` +
+          riskiest.map(r => `<div>• Slot #${r.slot} (${r.phase}) — <strong>${esc(r.name)}</strong>: ${r.m.risk}% Risk (${r.m.accuracy}% Acc)</div>`).join("") +
+          (oppRep?.bowlers?.[0]?.econ <= 5.5 ? `<div style="margin-top:4px;color:#b45309;">• Opponent Factor: ${esc(oppRep.teamName)}'s ${esc(oppRep.bowlers[0].name)} (${oppRep.bowlers[0].econ} Econ) adds +8% risk.</div>` : "");
+
+        const suggestions = [];
+        if (dupeCount > 0) suggestions.push(`• <strong>Fix Duplicates:</strong> Remove ${dupeCount} duplicate name(s) so all 11 players are unique (+${dupeCount * 6}% Win boost).`);
+        if (emptyCount > 0) suggestions.push(`• <strong>Fill Empty Slots:</strong> Assign players to the ${emptyCount} blank batting slot(s) (+${emptyCount * 4}% Win boost).`);
+
+        riskiest.slice(0, 2).forEach(r => {
+          const { upgrades } = findBestPhaseUpgrades(prefix, "bat", r.name === "Unassigned" ? "" : r.name, r.phase, null);
+          if (upgrades.length) {
+            suggestions.push(`• <strong>Upgrade Slot #${r.slot} (${r.phase}):</strong> Swap <strong>${esc(r.name)}</strong> (${r.m.accuracy}% Acc, ${r.m.risk}% Risk) with <strong>${esc(upgrades[0].p.name)}</strong> (${upgrades[0].m.accuracy}% Acc, ${upgrades[0].m.risk}% Risk).`);
+          }
+        });
+
+        const weakPhase = [{ p: "Powerplay", a: ppA }, { p: "Middle", a: midA }, { p: "Death", a: dA }].sort((a, b) => a.a - b.a)[0];
+        suggestions.push(`• <strong>Phase Focus:</strong> Your weakest phase is <strong>${weakPhase.p} (${weakPhase.a}% Acc)</strong> — prioritize high-average anchors in Middle or high-SR hitters in Powerplay/Death.`);
+        if (oppRep?.bowlers?.length) {
+          const targetBw = [...oppRep.bowlers].sort((a, b) => b.econ - a.econ)[0];
+          if (targetBw) suggestions.push(`• <strong>Matchup Plan:</strong> Target ${esc(oppRep.teamName)}'s most expensive bowler <strong>${esc(targetBw.name)}</strong> (Econ ${targetBw.econ}) while playing safely against ${esc(oppRep.bowlers[0].name)}.`);
+        }
+
+        $("ciModalDecision").innerHTML = suggestions.join("<br/>");
+        modal.classList.add("open");
+      } else {
+        const totals = readLiveBowlerTotals(prefix);
+        const rows = Array.from(document.querySelectorAll(`#${prefix}_bowl_wrapper .phase-slot-row`));
+        const phaseData = { Powerplay: { ov: 0, accW: 0, riskW: 0 }, Middle: { ov: 0, accW: 0, riskW: 0 }, Death: { ov: 0, accW: 0, riskW: 0 } };
+        const slotList = [];
+
+        rows.forEach(row => {
+          const phase = row.dataset.bowlPhase;
+          const name = row.querySelector(`select.${prefix}-bowl-picker`)?.value || "";
+          const ov = Number(row.querySelector(`select.${prefix}-bowl-overs`)?.value || 0);
+          const tot = name ? (totals.get(name) || 0) : 0;
+          const p = players.find(x => x.name === name) || null;
+          const m = calculateBowlerPhaseMetrics(p, phase, oppRep, tot);
+          phaseData[phase].ov += ov;
+          phaseData[phase].accW += m.accuracy * ov;
+          phaseData[phase].riskW += m.risk * ov;
+          slotList.push({ phase, name: name || "Unassigned", ov, tot, m, score: m.accuracy - m.risk * 0.5 });
+        });
+
+        const getP = (k) => {
+          const d = phaseData[k];
+          return { ov: d.ov, acc: d.ov > 0 ? Math.round(d.accW / d.ov) : 50, risk: d.ov > 0 ? Math.round(d.riskW / d.ov) : 50 };
+        };
+        const pp = getP("Powerplay"), mid = getP("Middle"), death = getP("Death");
+        const totalOv = pp.ov + mid.ov + death.ov;
+        const overLimit = [...totals.entries()].filter(([, ov]) => ov > 4);
+        const quotaPenalty = overLimit.length * 10 + Math.abs(20 - totalOv) * 3;
+
+        const denom = (pp.ov || 1) + (mid.ov || 1) + (death.ov || 1);
+        const winPct = Math.max(15, Math.min(95, Math.round((pp.acc * (pp.ov || 1) + mid.acc * (mid.ov || 1) + death.acc * (death.ov || 1)) / denom - quotaPenalty)));
+        const riskPct = Math.max(8, Math.min(95, Math.round((pp.risk * (pp.ov || 1) + mid.risk * (mid.ov || 1) + death.risk * (death.ov || 1)) / denom + quotaPenalty)));
+
+        const riskiest = [...slotList].sort((a, b) => b.m.risk - a.m.risk || a.m.accuracy - b.m.accuracy).slice(0, 3);
+        const bestCtrl = [...slotList].sort((a, b) => b.score - a.score).slice(0, 2);
+
+        if (labels?.[0]) labels[0].textContent = `✅ Why Overall Bowling Win % = ${winPct}%:`;
+        if (labels?.[1]) labels[1].textContent = `⚠️ Why Overall Bowling Risk % = ${riskPct}%:`;
+        if (labels?.[2]) labels[2].textContent = `🧠 What to Change for a Better Bowling Result:`;
+
+        $("ciModalTitle").textContent = `🎯 Overall Bowling Forecast (${winPct}% Win / ${riskPct}% Risk)`;
+        $("ciModalWhat").innerHTML =
+          `<div>• <strong>Powerplay (${pp.ov}/6 Ov):</strong> ${pp.acc}% Control</div>` +
+          `<div>• <strong>Middle (${mid.ov}/9 Ov):</strong> ${mid.acc}% Control</div>` +
+          `<div>• <strong>Death (${death.ov}/5 Ov):</strong> ${death.acc}% Control</div>` +
+          `<div>• <strong>Top Control Bowlers:</strong> ${bestCtrl.map(s => `${esc(s.name)} (${s.phase}: ${s.m.accuracy}%)`).join(", ")}</div>` +
+          (quotaPenalty > 0 ? `<div style="color:#b91c1c;">• Quota / Overs Penalty: -${quotaPenalty}%</div>` : "");
+
+        $("ciModalColors").innerHTML =
+          (overLimit.length ? `<div style="color:#b91c1c;">• <strong>Over-Quota Violation:</strong> ${overLimit.map(([n, ov]) => `${esc(n)} (${ov}/4 Ov)`).join(", ")} (+${overLimit.length * 10}% risk)</div>` : "") +
+          (totalOv !== 20 ? `<div style="color:#b45309;">• <strong>Overs Mismatch:</strong> Total ${totalOv}/20 Ov allocated (+${Math.abs(20 - totalOv) * 3}% risk)</div>` : "") +
+          `<div style="margin-top:4px;"><strong>Highest Risk Bowling Spells:</strong></div>` +
+          riskiest.map(r => `<div>• ${r.phase} — <strong>${esc(r.name)}</strong> (${r.ov} Ov): ${r.m.risk}% Risk (${r.m.accuracy}% Ctrl)</div>`).join("");
+
+        const sug = [];
+        if (overLimit.length) {
+          const underUsed = (interactivePoolContext[prefix] || players).filter(p => (totals.get(p.name) || 0) < 4 && ((p.bowlStyle && p.bowlStyle !== "None") || (p.wickets || 0) > 0));
+          overLimit.forEach(([n, ov]) => {
+            sug.push(`• <strong>Fix Quota for ${esc(n)}:</strong> Reduce by ${ov - 4} over(s) (currently ${ov}/4). ${underUsed[0] ? `Give those overs to <strong>${esc(underUsed[0].name)}</strong> (${totals.get(underUsed[0].name) || 0}/4 Ov used).` : ""}`);
+          });
+        }
+        if (pp.ov !== 6 || mid.ov !== 9 || death.ov !== 5) {
+          sug.push(`• <strong>Balance Phase Overs:</strong> Aim for <strong>6 Ov PP</strong> (now ${pp.ov}), <strong>9 Ov Middle</strong> (now ${mid.ov}), and <strong>5 Ov Death</strong> (now ${death.ov}) — or click <strong>⚡ Auto-Balance 20 Ov</strong>.`);
+        }
+        riskiest.slice(0, 2).forEach(r => {
+          const { upgrades } = findBestPhaseUpgrades(prefix, "bowl", r.name === "Unassigned" ? "" : r.name, r.phase, totals);
+          if (upgrades.length) {
+            sug.push(`• <strong>Upgrade ${r.phase} Spell:</strong> Replace <strong>${esc(r.name)}</strong> (${r.m.accuracy}% Ctrl, ${r.m.risk}% Risk) with <strong>${esc(upgrades[0].p.name)}</strong> (${upgrades[0].m.accuracy}% Ctrl, ${upgrades[0].m.risk}% Risk, ${4 - upgrades[0].usedOv} Ov free).`);
+          }
+        });
+        if (!sug.length) sug.push(`• Great 20-over balance! Keep your highest-control bowlers in Death (16–20) and Powerplay (1–6) to lock down runs.`);
+        $("ciModalDecision").innerHTML = sug.join("<br/>");
+        modal.classList.add("open");
+      }
     };
 
     // ALWAYS SHOWS ALL ACTIVE PLAYERS IN EVERY DROPDOWN (SORTED SMARTLY BY ROLE/FIT)
@@ -6372,7 +6664,10 @@ commitImportBtn.onclick = async () => {
         <div class="phase-builder-card pp" style="margin-bottom:12px;">
           <div class="phase-badge-bar">
             <strong style="color:var(--cyan);font-size:13px;">🔥 Powerplay Batting (#1–#2 • Overs 1–6)</strong>
-            <div style="display:flex;gap:6px;"><span class="acc-pill" id="${prefix}_bat_pp_acc">Acc: 85%</span><span class="risk-pill low" id="${prefix}_bat_pp_risk">Risk: 24%</span></div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="acc-pill clickable-pill" id="${prefix}_bat_pp_acc" title="Click for Powerplay Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bat', 'Powerplay')">Acc: 85%</button>
+              <button type="button" class="risk-pill low clickable-pill" id="${prefix}_bat_pp_risk" title="Click for Powerplay Risk & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bat', 'Powerplay')">Risk: 24%</button>
+            </div>
           </div>
           ${mkRow(0, "Powerplay")}${mkRow(1, "Powerplay")}
         </div>
@@ -6380,7 +6675,10 @@ commitImportBtn.onclick = async () => {
         <div class="phase-builder-card mid" style="margin-bottom:12px;">
           <div class="phase-badge-bar">
             <strong style="color:var(--violet);font-size:13px;">⏳ Middle-Overs Anchors (#3–#5 • Overs 7–15)</strong>
-            <div style="display:flex;gap:6px;"><span class="acc-pill" id="${prefix}_bat_mid_acc">Acc: 84%</span><span class="risk-pill low" id="${prefix}_bat_mid_risk">Risk: 26%</span></div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="acc-pill clickable-pill" id="${prefix}_bat_mid_acc" title="Click for Middle Overs Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bat', 'Middle')">Acc: 84%</button>
+              <button type="button" class="risk-pill low clickable-pill" id="${prefix}_bat_mid_risk" title="Click for Middle Overs Risk & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bat', 'Middle')">Risk: 26%</button>
+            </div>
           </div>
           ${mkRow(2, "Middle")}${mkRow(3, "Middle")}${mkRow(4, "Middle")}
         </div>
@@ -6388,7 +6686,10 @@ commitImportBtn.onclick = async () => {
         <div class="phase-builder-card death">
           <div class="phase-badge-bar">
             <strong style="color:var(--coral);font-size:13px;">💣 Death &amp; Lower Order (#6–#11 • Overs 16–20)</strong>
-            <div style="display:flex;gap:6px;"><span class="acc-pill" id="${prefix}_bat_death_acc">Acc: 82%</span><span class="risk-pill" id="${prefix}_bat_death_risk">Risk: 32%</span></div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="acc-pill clickable-pill" id="${prefix}_bat_death_acc" title="Click for Death Overs Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bat', 'Death')">Acc: 82%</button>
+              <button type="button" class="risk-pill clickable-pill" id="${prefix}_bat_death_risk" title="Click for Death Overs Risk & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bat', 'Death')">Risk: 32%</button>
+            </div>
           </div>
           ${mkRow(5, "Death")}${mkRow(6, "Death")}${mkRow(7, "Death")}${mkRow(8, "Death")}${mkRow(9, "Death")}${mkRow(10, "Death")}
         </div>
@@ -6399,8 +6700,8 @@ commitImportBtn.onclick = async () => {
             <div id="${prefix}_bat_dupe_note" style="font-size:11.5px;color:var(--muted);"></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <span class="acc-pill" id="${prefix}_bat_overall_win" style="font-size:13px;padding:5px 12px;">Win %: —</span>
-            <span class="risk-pill" id="${prefix}_bat_overall_risk" style="font-size:13px;padding:5px 12px;">Risk %: —</span>
+            <button type="button" class="acc-pill clickable-pill" id="${prefix}_bat_overall_win" style="font-size:13px;padding:5px 12px;" title="Click for Overall Win % Reason & Suggestions" onclick="openOverallForecastReason('${prefix}', 'bat')">Win %: —</button>
+            <button type="button" class="risk-pill clickable-pill" id="${prefix}_bat_overall_risk" style="font-size:13px;padding:5px 12px;" title="Click for Overall Risk % Reason & Suggestions" onclick="openOverallForecastReason('${prefix}', 'bat')">Risk %: —</button>
           </div>
         </div>`;
     }
@@ -6429,8 +6730,8 @@ commitImportBtn.onclick = async () => {
             <strong style="color:var(--cyan);font-size:13px;">🔥 Powerplay Pace (Overs 1–6)</strong>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <span class="quota-pill" id="${prefix}_bowl_pp_ov">6/6 Ov</span>
-              <span class="acc-pill" id="${prefix}_bowl_pp_acc">Control: —</span>
-              <span class="risk-pill low" id="${prefix}_bowl_pp_risk">Risk: —</span>
+              <button type="button" class="acc-pill clickable-pill" id="${prefix}_bowl_pp_acc" title="Click for Powerplay Control Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bowl', 'Powerplay')">Control: —</button>
+              <button type="button" class="risk-pill low clickable-pill" id="${prefix}_bowl_pp_risk" title="Click for Powerplay Risk Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bowl', 'Powerplay')">Risk: —</button>
               <button type="button" class="btn btn-glass btn-sm" onclick="addInteractiveBowlRow('${prefix}', 'Powerplay')">+ Add Bowler</button>
             </div>
           </div>
@@ -6442,8 +6743,8 @@ commitImportBtn.onclick = async () => {
             <strong style="color:var(--violet);font-size:13px;">⏳ Middle Strangle (Overs 7–15)</strong>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <span class="quota-pill" id="${prefix}_bowl_mid_ov">9/9 Ov</span>
-              <span class="acc-pill" id="${prefix}_bowl_mid_acc">Control: —</span>
-              <span class="risk-pill low" id="${prefix}_bowl_mid_risk">Risk: —</span>
+              <button type="button" class="acc-pill clickable-pill" id="${prefix}_bowl_mid_acc" title="Click for Middle Overs Control Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bowl', 'Middle')">Control: —</button>
+              <button type="button" class="risk-pill low clickable-pill" id="${prefix}_bowl_mid_risk" title="Click for Middle Overs Risk Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bowl', 'Middle')">Risk: —</button>
               <button type="button" class="btn btn-glass btn-sm" onclick="addInteractiveBowlRow('${prefix}', 'Middle')">+ Add Bowler</button>
             </div>
           </div>
@@ -6455,8 +6756,8 @@ commitImportBtn.onclick = async () => {
             <strong style="color:var(--coral);font-size:13px;">💣 Death Execution (Overs 16–20)</strong>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <span class="quota-pill" id="${prefix}_bowl_death_ov">5/5 Ov</span>
-              <span class="acc-pill" id="${prefix}_bowl_death_acc">Control: —</span>
-              <span class="risk-pill" id="${prefix}_bowl_death_risk">Risk: —</span>
+              <button type="button" class="acc-pill clickable-pill" id="${prefix}_bowl_death_acc" title="Click for Death Overs Control Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bowl', 'Death')">Control: —</button>
+              <button type="button" class="risk-pill clickable-pill" id="${prefix}_bowl_death_risk" title="Click for Death Overs Risk Reason & Suggestions" onclick="openPhaseSummaryReason('${prefix}', 'bowl', 'Death')">Risk: —</button>
               <button type="button" class="btn btn-glass btn-sm" onclick="addInteractiveBowlRow('${prefix}', 'Death')">+ Add Bowler</button>
             </div>
           </div>
@@ -6471,8 +6772,8 @@ commitImportBtn.onclick = async () => {
             <div id="${prefix}_bowl_total_note" style="font-size:11.5px;color:var(--muted);"></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <span class="acc-pill" id="${prefix}_bowl_overall_win" style="font-size:13px;padding:5px 12px;">Win %: —</span>
-            <span class="risk-pill" id="${prefix}_bowl_overall_risk" style="font-size:13px;padding:5px 12px;">Risk %: —</span>
+            <button type="button" class="acc-pill clickable-pill" id="${prefix}_bowl_overall_win" style="font-size:13px;padding:5px 12px;" title="Click for Overall Win % Reason & Suggestions" onclick="openOverallForecastReason('${prefix}', 'bowl')">Win %: —</button>
+            <button type="button" class="risk-pill clickable-pill" id="${prefix}_bowl_overall_risk" style="font-size:13px;padding:5px 12px;" title="Click for Overall Risk % Reason & Suggestions" onclick="openOverallForecastReason('${prefix}', 'bowl')">Risk %: —</button>
           </div>
         </div>`;
     }
@@ -6498,8 +6799,8 @@ commitImportBtn.onclick = async () => {
         phaseAcc[phase].push(m.accuracy);
         phaseRisk[phase].push(m.risk);
         statDiv.innerHTML = `
-          <button type="button" class="acc-pill clickable-pill" title="Click for Accuracy % Reason" onclick="openPhaseMetricReason('${prefix}', 'bat', '${esc(pName)}', '${phase}')">${m.accuracy}%</button>
-          <button type="button" class="risk-pill ${m.risk < 25 ? 'low' : ''} clickable-pill" title="Click for Risk % Reason" onclick="openPhaseMetricReason('${prefix}', 'bat', '${esc(pName)}', '${phase}')">${m.risk}%</button>`;
+          <button type="button" class="acc-pill clickable-pill" data-player="${esc(pName)}" title="Click for Accuracy % Reason & Suggestions" onclick="openPhaseMetricReason('${prefix}', 'bat', this.dataset.player, '${phase}')">${m.accuracy}%</button>
+          <button type="button" class="risk-pill ${m.risk < 25 ? 'low' : ''} clickable-pill" data-player="${esc(pName)}" title="Click for Risk % Reason & Suggestions" onclick="openPhaseMetricReason('${prefix}', 'bat', this.dataset.player, '${phase}')">${m.risk}%</button>`;
       });
 
       const avgArr = (arr, fb) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : fb;
@@ -6522,10 +6823,10 @@ commitImportBtn.onclick = async () => {
       $(`${prefix}_bat_overall_win`).textContent = `Win %: ${winPct}%`;
       $(`${prefix}_bat_overall_risk`).textContent = `Risk %: ${riskPct}%`;
       $(`${prefix}_bat_dupe_note`).innerHTML = dupeCount > 0
-        ? `<span style="color:var(--coral);font-weight:700;">⚠️ ${dupeCount} duplicate player(s) in lineup — select 11 unique batters!</span>`
+        ? `<span style="color:var(--coral);font-weight:700;">⚠️ ${dupeCount} duplicate player(s) — click Overall Win/Risk % for suggestions</span>`
         : emptyCount > 0
-        ? `<span style="color:var(--gold);font-weight:700;">${uniqueCount}/11 batters assigned</span>`
-        : `<span style="color:var(--emerald);font-weight:700;">✅ 11/11 Unique Batters Selected (Click any % pill for reason)</span>`;
+        ? `<span style="color:var(--gold);font-weight:700;">${uniqueCount}/11 batters assigned (Click any % pill for reason)</span>`
+        : `<span style="color:var(--emerald);font-weight:700;">✅ 11/11 Unique Batters Selected (Click any % pill for reason &amp; tips)</span>`;
     }
 
     function syncInteractiveBowling(prefix) {
@@ -6556,8 +6857,8 @@ commitImportBtn.onclick = async () => {
 
         if (statSpan) {
           statSpan.innerHTML = `
-            <button type="button" class="acc-pill clickable-pill" title="Click for Control % Reason" onclick="openPhaseMetricReason('${prefix}', 'bowl', '${esc(name)}', '${phase}', ${tot})">${m.accuracy}%</button>
-            <button type="button" class="risk-pill ${m.risk < 25 ? 'low' : ''} clickable-pill" title="Click for Risk % Reason" onclick="openPhaseMetricReason('${prefix}', 'bowl', '${esc(name)}', '${phase}', ${tot})">${m.risk}%</button>
+            <button type="button" class="acc-pill clickable-pill" data-player="${esc(name)}" title="Click for Control % Reason & Suggestions" onclick="openPhaseMetricReason('${prefix}', 'bowl', this.dataset.player, '${phase}', ${tot})">${m.accuracy}%</button>
+            <button type="button" class="risk-pill ${m.risk < 25 ? 'low' : ''} clickable-pill" data-player="${esc(name)}" title="Click for Risk % Reason & Suggestions" onclick="openPhaseMetricReason('${prefix}', 'bowl', this.dataset.player, '${phase}', ${tot})">${m.risk}%</button>
             <span class="quota-pill ${overQuota ? 'over' : ''}">${tot}/4 Ov${overQuota ? ' ⚠️' : ''}</span>`;
         }
       });
@@ -6603,12 +6904,11 @@ commitImportBtn.onclick = async () => {
         );
       }
       $(`${prefix}_bowl_total_note`).innerHTML = overLimitBowlers.length
-        ? `<span style="color:var(--coral);font-weight:700;">⚠️ Quota Exceeded: ${overLimitBowlers.map(([n, ov]) => `${esc(n)} (${ov}/4)`).join(", ")} | Total: ${totalOv}/20 Ov</span>`
+        ? `<span style="color:var(--coral);font-weight:700;">⚠️ Quota Exceeded — click Overall Win/Risk % to see exact fix</span>`
         : totalOv !== 20
-        ? `<span style="color:var(--gold);font-weight:700;">⚠️ Allocated ${totalOv}/20 Overs (Adjust overs to equal 20)</span>`
-        : `<span style="color:var(--emerald);font-weight:700;">✅ Valid 20/20 Overs (Click any % pill for reason)</span>`;
+        ? `<span style="color:var(--gold);font-weight:700;">⚠️ Allocated ${totalOv}/20 Overs — click Win/Risk % for suggestions</span>`
+        : `<span style="color:var(--emerald);font-weight:700;">✅ Valid 20/20 Overs (Click any % pill for reason &amp; tips)</span>`;
     }
-
     window.addInteractiveBowlRow = (prefix, phaseKey) => {
       const list = $(`${prefix}_bowl_list_${phaseKey}`);
       const pool = interactivePoolContext[prefix] || players;
