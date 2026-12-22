@@ -825,6 +825,14 @@
       .top-club-badge { padding-right: 8px; }
       .topbar h1 { font-size: 26px; }
     }
+    .clickable-pill {
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .clickable-pill:hover {
+      transform: translateY(-1px) scale(1.05);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+    }
   </style>
 </head>
 <body class="daylight">
@@ -2544,11 +2552,16 @@
     window.openChartInfo = (key, customTitle = "") => {
       const entry = CHART_INFO_DB[key] || CHART_INFO_DB.bat;
       const texts = entry[currentLang] || entry.en;
+      const modal = $("chartInfoModal");
+      const labels = modal?.querySelectorAll("strong");
+      if (labels?.[0]) labels[0].textContent = "📌 What This Graph Shows:";
+      if (labels?.[1]) labels[1].textContent = "🎨 Colors & Bars Explained:";
+      if (labels?.[2]) labels[2].textContent = "🧠 How to Use This in the Match:";
       $("ciModalTitle").textContent = customTitle ? `ℹ️ ${customTitle}` : (currentLang === "ta" ? "ℹ️ வரைபட விளக்கம்" : "ℹ️ How to Read This Graph");
       $("ciModalWhat").textContent = texts[0];
       $("ciModalColors").textContent = texts[1];
       $("ciModalDecision").textContent = texts[2];
-      $("chartInfoModal").classList.add("open");
+      modal.classList.add("open");
     };
     $("closeChartInfoModal").onclick = () => $("chartInfoModal").classList.remove("open");
 
@@ -6088,42 +6101,94 @@ commitImportBtn.onclick = async () => {
       return { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies, getBattingSlotReason };
     }
 
-    // =========================================================================
-    // 🎛️ PHASE ACCURACY & RISK CALCULATION ENGINE
-    // =========================================================================
+    
     // =========================================================================
     // 🎛️ INTERACTIVE PHASE ACCURACY, RISK & 20-OVER QUOTA ENGINE
     // =========================================================================
     function calculateBatterPhaseMetrics(player, phase, oppRep = null) {
-      if (!player) return { accuracy: 50, risk: 50, note: "Unassigned" };
+      if (!player) {
+        return {
+          accuracy: 50, risk: 50, note: "Unassigned",
+          accReasons: ["No player is currently selected in this batting slot."],
+          riskReasons: ["Default 50% uncertainty risk until a batter is assigned."],
+          advice: "Select a squad player from the dropdown to see their exact phase fit and matchup advice."
+        };
+      }
       const avg = parseFloat(calcBatAvg(player)) || 15;
       const sr = parseFloat(calcSR(player.runs || 0, player.balls || 0)) || 100;
       const f4 = Number(player.fours || 0), s6 = Number(player.sixes || 0);
-      const bpi = (player.innings || player.matches || 1) > 0 ? Number(((player.balls || 0) / Math.max(1, player.innings || player.matches || 1)).toFixed(1)) : 10;
+      const inn = Math.max(1, player.innings || player.matches || 1);
+      const bpi = (player.innings || player.matches || 1) > 0 ? Number(((player.balls || 0) / inn).toFixed(1)) : 10;
+      const no = Number(player.notOuts || 0);
 
       let baseAcc = 60, baseRisk = 30;
+      const accReasons = [], riskReasons = [];
+      let advice = "";
+
       if (phase === "Powerplay") {
         const isOpenerRole = (player.role || "").includes("Open") || (player.batPos || "").includes("Opener");
-        baseAcc = Math.min(96, Math.round((avg * 1.2) + (sr * 0.25) + (isOpenerRole ? 18 : 0)));
+        const avgPts = Math.round(avg * 1.2), srPts = Math.round(sr * 0.25), rolePts = isOpenerRole ? 18 : 0;
+        baseAcc = Math.min(96, avgPts + srPts + rolePts);
         baseRisk = Math.max(12, Math.min(88, Math.round(55 - (avg * 0.6) + (sr < 90 ? 25 : 0))));
+
+        accReasons.push(`• Batting Average (${avg}) contributes +${avgPts} pts.`);
+        accReasons.push(`• Strike Rate (${sr}) contributes +${srPts} pts.`);
+        accReasons.push(isOpenerRole ? `• Natural Opener Role (${politeRole(player.role)}) adds +18 pts.` : `• Listed as ${politeRole(player.role)} (0 opener-role bonus).`);
+
+        riskReasons.push(`• Base Powerplay new-ball risk (55%) offset by Average (-${Math.round(avg * 0.6)}%).`);
+        riskReasons.push(sr < 90 ? `• Slow Strike Rate (${sr} < 90) adds +25% risk of wasting field restrictions.` : `• Strong Powerplay tempo (SR ${sr} ≥ 90) avoids slow-scoring penalty.`);
+        advice = sr >= 120 ? `Ideal Powerplay attacker — give ${player.name} freedom to clear the 30-yard ring in overs 1–6.` : `Ask ${player.name} to play straight in the 'V' for the first over before targeting gaps.`;
       } else if (phase === "Middle") {
-        baseAcc = Math.min(95, Math.round((avg * 1.5) + (bpi * 0.8) + ((player.notOuts || 0) * 4)));
+        const avgPts = Math.round(avg * 1.5), bpiPts = Math.round(bpi * 0.8), noPts = no * 4;
+        baseAcc = Math.min(95, avgPts + bpiPts + noPts);
         baseRisk = Math.max(10, Math.min(85, Math.round(60 - (avg * 0.8) - (bpi * 0.5))));
+
+        accReasons.push(`• Consistency Average (${avg}) contributes +${avgPts} pts.`);
+        accReasons.push(`• Crease Stay (${bpi} balls/inn) contributes +${bpiPts} pts.`);
+        accReasons.push(`• Unbeaten Resilience (${no} Not Outs) adds +${noPts} pts.`);
+
+        riskReasons.push(`• Base Middle-Overs risk (60%) reduced by Average (-${Math.round(avg * 0.8)}%) and Balls/Inn (-${Math.round(bpi * 0.5)}%).`);
+        advice = avg >= 20 ? `Strong anchor for overs 7–15 — rotate singles with ${player.name} to prevent middle-over clusters.` : `Encourage ${player.name} to work 1s and 2s into deep pockets rather than forcing big lofts against spin.`;
       } else {
-        const boundFactor = Math.min(30, (f4 * 0.5) + (s6 * 1.8));
-        baseAcc = Math.min(98, Math.round((sr * 0.45) + boundFactor + ((player.notOuts || 0) * 3)));
+        const srPts = Math.round(sr * 0.45), bndPts = Math.min(30, Math.round((f4 * 0.5) + (s6 * 1.8))), noPts = no * 3;
+        baseAcc = Math.min(98, srPts + bndPts + noPts);
         baseRisk = Math.max(15, Math.min(90, Math.round(75 - (sr * 0.3) - (s6 * 2))));
+
+        accReasons.push(`• Death Strike Rate (${sr}) contributes +${srPts} pts.`);
+        accReasons.push(`• Boundary Power (${f4} fours, ${s6} sixes) adds +${bndPts} pts.`);
+        accReasons.push(`• Finishing Experience (${no} Not Outs) adds +${noPts} pts.`);
+
+        riskReasons.push(`• High Death-Overs acceleration risk (75%) reduced by SR (-${Math.round(sr * 0.3)}%) and Sixes (-${s6 * 2}%).`);
+        advice = s6 >= 4 || sr >= 130 ? `Dangerous death finisher — keep ${player.name} ready for overs 16–20 to target boundaries.` : `In overs 16–20, ${player.name} should look to get the primary hitter on strike via hard-run singles.`;
       }
 
       if (oppRep && oppRep.bowlers?.length) {
         const topOppEcon = oppRep.bowlers[0]?.econ || 7.5;
-        if (topOppEcon <= 5.5) baseRisk += 8;
+        if (topOppEcon <= 5.5) {
+          baseRisk += 8;
+          riskReasons.push(`• Opponent Threat: ${oppRep.teamName}'s ${oppRep.bowlers[0].name} concedes just ${topOppEcon} Econ (+8% matchup risk).`);
+        }
       }
-      return { accuracy: Math.max(25, Math.min(98, baseAcc)), risk: Math.max(8, Math.min(92, baseRisk)), note: `Avg ${avg} • SR ${sr}` };
+
+      return {
+        accuracy: Math.max(25, Math.min(98, baseAcc)),
+        risk: Math.max(8, Math.min(92, baseRisk)),
+        note: `Avg ${avg} • SR ${sr}`,
+        accReasons,
+        riskReasons,
+        advice
+      };
     }
 
-    function calculateBowlerPhaseMetrics(player, phase, oppRep = null) {
-      if (!player) return { accuracy: 45, risk: 55, note: "Unassigned" };
+    function calculateBowlerPhaseMetrics(player, phase, oppRep = null, totalBowlerOv = 0) {
+      if (!player) {
+        return {
+          accuracy: 45, risk: 55, note: "Unassigned",
+          accReasons: ["No bowler selected in this slot."],
+          riskReasons: ["Default 55% risk until a bowler is chosen."],
+          advice: "Select a bowler from the dropdown to inspect their phase control and risk."
+        };
+      }
       const econ = player.overs > 0 ? parseFloat(calcEcon(player.conceded || 0, player.overs || 0)) : 7.8;
       const wkts = Number(player.wickets || 0), balls = oversToBalls(player.overs || 0) || 1;
       const sr = wkts > 0 ? Number((balls / wkts).toFixed(1)) : 999;
@@ -6131,26 +6196,96 @@ commitImportBtn.onclick = async () => {
       const isNonBowler = (!player.bowlStyle || player.bowlStyle === "None") && wkts === 0 && (player.overs || 0) === 0;
 
       let baseAcc = 60, baseRisk = 30;
+      const accReasons = [], riskReasons = [];
+      let advice = "";
+
       if (phase === "Powerplay") {
         const isPace = (style.includes("fast") || style.includes("fast-medium") || style.includes("rfm") || style.includes("lfm") || style.includes("rf") || style.includes("lf")) && !style.includes("slow");
-        baseAcc = Math.min(96, Math.round((isPace ? 28 : 5) + (10 - econ) * 5 + (wkts * 1.4)));
+        const stylePts = isPace ? 28 : 5, econPts = Math.round((10 - econ) * 5), wktPts = Math.round(wkts * 1.4);
+        baseAcc = Math.min(96, stylePts + econPts + wktPts);
         baseRisk = Math.max(10, Math.min(85, Math.round(econ * 6 - (isPace ? 14 : 0))));
+
+        accReasons.push(isPace ? `• Pace Style (${player.bowlStyle}) adds +28 pts for new-ball Powerplay.` : `• Bowling Style (${player.bowlStyle || "None"}) adds +5 pts (non-pace).`);
+        accReasons.push(`• Career Economy (${econ} RPO) contributes ${econPts >= 0 ? "+" : ""}${econPts} pts.`);
+        accReasons.push(`• Wicket Threat (${wkts} wkts) adds +${wktPts} pts.`);
+
+        riskReasons.push(`• Economy Run-Leak factor (${econ} × 6 = ${Math.round(econ * 6)}%).`);
+        if (isPace) riskReasons.push(`• New-ball pace advantage reduces boundary risk by -14%.`);
+        advice = isPace ? `Bowl ${player.name} on a tight off-stump length inside overs 1–6 to extract early movement.` : `Using non-pace in Powerplay carries circle-restriction risk; keep deep mid-wicket/square leg protected.`;
       } else if (phase === "Middle") {
         const isSpinOrCut = style.includes("spin") || style.includes("orthodox") || style.includes("slow") || style.includes("medium");
-        baseAcc = Math.min(95, Math.round((isSpinOrCut ? 24 : 6) + (10 - econ) * 6 + ((player.dots || 0) * 0.3)));
+        const stylePts = isSpinOrCut ? 24 : 6, econPts = Math.round((10 - econ) * 6), dotPts = Math.round((player.dots || 0) * 0.3);
+        baseAcc = Math.min(95, stylePts + econPts + dotPts);
         baseRisk = Math.max(10, Math.min(85, Math.round(econ * 5.5)));
+
+        accReasons.push(isSpinOrCut ? `• Middle-Overs Fit (${player.bowlStyle}) adds +24 pts for spin/variation.` : `• Style (${player.bowlStyle || "None"}) adds +6 pts.`);
+        accReasons.push(`• Economy Control (${econ} RPO) contributes ${econPts >= 0 ? "+" : ""}${econPts} pts.`);
+        if (dotPts > 0) accReasons.push(`• Dot Ball Pressure (${player.dots} dots) adds +${dotPts} pts.`);
+
+        riskReasons.push(`• Middle-overs scoring risk based on Economy (${econ} × 5.5 = ${Math.round(econ * 5.5)}%).`);
+        advice = econ <= 6.8 ? `Ideal middle-overs strangle option — set an aggressive ring field for ${player.name} to force mistakes.` : `Protect the straight boundaries when ${player.name} bowls through overs 7–15.`;
       } else {
-        baseAcc = Math.min(96, Math.round((wkts * 2.5) + (10 - econ) * 4 + (sr < 20 ? 15 : 0)));
+        const wktPts = Math.round(wkts * 2.5), econPts = Math.round((10 - econ) * 4), srPts = sr < 20 ? 15 : 0;
+        baseAcc = Math.min(96, wktPts + econPts + srPts);
         baseRisk = Math.max(15, Math.min(92, Math.round(econ * 7 - (sr < 18 ? 10 : 0))));
+
+        accReasons.push(`• Strike Wickets (${wkts} wkts) adds +${wktPts} pts for breaking death stands.`);
+        accReasons.push(`• Economy Control (${econ} RPO) contributes ${econPts >= 0 ? "+" : ""}${econPts} pts.`);
+        if (srPts > 0) accReasons.push(`• Fast Strike Rate (${sr} balls/wkt) adds +15 pts.`);
+
+        riskReasons.push(`• Death-overs slog risk (${econ} × 7 = ${Math.round(econ * 7)}%).`);
+        if (sr < 18) riskReasons.push(`• High wicket frequency (${sr}b/wkt) reduces death risk by -10%.`);
+        advice = `Instruct ${player.name} to mix wide yorkers and slower cutters outside off-stump in overs 16–20.`;
       }
 
-      if (isNonBowler) { baseAcc = Math.min(baseAcc, 45); baseRisk = Math.max(baseRisk, 58); }
+      if (isNonBowler) {
+        baseAcc = Math.min(baseAcc, 45);
+        baseRisk = Math.max(baseRisk, 58);
+        accReasons.push(`• Part-Time Warning: 0 career overs/wickets & no bowling style (Control capped at 45%).`);
+        riskReasons.push(`• Non-Specialist Penalty: Risk raised to ≥58% as a part-time option.`);
+      }
+      if (totalBowlerOv > 4) {
+        baseRisk += 14;
+        riskReasons.push(`• ⚠️ Over-Quota Violation (${totalBowlerOv}/4 Ov): Exceeds T20 4-over maximum (+14% Risk).`);
+      }
       if (oppRep && oppRep.batters?.length) {
         const oppSR = oppRep.batters[0]?.sr || 120;
-        if (oppSR >= 140) baseRisk += 6;
+        if (oppSR >= 140) {
+          baseRisk += 6;
+          riskReasons.push(`• Opponent Threat: ${oppRep.teamName}'s ${oppRep.batters[0].name} strikes at ${oppSR} (+6% risk).`);
+        }
       }
-      return { accuracy: Math.max(20, Math.min(98, baseAcc)), risk: Math.max(8, Math.min(92, baseRisk)), note: `${player.bowlStyle || "Part-Time"} • Econ ${econ} • ${wkts}w` };
+
+      return {
+        accuracy: Math.max(20, Math.min(98, baseAcc)),
+        risk: Math.max(8, Math.min(92, baseRisk)),
+        note: `${player.bowlStyle || "Part-Time"} • Econ ${econ} • ${wkts}w`,
+        accReasons,
+        riskReasons,
+        advice
+      };
     }
+
+    window.openPhaseMetricReason = (prefix, kind, playerName, phase, totalBowlerOv = 0) => {
+      const modal = $("chartInfoModal");
+      if (!modal) return;
+      const oppRep = interactiveOppContext[prefix] || null;
+      const p = players.find(x => x.name === playerName) || null;
+      const m = kind === "bat"
+        ? calculateBatterPhaseMetrics(p, phase, oppRep)
+        : calculateBowlerPhaseMetrics(p, phase, oppRep, Number(totalBowlerOv || 0));
+
+      const labels = modal.querySelectorAll("strong");
+      if (labels?.[0]) labels[0].textContent = `✅ Why ${kind === "bat" ? "Accuracy" : "Control"} = ${m.accuracy}%:`;
+      if (labels?.[1]) labels[1].textContent = `⚠️ Why Risk = ${m.risk}%:`;
+      if (labels?.[2]) labels[2].textContent = `🧠 Tactical Advice (${phase}):`;
+
+      $("ciModalTitle").textContent = `${kind === "bat" ? "🏏" : "🎯"} ${playerName || "Slot"} — ${phase} Reasons`;
+      $("ciModalWhat").innerHTML = (m.accReasons || []).map(r => `<div style="margin-bottom:4px;">${esc(r)}</div>`).join("");
+      $("ciModalColors").innerHTML = (m.riskReasons || []).map(r => `<div style="margin-bottom:4px;">${esc(r)}</div>`).join("");
+      $("ciModalDecision").textContent = m.advice || "";
+      modal.classList.add("open");
+    };
 
     // ALWAYS SHOWS ALL ACTIVE PLAYERS IN EVERY DROPDOWN (SORTED SMARTLY BY ROLE/FIT)
     function generateAllPlayersSelectHtml(slotId, selectedName, allPool, prioritizeBowlers = false, extraClass = "phase-player-picker") {
@@ -6167,7 +6302,7 @@ commitImportBtn.onclick = async () => {
       </select>`;
     }
 
-    // AUTO-ALLOCATE 20 OVERS (6 PP + 9 MID + 5 DEATH) WITH STRICT MAX 4 OVERS PER BOWLER
+    // AUTO-ALLOCATE 20 OVERS (6 PP + 9 MID + 5 DEATH) WITH STRICT <= 4 OVERS PER BOWLER
     function buildAuto20OverPlan(allPool, sfcc) {
       const rankedBowlers = [...(allPool || [])].sort((a, b) => {
         const aIsB = ((a.bowlStyle && a.bowlStyle !== "None") || roleGroup(a.role) === "Bowler" || roleGroup(a.role) === "All-Rounder" || (a.wickets || 0) > 0) ? 1 : 0;
@@ -6177,33 +6312,44 @@ commitImportBtn.onclick = async () => {
         const bS = (b.wickets || 0) * 3 - (parseFloat(calcEcon(b.conceded || 0, b.overs || 0)) || 7.5);
         return bS - aS;
       });
+      if (!rankedBowlers.length) return { pp: [], mid: [], death: [] };
+
+      const usedOv = new Map();
+      const getLeft = (name) => 4 - (usedOv.get(name) || 0);
+      const alloc = (preferred, targetOv) => {
+        const out = [];
+        let rem = targetOv;
+        const cands = [...preferred, ...rankedBowlers].filter(Boolean);
+        const tried = new Set();
+        for (const p of cands) {
+          if (rem <= 0) break;
+          if (tried.has(p.name)) continue;
+          tried.add(p.name);
+          const avail = getLeft(p.name);
+          if (avail <= 0) continue;
+          const give = Math.min(avail, rem, targetOv === 9 ? 4 : 2);
+          if (give > 0) {
+            out.push({ name: p.name, overs: give });
+            usedOv.set(p.name, (usedOv.get(p.name) || 0) + give);
+            rem -= give;
+          }
+        }
+        return out;
+      };
 
       const isPace = (p) => {
         const s = (p?.bowlStyle || "").toLowerCase();
         return (s.includes("fast") || s.includes("medium") || s.includes("rf") || s.includes("lf")) && !s.includes("slow");
       };
 
-      const pickUnique = (preferred, excludeNames = []) => {
-        for (const p of preferred) { if (p && !excludeNames.includes(p.name)) return p.name; }
-        for (const p of rankedBowlers) { if (p && !excludeNames.includes(p.name)) return p.name; }
-        return rankedBowlers[0]?.name || "";
-      };
+      const ppPref = [...(sfcc.ppBowlers || []), ...rankedBowlers.filter(isPace), ...rankedBowlers];
+      const pp = alloc(ppPref, 6);
+      const midPref = [...(sfcc.midBowlers || []), ...rankedBowlers.filter(p => !pp.some(x => x.name === p.name)), ...rankedBowlers];
+      const mid = alloc(midPref, 9);
+      const deathPref = [...(sfcc.deathBowlers || []), ...pp.map(x => rankedBowlers.find(b => b.name === x.name)), ...rankedBowlers];
+      const death = alloc(deathPref, 5);
 
-      const pp1 = pickUnique([...(sfcc.ppBowlers || []), ...rankedBowlers.filter(isPace)]);
-      const pp2 = pickUnique([...(sfcc.ppBowlers || []), ...rankedBowlers.filter(isPace)], [pp1]);
-      const mid1 = pickUnique([...(sfcc.midBowlers || []), ...rankedBowlers], [pp1, pp2]);
-      const mid2 = pickUnique([...(sfcc.midBowlers || []), ...rankedBowlers], [pp1, pp2, mid1]);
-      const mid3 = pickUnique([...(sfcc.midBowlers || []), ...rankedBowlers], [pp1, pp2, mid1, mid2]);
-      const d1 = pickUnique([...(sfcc.deathBowlers || []), ...rankedBowlers], []);
-      const d2 = pickUnique([...(sfcc.deathBowlers || []), ...rankedBowlers], [d1]);
-      const d3 = pickUnique(rankedBowlers, [d1, d2]);
-
-      // Exact 20 overs: PP = 2+2+2 (6), Mid = 2+4+3 (9), Death = 2+2+1 (5) -> MAX 4 overs per bowler!
-      return {
-        pp: [{ name: pp1, overs: 2 }, { name: pp2, overs: 2 }, { name: mid3, overs: 2 }],
-        mid: [{ name: mid1, overs: 4 }, { name: mid2, overs: 3 }, { name: mid3, overs: 2 }],
-        death: [{ name: d1, overs: 2 }, { name: d2, overs: 2 }, { name: d3, overs: 1 }]
-      };
+      return { pp, mid, death };
     }
 
     function renderInteractive11BattingHtml(prefix, batOrder11, allPool) {
@@ -6345,12 +6491,15 @@ commitImportBtn.onclick = async () => {
         const sel = row.querySelector(`select.${prefix}-bat-picker`);
         const statDiv = row.querySelector("[id^='stat_']");
         if (!sel || !statDiv) return;
-        const p = players.find(x => x.name === sel.value);
-        if (sel.value) pickedNames.push(sel.value);
+        const pName = sel.value || "";
+        const p = players.find(x => x.name === pName);
+        if (pName) pickedNames.push(pName);
         const m = calculateBatterPhaseMetrics(p, phase, oppRep);
         phaseAcc[phase].push(m.accuracy);
         phaseRisk[phase].push(m.risk);
-        statDiv.innerHTML = `<span class="acc-pill">${m.accuracy}%</span> <span class="risk-pill ${m.risk < 25 ? 'low' : ''}">${m.risk}%</span>`;
+        statDiv.innerHTML = `
+          <button type="button" class="acc-pill clickable-pill" title="Click for Accuracy % Reason" onclick="openPhaseMetricReason('${prefix}', 'bat', '${esc(pName)}', '${phase}')">${m.accuracy}%</button>
+          <button type="button" class="risk-pill ${m.risk < 25 ? 'low' : ''} clickable-pill" title="Click for Risk % Reason" onclick="openPhaseMetricReason('${prefix}', 'bat', '${esc(pName)}', '${phase}')">${m.risk}%</button>`;
       });
 
       const avgArr = (arr, fb) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : fb;
@@ -6376,7 +6525,7 @@ commitImportBtn.onclick = async () => {
         ? `<span style="color:var(--coral);font-weight:700;">⚠️ ${dupeCount} duplicate player(s) in lineup — select 11 unique batters!</span>`
         : emptyCount > 0
         ? `<span style="color:var(--gold);font-weight:700;">${uniqueCount}/11 batters assigned</span>`
-        : `<span style="color:var(--emerald);font-weight:700;">✅ 11/11 Unique Batters Selected</span>`;
+        : `<span style="color:var(--emerald);font-weight:700;">✅ 11/11 Unique Batters Selected (Click any % pill for reason)</span>`;
     }
 
     function syncInteractiveBowling(prefix) {
@@ -6397,16 +6546,19 @@ commitImportBtn.onclick = async () => {
         const ov = Number(row.querySelector(`select.${prefix}-bowl-overs`)?.value || 0);
         const statSpan = row.querySelector(".bowl-slot-stat");
         const p = players.find(x => x.name === name);
-        const m = calculateBowlerPhaseMetrics(p, phase, oppRep);
         const tot = name ? (bowlerTotals.get(name) || 0) : 0;
         const overQuota = tot > 4;
+        const m = calculateBowlerPhaseMetrics(p, phase, oppRep, tot);
 
         phaseData[phase].ov += ov;
         phaseData[phase].accW += m.accuracy * ov;
-        phaseData[phase].riskW += (m.risk + (overQuota ? 14 : 0)) * ov;
+        phaseData[phase].riskW += m.risk * ov;
 
         if (statSpan) {
-          statSpan.innerHTML = `<span class="acc-pill">${m.accuracy}%</span> <span class="risk-pill ${m.risk < 25 ? 'low' : ''}">${m.risk}%</span> <span class="quota-pill ${overQuota ? 'over' : ''}">${tot}/4 Ov${overQuota ? ' ⚠️' : ''}</span>`;
+          statSpan.innerHTML = `
+            <button type="button" class="acc-pill clickable-pill" title="Click for Control % Reason" onclick="openPhaseMetricReason('${prefix}', 'bowl', '${esc(name)}', '${phase}', ${tot})">${m.accuracy}%</button>
+            <button type="button" class="risk-pill ${m.risk < 25 ? 'low' : ''} clickable-pill" title="Click for Risk % Reason" onclick="openPhaseMetricReason('${prefix}', 'bowl', '${esc(name)}', '${phase}', ${tot})">${m.risk}%</button>
+            <span class="quota-pill ${overQuota ? 'over' : ''}">${tot}/4 Ov${overQuota ? ' ⚠️' : ''}</span>`;
         }
       });
 
@@ -6454,7 +6606,7 @@ commitImportBtn.onclick = async () => {
         ? `<span style="color:var(--coral);font-weight:700;">⚠️ Quota Exceeded: ${overLimitBowlers.map(([n, ov]) => `${esc(n)} (${ov}/4)`).join(", ")} | Total: ${totalOv}/20 Ov</span>`
         : totalOv !== 20
         ? `<span style="color:var(--gold);font-weight:700;">⚠️ Allocated ${totalOv}/20 Overs (Adjust overs to equal 20)</span>`
-        : `<span style="color:var(--emerald);font-weight:700;">✅ Valid 20/20 Overs Allocation (All bowlers ≤ 4 overs)</span>`;
+        : `<span style="color:var(--emerald);font-weight:700;">✅ Valid 20/20 Overs (Click any % pill for reason)</span>`;
     }
 
     window.addInteractiveBowlRow = (prefix, phaseKey) => {
