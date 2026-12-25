@@ -1552,7 +1552,7 @@
                 <span style="font-size:11.5px;color:var(--muted);">Shows SFCC-played match stats by default (toggle box to include other teams like FCC)</span>
               </div>
             </div>
-            <input type="search" id="sfccPlayerSearchInput" name="sfcc_player_search" class="sfcc-search-input" placeholder="Type player name (e.g. Rajesh M, Madhan, #7)..." list="sfccPlayerListOptions" autocomplete="new-password" />
+            <input type="search" id="sfccPlayerSearchInput" name="sfcc_player_lookup_box" class="sfcc-search-input" placeholder="Type player name (e.g. Rajesh M, Madhan, #7)..." list="sfccPlayerListOptions" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" />
             <select id="sfccPlayerSearchSelect" style="max-width:240px;font-weight:700;"><option value="">-- Or Pick From Database --</option></select>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;padding:6px 10px;border-radius:8px;background:rgba(124,58,237,0.1);border:1px solid var(--violet);">
               <input type="checkbox" id="sfccIncludeOtherTeamsChk" style="width:15px;height:15px;" /> Include Other Team Matches (e.g. FCC)
@@ -2383,6 +2383,13 @@
       if (/\bsfcc\b/i.test(n)) return true;
       return false;
     }
+    function isSfccMatch(m) {
+      if (!m) return false;
+      if (m.scorecard) {
+        return isOurTeamName(m.scorecard?.inn1?.teamName) || isOurTeamName(m.scorecard?.inn2?.teamName) || isOurTeamName(m.ourTeam);
+      }
+      return !m.ourTeam || isOurTeamName(m.ourTeam);
+    }
 
     function compressImage(file, maxSize = 240) {
       return new Promise((resolve, reject) => {
@@ -2789,13 +2796,113 @@
       toggleNavDrawer(false);
       updateContextualActionBar(tab);
     }));
+    let sfccCleanPlayersCache = null;
+
+    function computeSfccOnlySquadStatsMap() {
+      const sfccOnlyMatches = (matches || []).filter(m =>
+        m.scorecard && (isOurTeamName(m.scorecard?.inn1?.teamName) || isOurTeamName(m.scorecard?.inn2?.teamName) || isOurTeamName(m.ourTeam))
+      );
+
+      const statsById = new Map();
+      (players || []).forEach(p => {
+        statsById.set(p.id, {
+          matches: 0, innings: 0, notOuts: 0, runs: 0, balls: 0, highScore: 0, hsNotOut: "No",
+          fours: 0, sixes: 0, thirties: 0, fifties: 0, hundreds: 0, ducks: 0,
+          overs: 0, maidens: 0, conceded: 0, wickets: 0, bestW: 0, bestC: 0, bbi: "0/0", threeW: 0, fiveW: 0,
+          catches: 0, stumpings: 0, runOuts: 0, potm: 0
+        });
+      });
+
+      sfccOnlyMatches.forEach(m => {
+        const sc = m.scorecard || {};
+        const inn1 = sc.inn1 || { teamName: m.ourTeam || "", batting: sc.batting || [], bowling: sc.bowling || [] };
+        const inn2 = sc.inn2 || { teamName: m.opponent || "", batting: sc.inn2Batting || [], bowling: sc.inn2Bowling || [] };
+        const ourBatInn = isOurTeamName(inn2.teamName) && !isOurTeamName(inn1.teamName) ? inn2 : inn1;
+        const oppBatInn = ourBatInn === inn1 ? inn2 : inn1;
+        if (!isOurTeamName(ourBatInn.teamName) && !isOurTeamName(m.ourTeam)) return;
+
+        const seenInMatch = new Set();
+
+        (ourBatInn.batting || []).forEach(b => {
+          const p = matchSquadPlayer(b.name);
+          if (!p || !statsById.has(p.id)) return;
+          const st = statsById.get(p.id);
+          seenInMatch.add(p.id);
+          st.innings += 1;
+          const r = Number(b.runs || 0), bl = Number(b.balls || 0), no = Boolean(b.notOut);
+          if (no) st.notOuts += 1;
+          st.runs += r; st.balls += bl; st.fours += Number(b.fours || 0); st.sixes += Number(b.sixes || 0);
+          if (r > st.highScore || (r === st.highScore && no)) { st.highScore = r; st.hsNotOut = no ? "Yes" : "No"; }
+          if (r >= 30 && r < 50) st.thirties += 1;
+          if (r >= 50 && r < 100) st.fifties += 1;
+          if (r >= 100) st.hundreds += 1;
+          if (!no && r === 0) st.ducks += 1;
+        });
+
+        (oppBatInn.bowling || []).forEach(bw => {
+          const p = matchSquadPlayer(bw.name);
+          if (!p || !statsById.has(p.id)) return;
+          const st = statsById.get(p.id);
+          seenInMatch.add(p.id);
+          const wk = Number(bw.wickets || 0), rc = Number(bw.conceded || 0);
+          st.overs = addOvers(st.overs, Number(bw.overs || 0));
+          st.maidens += Number(bw.maidens || 0);
+          st.conceded += rc;
+          st.wickets += wk;
+          if (wk > st.bestW || (wk === st.bestW && wk > 0 && rc < st.bestC)) { st.bestW = wk; st.bestC = rc; }
+          if (wk >= 3 && wk < 5) st.threeW += 1;
+          if (wk >= 5) st.fiveW += 1;
+        });
+
+        const { credits } = extractFieldingCredits(oppBatInn.batting || []);
+        credits.forEach(c => {
+          const p = c.playerId ? players.find(x => x.id === c.playerId) : matchSquadPlayer(c.rawName);
+          if (!p || !statsById.has(p.id)) return;
+          const st = statsById.get(p.id);
+          seenInMatch.add(p.id);
+          st.catches += c.catches; st.stumpings += c.stumpings; st.runOuts += c.runOuts;
+        });
+
+        seenInMatch.forEach(pid => {
+          const st = statsById.get(pid);
+          st.matches += 1;
+          const pl = players.find(x => x.id === pid);
+          if (pl && (m.motm || "").toLowerCase().includes(cleanPlayerName(pl.name).toLowerCase())) st.potm += 1;
+        });
+      });
+
+      statsById.forEach(st => {
+        st.bbi = st.bestW > 0 ? `${st.bestW}/${st.bestC}` : "0/0";
+      });
+      return { statsById, matchCount: sfccOnlyMatches.length };
+    }
+
+    function getCleanSfccPlayers() {
+      if (sfccCleanPlayersCache) return sfccCleanPlayersCache;
+      const { statsById, matchCount } = computeSfccOnlySquadStatsMap();
+      if (!matchCount) {
+        sfccCleanPlayersCache = players;
+        return sfccCleanPlayersCache;
+      }
+      sfccCleanPlayersCache = (players || []).map(p => {
+        const st = statsById.get(p.id);
+        if (!st || st.matches === 0) return p;
+        const { bestW, bestC, ...clean } = st;
+        return { ...p, ...clean };
+      });
+      return sfccCleanPlayersCache;
+    }
+
     function renderAll() {
       if (!currentUser || !isApproved) return;
+      sfccCleanPlayersCache = null;
       populateSelects();
       if (typeof populateSfccSearchOptions === "function") populateSfccSearchOptions();
       renderDashboard(); renderSquad(); renderPlayingXI();
       renderMatches(); renderFunds(); renderClubHub(); renderLeaderboards(); renderAdmins();
       if (isAdmin) renderRequests();
+      if ($("tab-sfccanalysis")?.classList.contains("active") && typeof renderSfccAnalysis === "function") renderSfccAnalysis();
+      if (typeof updateStickyTableHeaders === "function") setTimeout(updateStickyTableHeaders, 50);
     }
 
     function populateSelects() {
@@ -2824,10 +2931,12 @@
       document.getElementById("kpiSquad").textContent = mainSquad.length;
       document.getElementById("kpiFit").textContent = `${mainSquad.filter(p => p.status === "Fit").length} Fit (${players.length} Total)`;
 
-      const comp = matches.filter(m => m.result !== "Upcoming"), wins = comp.filter(m => m.result === "Won").length, losses = comp.filter(m => m.result === "Lost").length;
+      const sfccOnlyMatchList = matches.filter(isSfccMatch);
+      const comp = sfccOnlyMatchList.filter(m => m.result !== "Upcoming"), wins = comp.filter(m => m.result === "Won").length, losses = comp.filter(m => m.result === "Lost").length;
       document.getElementById("kpiWinRate").textContent = `${comp.length ? Math.round((wins / comp.length) * 100) : 0}%`; document.getElementById("kpiRecord").textContent = `${wins}W - ${losses}L`;
-      document.getElementById("kpiRuns").textContent = `${players.reduce((s, p) => s + (p.runs || 0), 0)} Runs`; document.getElementById("kpiWickets").textContent = `${players.reduce((s, p) => s + (p.wickets || 0), 0)} Wickets`;
-      const upcoming = [...matches].filter(m => m.result === "Upcoming").sort((a, b) => a.date.localeCompare(b.date));
+      const cleanList = getCleanSfccPlayers();
+      document.getElementById("kpiRuns").textContent = `${cleanList.reduce((s, p) => s + (p.runs || 0), 0)} Runs`; document.getElementById("kpiWickets").textContent = `${cleanList.reduce((s, p) => s + (p.wickets || 0), 0)} Wickets`;
+      const upcoming = [...sfccOnlyMatchList].filter(m => m.result === "Upcoming").sort((a, b) => a.date.localeCompare(b.date));
       document.getElementById("nextMatchBox").innerHTML = upcoming.length ? `<div style="font-size:11px;color:#0284c7;font-weight:800;text-transform:uppercase;">📅 Next Fixture &bull; ${esc(upcoming[0].format)}</div><div style="font-family:'Teko',sans-serif;font-size:28px;color:#0f172a;line-height:1.1;margin:4px 0;">vs ${esc(upcoming[0].opponent)}</div><div style="font-size:12.5px;color:#d97706;font-weight:700;">${esc(upcoming[0].date)} &bull; ${esc(upcoming[0].venue)}</div>${upcoming[0].chUrl ? `<div style="margin-top:6px;"><a href="${esc(upcoming[0].chUrl)}" target="_blank" rel="noopener" class="badge badge-ch">📺 Live on CricHeroes</a></div>` : ""}` : `<div style="font-size:11px;color:#0284c7;font-weight:800;text-transform:uppercase;">📅 Next Fixture</div><div style="margin-top:6px;color:#475569;font-weight:600;">No upcoming match.</div>`;
       document.getElementById("recentMatchesBox").innerHTML = comp.slice(0, 4).map(m => `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);"><div><strong>vs ${esc(m.opponent)}</strong><div style="font-size:11.5px;color:var(--muted);">${esc(m.date)} &bull; ${esc(m.margin || m.format)}</div></div><span class="badge ${m.result === 'Won' ? 'badge-won' : 'badge-lost'}">${esc(m.result)}</span></div>`).join("") || `<span style="color:var(--muted);">No completed matches yet.</span>`;
       document.getElementById("dashNoticeBox").innerHTML = notices.length ? `<div class="notice-item ${esc(notices[0].priority)}" style="margin-bottom:0;"><div><strong>${esc(notices[0].title)}</strong><div style="font-size:13px;color:var(--muted);margin-top:4px;">${esc(notices[0].message)}</div></div><span class="badge badge-rested">${esc(notices[0].priority)}</span></div>` : `<span style="color:var(--muted);">No notices posted.</span>`;
@@ -2849,7 +2958,7 @@
 
     function renderSquad() {
       const q = document.getElementById("searchInput").value.toLowerCase(), rf = document.getElementById("roleFilter").value, tf = document.getElementById("tierFilter").value, sf = document.getElementById("statusFilter").value;
-      const list = players.filter(p => (p.name.toLowerCase().includes(q) || (p.city || "").toLowerCase().includes(q) || (p.bowlStyle || "").toLowerCase().includes(q) || String(p.jersey).includes(q)) && (rf === "All" || roleGroup(p.role) === rf || politeRole(p.role).includes(rf)) && (tf === "All" || (p.tier || "Main Squad") === tf) && (sf === "All" || p.status === sf));
+      const list = getCleanSfccPlayers().filter(p => (p.name.toLowerCase().includes(q) || (p.city || "").toLowerCase().includes(q) || (p.bowlStyle || "").toLowerCase().includes(q) || String(p.jersey).includes(q)) && (rf === "All" || roleGroup(p.role) === rf || politeRole(p.role).includes(rf)) && (tf === "All" || (p.tier || "Main Squad") === tf) && (sf === "All" || p.status === sf));
 
       document.getElementById("squadTableBody").innerHTML = list.map(p => `
         <tr>
@@ -3006,7 +3115,7 @@
 
     // FIX PICTURE 1: CLEAN LIGHT TRADING CARD WITH ZERO BLACK BACKGROUNDS
     window.viewCard = (id) => {
-      const p = players.find(x => x.id === id); if (!p) return;
+      const p = getCleanSfccPlayers().find(x => x.id === id); if (!p) return;
       const badges = [];
       if (p.isAutoAdded) badges.push("✨ Auto-Added");
       if ((p.hundreds || 0) > 0) badges.push("💯 Century Maker"); if ((p.sixes || 0) >= 10) badges.push("💥 Six Machine");
@@ -3056,15 +3165,17 @@
 
     function renderMatches() {
       const rf = document.getElementById("matchResultFilter").value, list = matches.filter(m => rf === "All" || m.result === rf);
-      document.getElementById("matchesTableBody").innerHTML = list.map(m => `
+      document.getElementById("matchesTableBody").innerHTML = list.map(m => {
+        const isOurs = isSfccMatch(m);
+        return `
         <tr>
           <td style="white-space:nowrap;">${esc(m.date)}</td>
-          <td><strong>vs ${esc(m.opponent)}</strong><div style="font-size:11px;color:var(--muted);">${esc(m.format)} &bull; ${esc(m.venue)}</div></td>
+          <td><strong>vs ${esc(m.opponent)}</strong> ${!isOurs ? `<span class="badge badge-upcoming" style="margin-left:4px;">Scouting / Other</span>` : ""}<div style="font-size:11px;color:var(--muted);">${esc(m.format)} &bull; ${esc(m.venue)}</div></td>
           <td style="font-size:12px;max-width:200px;">${esc(m.toss || "—")}</td>
           <td>${m.ourScore ? `<strong>${esc(m.ourScore)}</strong> vs ${esc(m.oppScore || "-")}` : "—"}</td>
-          <td><span class="badge ${m.result === 'Won' ? 'badge-won' : 'badge-lost'}">${esc(m.result)}</span>${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
+          <td>${isOurs ? `<span class="badge ${m.result === 'Won' ? 'badge-won' : 'badge-lost'}">${esc(m.result)}</span>` : `<span class="badge badge-rested">Other Team</span>`}${m.margin ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(m.margin)}</div>` : ""}</td>
           <td style="white-space:nowrap;">
-            <button class="btn btn-emerald btn-sm" onclick="viewMatchDetails('${esc(m.id)}')">📊 Analysis & Charts</button>
+            <button class="btn btn-emerald btn-sm" onclick="viewMatchDetails('${esc(m.id)}')">📊 Analysis &amp; Charts</button>
             ${m.chUrl ? `<a href="${esc(m.chUrl)}" target="_blank" rel="noopener" class="badge badge-ch" style="margin-left:4px;">CricHeroes</a>` : ""}
           </td>
           <td>${esc(m.motm || "—")}</td>
@@ -3072,7 +3183,8 @@
             <button class="btn btn-cyan btn-sm" onclick="editMatch('${esc(m.id)}')">Edit</button>
             <button class="btn btn-danger btn-sm" onclick="removeMatch('${esc(m.id)}')">Del</button>
           </td>
-        </tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No matches found.</td></tr>`;
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No matches found.</td></tr>`;
     }
     document.getElementById("matchResultFilter").addEventListener("change", renderMatches);
 
@@ -3859,10 +3971,18 @@
       if (!rawName) return null;
       const clean = cleanPlayerName(rawName).toLowerCase().replace(/\s+/g, " ").trim();
       if (!clean || clean.length < 2) return null;
-      let match = pool.find(p => p.name.toLowerCase().trim() === clean);
+      let match = pool.find(p => cleanPlayerName(p.name).toLowerCase().replace(/\s+/g, " ").trim() === clean);
       if (match) return match;
       const cleanTokens = clean.split(" ");
-      return pool.find(p => { const pClean = p.name.toLowerCase().trim(), pTokens = pClean.split(" "); return (pTokens[0] === cleanTokens[0] && cleanTokens[0].length >= 3) || pClean.startsWith(clean) || clean.startsWith(pClean); }) || null;
+      return pool.find(p => {
+        const pClean = cleanPlayerName(p.name).toLowerCase().replace(/\s+/g, " ").trim();
+        const pTokens = pClean.split(" ");
+        if (pClean === clean) return true;
+        if (cleanTokens.length >= 2 && pTokens.length >= 2) {
+          return pTokens[0] === cleanTokens[0] && pTokens[1].startsWith(cleanTokens[1][0]) && cleanTokens[1].startsWith(pTokens[1][0]);
+        }
+        return (cleanTokens.length === 1 || pTokens.length === 1) && pTokens[0] === cleanTokens[0] && cleanTokens[0].length >= 3;
+      }) || null;
     }
     function createPlayerSelectHtml(selectedId = "", rawName = "") {
       const opts = players.map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? "selected" : ""}>#${esc(p.jersey)} ${esc(p.name)}</option>`).join("");
@@ -3878,7 +3998,8 @@
       const rows = impPlayerRows.querySelectorAll(".imp-row");
       document.getElementById("impRowCount").textContent = rows.length;
       const totalQ = queuedImportMatches.length;
-      commitImportBtn.disabled = rows.length === 0 && totalQ === 0;
+      const hasMeta = Boolean(document.getElementById("impOpponent")?.value.trim() && document.getElementById("impDate")?.value);
+      commitImportBtn.disabled = rows.length === 0 && totalQ === 0 && !hasMeta;
       commitImportBtn.textContent = totalQ > 1
         ? `💾 Save All ${totalQ} Matches & Update Career Stats`
         : "💾 Save Match, Career Stats & Analytics";
@@ -4600,9 +4721,10 @@ commitImportBtn.onclick = async () => {
     }
 
     function renderLeaderboards() {
-      const bats = [...players].sort((a, b) => (b.runs || 0) - (a.runs || 0)).slice(0, 10), bowls = [...players].sort((a, b) => (b.wickets || 0) - (a.wickets || 0)).slice(0, 10);
-      const sixers = [...players].sort((a, b) => (b.sixes || 0) - (a.sixes || 0)).slice(0, 10);
-      const fielders = [...players].sort((a, b) => ((b.catches || 0) + (b.stumpings || 0) + (b.runOuts || 0)) - ((a.catches || 0) + (a.stumpings || 0) + (a.runOuts || 0))).slice(0, 10);
+      const cleanSquad = getCleanSfccPlayers();
+      const bats = [...cleanSquad].sort((a, b) => (b.runs || 0) - (a.runs || 0)).slice(0, 10), bowls = [...cleanSquad].sort((a, b) => (b.wickets || 0) - (a.wickets || 0)).slice(0, 10);
+      const sixers = [...cleanSquad].sort((a, b) => (b.sixes || 0) - (a.sixes || 0)).slice(0, 10);
+      const fielders = [...cleanSquad].sort((a, b) => ((b.catches || 0) + (b.stumpings || 0) + (b.runOuts || 0)) - ((a.catches || 0) + (a.stumpings || 0) + (a.runOuts || 0))).slice(0, 10);
       document.getElementById("orangeCapBody").innerHTML = bats.map((p, i) => `<tr><td><strong style="color:var(--gold);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}</td><td>${p.matches || 0}</td><td><strong style="color:var(--emerald);">${p.runs || 0}</strong></td><td>${p.highScore || 0}${p.hsNotOut === "Yes" ? "*" : ""}</td><td>${calcBatAvg(p)}</td><td>${calcSR(p.runs || 0, p.balls || 0)}</td></tr>`).join("") || `<tr><td colspan="7">No data</td></tr>`;
       document.getElementById("purpleCapBody").innerHTML = bowls.map((p, i) => `<tr><td><strong style="color:var(--violet);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}</td><td>${p.matches || 0}</td><td><strong style="color:var(--violet);">${p.wickets || 0}</strong></td><td>${esc(p.bbi || "0/0")}</td><td>${calcEcon(p.conceded || 0, p.overs || 0)}</td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
       document.getElementById("sixesBody").innerHTML = sixers.map((p, i) => `<tr><td><strong style="color:var(--cyan);">${i + 1}</strong></td><td><strong>${esc(p.name)}</strong>${p.isAutoAdded ? `<span class="badge badge-auto" style="margin-left:4px;">Auto</span>` : ""}</td><td>${p.matches || 0}</td><td><strong style="color:var(--cyan);">${p.sixes || 0}</strong></td><td>${p.fours || 0}</td><td>${p.runs || 0}</td></tr>`).join("") || `<tr><td colspan="6">No data</td></tr>`;
@@ -6081,8 +6203,9 @@ commitImportBtn.onclick = async () => {
       const bestDefender = (fieldRows.length ? fieldRows.map(f => ({ ...f.p, catches: f.catches, stumpings: f.stumpings, runOuts: f.runOuts })) : [...players])
         .sort((a, b) => ((b.catches || 0) * 2 + (b.runOuts || 0) * 4 + (b.stumpings || 0) * 3) - ((a.catches || 0) * 2 + (a.runOuts || 0) * 4 + (a.stumpings || 0) * 3))[0] || null;
 
-      const fitPool = players.filter(p => p.status !== "Injured"), pool = fitPool.length >= 11 ? fitPool : (players.length ? [...players] : []);
-
+      const cleanSquad = getCleanSfccPlayers();
+      const fitPool = cleanSquad.filter(p => p.status !== "Injured"), pool = fitPool.length >= 11 ? fitPool : (cleanSquad.length ? [...cleanSquad] : []);
+      
       const openers = [...pool].sort((a, b) => {
         const aScore = (parseFloat(calcBatAvg(a)) || 0) * 1.4 + (parseFloat(calcSR(a.runs || 0, a.balls || 0)) || 0) * 0.35 + ((a.role || "").includes("Open") ? 40 : 0);
         const bScore = (parseFloat(calcBatAvg(b)) || 0) * 1.4 + (parseFloat(calcSR(b.runs || 0, b.balls || 0)) || 0) * 0.35 + ((b.role || "").includes("Open") ? 40 : 0);
@@ -6344,10 +6467,12 @@ commitImportBtn.onclick = async () => {
     }
 
     // Helper: Find top squad upgrades for a specific batting or bowling phase slot
+    // Helper: Find top squad upgrades for a specific batting or bowling phase slot
     function findBestPhaseUpgrades(prefix, kind, currentName, phase, bowlerTotals = null) {
-      const pool = (interactivePoolContext[prefix] && interactivePoolContext[prefix].length) ? interactivePoolContext[prefix] : players;
+      const cleanSquad = getCleanSfccPlayers();
+      const pool = (interactivePoolContext[prefix] && interactivePoolContext[prefix].length) ? interactivePoolContext[prefix] : cleanSquad;
       const oppRep = interactiveOppContext[prefix] || null;
-      const currentP = players.find(x => x.name === currentName) || null;
+      const currentP = cleanSquad.find(x => x.name === currentName) || null;
       const currentTot = bowlerTotals ? (bowlerTotals.get(currentName) || 0) : 0;
       const curM = kind === "bat"
         ? calculateBatterPhaseMetrics(currentP, phase, oppRep)
@@ -6390,8 +6515,9 @@ commitImportBtn.onclick = async () => {
     window.openPhaseMetricReason = (prefix, kind, playerName, phase, totalBowlerOv = 0) => {
       const modal = $("chartInfoModal");
       if (!modal) return;
+      const cleanSquad = getCleanSfccPlayers();
       const oppRep = interactiveOppContext[prefix] || null;
-      const p = players.find(x => x.name === playerName) || null;
+      const p = cleanSquad.find(x => x.name === playerName) || null;
       const totals = kind === "bowl" ? readLiveBowlerTotals(prefix) : null;
       const liveTot = totals && playerName ? (totals.get(playerName) || Number(totalBowlerOv || 0)) : Number(totalBowlerOv || 0);
 
@@ -6429,13 +6555,14 @@ commitImportBtn.onclick = async () => {
     window.openPhaseSummaryReason = (prefix, kind, phase) => {
       const modal = $("chartInfoModal");
       if (!modal) return;
+      const cleanSquad = getCleanSfccPlayers();
       const oppRep = interactiveOppContext[prefix] || null;
 
       if (kind === "bat") {
         const rows = Array.from(document.querySelectorAll(`#${prefix}_bat_wrapper .phase-slot-row[data-bat-phase="${phase}"]`));
         const items = rows.map(r => {
           const name = r.querySelector(`select.${prefix}-bat-picker`)?.value || "";
-          const p = players.find(x => x.name === name) || null;
+          const p = cleanSquad.find(x => x.name === name) || null;
           const m = calculateBatterPhaseMetrics(p, phase, oppRep);
           return { name: name || "Unassigned", m, score: m.accuracy - m.risk * 0.5 };
         });
@@ -6470,7 +6597,7 @@ commitImportBtn.onclick = async () => {
           const name = r.querySelector(`select.${prefix}-bowl-picker`)?.value || "";
           const ov = Number(r.querySelector(`select.${prefix}-bowl-overs`)?.value || 0);
           const tot = name ? (totals.get(name) || 0) : 0;
-          const p = players.find(x => x.name === name) || null;
+          const p = cleanSquad.find(x => x.name === name) || null;
           const m = calculateBowlerPhaseMetrics(p, phase, oppRep, tot);
           phaseOv += ov; accW += m.accuracy * ov; riskW += m.risk * ov;
           return { name: name || "Unassigned", ov, tot, m, score: m.accuracy - m.risk * 0.5 };
@@ -6508,6 +6635,7 @@ commitImportBtn.onclick = async () => {
     window.openOverallForecastReason = (prefix, kind) => {
       const modal = $("chartInfoModal");
       if (!modal) return;
+      const cleanSquad = getCleanSfccPlayers();
       const oppRep = interactiveOppContext[prefix] || null;
       const labels = modal.querySelectorAll("strong");
 
@@ -6519,7 +6647,7 @@ commitImportBtn.onclick = async () => {
         rows.forEach((row, idx) => {
           const phase = row.dataset.batPhase;
           const name = row.querySelector(`select.${prefix}-bat-picker`)?.value || "";
-          const p = players.find(x => x.name === name) || null;
+          const p = cleanSquad.find(x => x.name === name) || null;
           if (name) pickedNames.push(name);
           const m = calculateBatterPhaseMetrics(p, phase, oppRep);
           phaseAcc[phase].push(m.accuracy);
@@ -6592,7 +6720,7 @@ commitImportBtn.onclick = async () => {
           const name = row.querySelector(`select.${prefix}-bowl-picker`)?.value || "";
           const ov = Number(row.querySelector(`select.${prefix}-bowl-overs`)?.value || 0);
           const tot = name ? (totals.get(name) || 0) : 0;
-          const p = players.find(x => x.name === name) || null;
+          const p = cleanSquad.find(x => x.name === name) || null;
           const m = calculateBowlerPhaseMetrics(p, phase, oppRep, tot);
           phaseData[phase].ov += ov;
           phaseData[phase].accW += m.accuracy * ov;
@@ -6636,7 +6764,7 @@ commitImportBtn.onclick = async () => {
 
         const sug = [];
         if (overLimit.length) {
-          const underUsed = (interactivePoolContext[prefix] || players).filter(p => (totals.get(p.name) || 0) < 4 && ((p.bowlStyle && p.bowlStyle !== "None") || (p.wickets || 0) > 0));
+          const underUsed = (interactivePoolContext[prefix] || cleanSquad).filter(p => (totals.get(p.name) || 0) < 4 && ((p.bowlStyle && p.bowlStyle !== "None") || (p.wickets || 0) > 0));
           overLimit.forEach(([n, ov]) => {
             sug.push(`• <strong>Fix Quota for ${esc(n)}:</strong> Reduce by ${ov - 4} over(s) (currently ${ov}/4). ${underUsed[0] ? `Give those overs to <strong>${esc(underUsed[0].name)}</strong> (${totals.get(underUsed[0].name) || 0}/4 Ov used).` : ""}`);
           });
@@ -6859,6 +6987,7 @@ commitImportBtn.onclick = async () => {
     const interactivePoolContext = { sfcc: [], mu: [] };
 
     function syncInteractiveBatting(prefix) {
+      const cleanSquad = getCleanSfccPlayers();
       const oppRep = interactiveOppContext[prefix];
       const rows = Array.from(document.querySelectorAll(`#${prefix}_bat_wrapper .phase-slot-row`));
       const phaseAcc = { Powerplay: [], Middle: [], Death: [] }, phaseRisk = { Powerplay: [], Middle: [], Death: [] };
@@ -6870,7 +6999,7 @@ commitImportBtn.onclick = async () => {
         const statDiv = row.querySelector("[id^='stat_']");
         if (!sel || !statDiv) return;
         const pName = sel.value || "";
-        const p = players.find(x => x.name === pName);
+        const p = cleanSquad.find(x => x.name === pName);
         if (pName) pickedNames.push(pName);
         const m = calculateBatterPhaseMetrics(p, phase, oppRep);
         phaseAcc[phase].push(m.accuracy);
@@ -6907,6 +7036,7 @@ commitImportBtn.onclick = async () => {
     }
 
     function syncInteractiveBowling(prefix) {
+      const cleanSquad = getCleanSfccPlayers();
       const oppRep = interactiveOppContext[prefix];
       const rows = Array.from(document.querySelectorAll(`#${prefix}_bowl_wrapper .phase-slot-row`));
       const bowlerTotals = new Map();
@@ -6923,7 +7053,7 @@ commitImportBtn.onclick = async () => {
         const name = row.querySelector(`select.${prefix}-bowl-picker`)?.value || "";
         const ov = Number(row.querySelector(`select.${prefix}-bowl-overs`)?.value || 0);
         const statSpan = row.querySelector(".bowl-slot-stat");
-        const p = players.find(x => x.name === name);
+        const p = cleanSquad.find(x => x.name === name);
         const tot = name ? (bowlerTotals.get(name) || 0) : 0;
         const overQuota = tot > 4;
         const m = calculateBowlerPhaseMetrics(p, phase, oppRep, tot);
@@ -6986,9 +7116,10 @@ commitImportBtn.onclick = async () => {
         ? `<span style="color:var(--gold);font-weight:700;">⚠️ Allocated ${totalOv}/20 Overs — click Win/Risk % for suggestions</span>`
         : `<span style="color:var(--emerald);font-weight:700;">✅ Valid 20/20 Overs (Click any % pill for reason &amp; tips)</span>`;
     }
+
     window.addInteractiveBowlRow = (prefix, phaseKey) => {
       const list = $(`${prefix}_bowl_list_${phaseKey}`);
-      const pool = interactivePoolContext[prefix] || players;
+      const pool = (interactivePoolContext[prefix] && interactivePoolContext[prefix].length) ? interactivePoolContext[prefix] : getCleanSfccPlayers();
       if (!list) return;
       const idx = list.querySelectorAll(".phase-slot-row").length;
       const label = phaseKey === "Powerplay" ? `Strike Pacer #${idx + 1}` : phaseKey === "Middle" ? `Middle Bowler #${idx + 1}` : `Yorker Bowler #${idx + 1}`;
@@ -7013,7 +7144,7 @@ commitImportBtn.onclick = async () => {
 
     function bindInteractiveDashboards(prefix, allPool, oppRep) {
       interactiveOppContext[prefix] = oppRep || null;
-      interactivePoolContext[prefix] = allPool || players;
+      interactivePoolContext[prefix] = allPool || getCleanSfccPlayers();
       document.querySelectorAll(`.${prefix}-bat-picker`).forEach(s => s.addEventListener("change", () => syncInteractiveBatting(prefix)));
       document.querySelectorAll(`.${prefix}-bowl-picker, .${prefix}-bowl-overs`).forEach(s => s.addEventListener("change", () => syncInteractiveBowling(prefix)));
       syncInteractiveBatting(prefix);
@@ -7030,8 +7161,9 @@ commitImportBtn.onclick = async () => {
       const data = buildSfccTeamReport();
       const { rep, bestWK, bestDefender, batOrder, ppBowlers, midBowlers, deathBowlers, futureStrategies, getBattingSlotReason } = data;
       const topBat = rep.batters[0], topBowl = rep.bowlers[0], mostNO = rep.mostNotOutPlayers[0], mostStand = rep.mostStandingPlayers[0];
-      const fitPool = players.filter(p => p.status !== "Injured");
-      const allActivePool = fitPool.length >= 11 ? fitPool : players;
+      const cleanSquad = getCleanSfccPlayers();
+      const fitPool = cleanSquad.filter(p => p.status !== "Injured");
+      const allActivePool = fitPool.length >= 11 ? fitPool : cleanSquad;
       const autoBowlPlan = buildAuto20OverPlan(allActivePool, data);
 
       container.innerHTML = `
@@ -7146,13 +7278,14 @@ commitImportBtn.onclick = async () => {
 
       const sfcc = buildSfccTeamReport();
       const sfccH2HRep = isTrueH2H ? analyzeOpponentData(clubDisplayName || "Star Friends Cricket Club", sfccH2HData) : sfcc.rep;
+      const cleanSquad = getCleanSfccPlayers();
 
       const sfccCtrlBox = $("muSfccXIControls");
       if (sfccCtrlBox) {
         sfccCtrlBox.style.display = "block";
         if (!muActiveSfccXI.size) {
-          const inXI = players.filter(p => p.inPlayingXI);
-          const init = inXI.length >= 6 ? inXI : players.filter(p => p.status !== "Injured").slice(0, 11);
+          const inXI = cleanSquad.filter(p => p.inPlayingXI);
+          const init = inXI.length >= 6 ? inXI : cleanSquad.filter(p => p.status !== "Injured").slice(0, 11);
           init.forEach(p => muActiveSfccXI.add(p.name));
         }
         renderSfccSquadChips();
@@ -7170,8 +7303,8 @@ commitImportBtn.onclick = async () => {
 
       Object.keys(muCharts).forEach(k => { try { muCharts[k].destroy(); } catch {} delete muCharts[k]; });
 
-      const activeSfccPool = players.filter(p => !muActiveSfccXI.size || muActiveSfccXI.has(p.name));
-      const allDropdownPool = activeSfccPool.length ? activeSfccPool : players;
+      const activeSfccPool = cleanSquad.filter(p => !muActiveSfccXI.size || muActiveSfccXI.has(p.name));
+      const allDropdownPool = activeSfccPool.length ? activeSfccPool : cleanSquad;
       const activeBatters = (opp.batters || []).filter(b => !muActiveOpponentXI.size || muActiveOpponentXI.has(b.name));
       const activeBowlers = (opp.bowlers || []).filter(bw => !muActiveOpponentXI.size || muActiveOpponentXI.has(bw.name));
 
@@ -7280,7 +7413,7 @@ commitImportBtn.onclick = async () => {
     function renderSfccSquadChips() {
       const box = $("muSfccSquadChips");
       if (!box) return;
-      box.innerHTML = (players || []).map(p => {
+      box.innerHTML = getCleanSfccPlayers().map(p => {
         const sel = muActiveSfccXI.has(p.name);
         return `<span class="badge ${sel ? 'badge-fit' : 'badge-rested'}" style="cursor:pointer;padding:5px 11px;font-size:12px;user-select:none;" onclick="toggleSfccPlayerSelection('${esc(p.name)}')">${sel ? '✓ ' : '+ '}${esc(p.name)}</span>`;
       }).join("");
@@ -7292,7 +7425,7 @@ commitImportBtn.onclick = async () => {
       renderMatchupPlanner();
     };
 
-    $("muSelectAllSfccBtn")?.addEventListener("click", () => { (players || []).forEach(p => muActiveSfccXI.add(p.name)); renderMatchupPlanner(); });
+    $("muSelectAllSfccBtn")?.addEventListener("click", () => { getCleanSfccPlayers().forEach(p => muActiveSfccXI.add(p.name)); renderMatchupPlanner(); });
     $("muClearAllSfccBtn")?.addEventListener("click", () => { muActiveSfccXI.clear(); renderMatchupPlanner(); });
 
     function renderOpponentSquadChips(opp) {
@@ -7821,7 +7954,7 @@ commitImportBtn.onclick = async () => {
     }
 
     function buildLivePortalSystemPrompt() {
-      const squadSummary = players.map(p => ({ name: p.name, jersey: p.jersey, role: p.role, tier: p.tier || "Main Squad", status: p.status || "Fit", batStyle: p.batStyle, bowlStyle: p.bowlStyle, isWk: p.isWk === "Yes", batPos: p.batPos, inPlayingXI: Boolean(p.inPlayingXI), matches: p.matches || 0, runs: p.runs || 0, hs: p.highScore || 0, batAvg: calcBatAvg(p), sr: calcSR(p.runs || 0, p.balls || 0), fours: p.fours || 0, sixes: p.sixes || 0, wickets: p.wickets || 0, econ: calcEcon(p.conceded || 0, p.overs || 0), catches: p.catches || 0, stumpings: p.stumpings || 0, runOuts: p.runOuts || 0, potm: p.potm || 0 }));
+      const squadSummary = getCleanSfccPlayers().map(p => ({ name: p.name, jersey: p.jersey, role: p.role, tier: p.tier || "Main Squad", status: p.status || "Fit", batStyle: p.batStyle, bowlStyle: p.bowlStyle, isWk: p.isWk === "Yes", batPos: p.batPos, inPlayingXI: Boolean(p.inPlayingXI), matches: p.matches || 0, runs: p.runs || 0, hs: p.highScore || 0, batAvg: calcBatAvg(p), sr: calcSR(p.runs || 0, p.balls || 0), fours: p.fours || 0, sixes: p.sixes || 0, wickets: p.wickets || 0, econ: calcEcon(p.conceded || 0, p.overs || 0), catches: p.catches || 0, stumpings: p.stumpings || 0, runOuts: p.runOuts || 0, potm: p.potm || 0 }));
       const scoutingSummary = savedOpponents.map(o => ({
         id: o.id, teamName: o.teamName, matchesAnalyzed: o.matchesAnalyzed, record: `${o.wins}W-${o.losses}L`, avgScored: o.avgScored, avgConceded: o.avgConceded, iccInsights: o.iccInsights || [],
         mostNotOutPlayers: (o.mostNotOutPlayers || []).slice(0, 5).map(b => ({ name: b.name, notOuts: b.notOuts, inn: b.inn, notOutPct: b.notOutPct, runs: b.runs })),
@@ -7831,7 +7964,7 @@ commitImportBtn.onclick = async () => {
         allRounders: o.allRounders || [], dismissals: o.dismissals, strategies: o.strategies
       }));
       const liveSnapshot = getLiveMatchContextSnapshot();
-      const recentMatches = matches.slice(0, 15).map(m => ({ date: m.date, opponent: m.opponent, result: m.result, margin: m.margin, ourScore: m.ourScore, oppScore: m.oppScore, motm: m.motm }));
+      const recentMatches = matches.filter(isSfccMatch).slice(0, 15).map(m => ({ date: m.date, opponent: m.opponent, result: m.result, margin: m.margin, ourScore: m.ourScore, oppScore: m.oppScore, motm: m.motm }));
       const inc = funds.filter(f => f.type === "Income").reduce((s, f) => s + Number(f.amount || 0), 0), exp = funds.filter(f => f.type === "Expense").reduce((s, f) => s + Number(f.amount || 0), 0);
 
       return `You are "SFCC Gemini AI Agent", an elite ICC-level Cricket Tactician & Analyst inside the ${clubDisplayName} Portal with FULL live access to all club data.
